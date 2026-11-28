@@ -29,17 +29,23 @@
    over the other tiles. */
 .ws-grid{position:relative}
 .ws-tile.ws-open{overflow:visible;z-index:5}
-.ws-tile.ws-open .ws-tile-head{right:calc(10px + var(--hs, 0px))}
+.ws-tile .ws-tile-top{transition:margin .38s cubic-bezier(.4, 0, .2, 1)}
+.ws-grid.ws-sliding{overflow-x:hidden}            /* a sliding frame overhangs the grid's edge for a moment */
+@media (prefers-reduced-motion: reduce){ .ws-tile .ws-tile-top{transition:none} }
+.ws-tile.ws-open .ws-tile-top{margin-left:calc(0px - var(--ds, 0px));margin-right:var(--hs, 0px)}   /* the row stays over the chart, which may have stepped left */
 .ws-tile.ws-open iframe{position:absolute;flex:none;z-index:1;background:transparent}
 .ws-shade{position:absolute;left:0;top:0;width:100%;height:100%;min-height:100%;z-index:4;background:rgba(26,32,46,.10)}
 /* The tile's own menu sits over its top right corner, on the title's line; the page inside
    leaves that corner clear (css/performance.css, the embed title's right padding). */
-.ws-tile-head{position:absolute;top:5px;right:8px;z-index:2;display:flex;align-items:center;gap:8px}
+.ws-tile-top{display:flex;align-items:center;justify-content:space-between;height:22px;padding:4px 8px 0 6px;flex:none;position:relative;z-index:2;background:#fff}
+.ws-tile-head{display:flex;align-items:center;gap:8px}
+/* no dots to show (one chart): no row; the menu lies over the title's right end */
+.ws-tile.ws-nodots .ws-tile-top{position:absolute;top:5px;right:8px;height:auto;padding:0;background:none}
 .ws-tile-head .ws-sel{padding:2px 6px;font-size:12px}
 /* The two dots, top left as on a Mac window: 12px of colour in a 20px target. The sign inside
    shows when the pointer is over the pair, on keyboard focus, and always on a touch screen, so
    the colour is never the only cue. The page inside leaves the corner clear (performance.css). */
-.ws-dots{position:absolute;top:6px;left:calc(8px - var(--ds, 0px));z-index:2;display:flex;align-items:center;gap:0}
+.ws-dots{display:flex;align-items:center;gap:0}
 .ws-tile.ws-nodots .ws-dots{display:none}
 .ws-dot{width:20px;height:20px;padding:0;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .ws-dot[hidden]{display:none}
@@ -72,6 +78,7 @@
   .ws.ws-nonews .ws-bar{display:flex;padding:4px 12px}
   .ws-name{display:none}
   .ws-dots{display:none}                     /* one chart on screen: nothing to close or enlarge */
+  .ws-tile .ws-tile-top{position:absolute;top:5px;right:8px;height:auto;padding:0;background:none}
   #ws-copy{flex:none;margin-left:auto;padding:6px 8px;border-color:transparent;background:none;color:#0034a5}
   #ws-copy-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ws-grid,.ws-grid[data-n]{display:block;padding:8px 0 0;overflow:visible}

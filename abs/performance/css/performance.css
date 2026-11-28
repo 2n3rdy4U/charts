@@ -96,27 +96,43 @@ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
    chartHeight), the source as one line. The picker, the tabs and the settings rail are hidden
    until the tile's Controls button slides them out in the panel below. */
 html.ccm-embed .bb-page{background:#fff}
+html.ccm-embed body{background:#fff}      /* the air under the source line is the tile's own white */
 html.ccm-embed .wrap{padding:8px 12px 4px;max-width:none}
 html.ccm-embed .panel{border:0;border-radius:0}
 html.ccm-embed .chartwrap{display:block;padding:0}
 html.ccm-embed .selector, html.ccm-embed .mtabs, html.ccm-embed .chartrail, html.ccm-embed .ctxline,
 html.ccm-embed #assetseg, html.ccm-embed .sellabel, html.ccm-embed .cc-share-btn{display:none}
-html.ccm-embed .chart-title{font-size:14.5px;margin:0 0 1px;padding:0 118px 0 46px}   /* the workspace's dots at the left, its menu at the right */
-html.ccm-embed.ws-solo .chart-title{padding-left:0}   /* room for the workspace's own menu, top right */
-html.ccm-embed .chart-cap{font-size:12px;padding:0 0 5px}
+/* Fixed rows (2026-11-28), so the plots of the Overview's tiles line up: the title one line of
+   20px, the caption one of 17px, the chips one row of 26px, each cut with an ellipsis and never
+   wrapping. The workspace's dots and menu have a row of their own above the page, so the title
+   starts at the tile's left edge; when the workspace has no such row (one chart, or a phone) its
+   menu lies over the title's right end and the title leaves it room (html.ws-solo). The macro
+   tile and the New deals tile keep the same rows (generate_fred_dashboard.py, deals.html). */
+html.ccm-embed .chart-title{font-size:14.5px;margin:0;padding:0;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ccm-embed.ws-solo .chart-title{padding-right:118px}
+html.ccm-embed .chart-cap{font-size:12px;padding:0;margin:0 0 5px;height:17px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.ccm-embed #chart{min-height:0}
 html.ccm-embed .chart-src{margin-top:2px;font-size:11px}
 html.ccm-embed .chart-src .src-toggle{display:inline}
 html.ccm-embed .chart-src .src-full{display:none}
 html.ccm-embed .chart-src.open .src-full{display:block;margin-top:4px}
 .tilebar{display:none}
-html.ccm-embed .tilebar{display:flex;align-items:flex-start;gap:8px;margin:0 0 4px}
+html.ccm-embed .tilebar{display:flex;align-items:center;gap:8px;margin:0 0 6px;height:26px}
 .tilechips{display:flex;flex-wrap:wrap;gap:4px 6px;flex:1;min-width:0}
+html.ccm-embed .tilechips{flex-wrap:nowrap;overflow:hidden}      /* one row: what does not fit is "+N more" (kit: fitChips) */
+/* a tile on a phone (the Overview's one chart): no neighbour to line up with, so the chips wrap as they need */
+@media (max-width:479px){ html.ccm-embed .tilebar{height:auto;align-items:flex-start} html.ccm-embed .tilechips{flex-wrap:wrap;overflow:visible} }
+.tchip[hidden]{display:none}
 .tchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:inherit;font-size:11.5px;color:var(--ink);background:#fff;white-space:nowrap}
 .tchip i{width:12px;height:3px;border-radius:2px;display:inline-block}
 .tchip b{font-weight:600;font-variant-numeric:tabular-nums}
-.tchip.tadd{border-style:dashed;color:var(--muted);cursor:pointer}
-.tchip.tadd:hover{color:var(--ink);border-color:#c3cad6}
+.tchip.tadd{cursor:pointer;flex:none}
+/* the picker's button, named for what it picks ("Issuers ▾", or the one issuer of a vintage view) */
+/* the picker is the first thing a reader reaches for (which issuers?): a filled button, not one more chip */
+.tchip.tpick{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+.tchip.tpick:hover{background:#00287f;border-color:#00287f}
+.tchip.tmore{color:var(--muted)}
+.tchip.tmore:hover{color:var(--ink);border-color:#c3cad6}
 .tilebtn{font:inherit;font-size:12px;font-weight:500;color:var(--ink);background:#fff;border:1px solid #cfd5df;border-radius:6px;padding:3px 9px;cursor:pointer;flex:none}
 .tilebtn:hover{background:#eef2fb}
 .tilebtn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
@@ -135,14 +151,22 @@ html.ccm-embed.ctl-open #panel-content, html.ccm-embed.ctl-open .ccm-page, html.
 html.ccm-embed.ctl-open .wrap{position:fixed;left:var(--tx);top:var(--ty);width:var(--tw);height:var(--th);box-sizing:border-box;background:#fff;overflow:hidden}
 html.ccm-embed.ctl-open .tilepanel{display:block;position:fixed;top:0;bottom:0;left:var(--px);width:var(--pw);box-sizing:border-box;z-index:300;
   background:#fff;border:1px solid #cfd5df;border-radius:6px;box-shadow:0 10px 30px rgba(16,24,40,.20);padding:9px 14px 14px;overflow-y:auto;
-  animation:tileslide .16s ease-out}
+  animation:tileslide .38s cubic-bezier(.4,0,.2,1)}
 html.ccm-embed.ctl-left .tilepanel{--from:14px}
-html.ccm-embed.ctl-bottom .tilepanel{top:auto;left:0;width:auto;right:0;height:var(--ph,auto);max-height:var(--ph,66%);border-radius:12px 12px 0 0;animation:sheetrise .28s cubic-bezier(.2,.8,.2,1)}
+html.ccm-embed.ctl-bottom .tilepanel{top:auto;left:0;width:auto;right:0;height:var(--ph,auto);max-height:var(--ph,66%);border-radius:12px 12px 0 0;animation:sheetrise .4s cubic-bezier(.2,.8,.2,1)}
 /* A phone's sheet travels its whole height (from the foot, or from the side when the phone is
-   sideways) in a little over a quarter of a second: long enough to see where the controls came
-   from, short enough not to wait for. It used to fade in over an 18px nudge, which read as a jump. */
+   sideways) in 0.4s, and a desktop tile's panel slides in over 0.3s: long enough to see where
+   the controls came from. Each leaves the way it came (html.ctl-closing, set by the kit's
+   ccmTileClosing; whoever holds the frame waits for it). Not for a reader who asked for reduced
+   motion: the class is never set, and the opening rules are switched off below. */
 @keyframes sheetrise{from{transform:translateY(100%)}to{transform:none}}
 @keyframes sheetside{from{transform:translateX(100%)}to{transform:none}}
+@keyframes sheetfall{to{transform:translateY(100%)}}
+@keyframes sheetsideout{to{transform:translateX(100%)}}
+@keyframes tileslideout{to{opacity:0;transform:translateX(var(--from,-14px))}}
+html.ctl-closing .tilepanel{animation:tileslideout .3s ease-in forwards !important}
+html.ctl-closing.ctl-bottom .tilepanel, html.bb-phone.ctl-closing .tilepanel{animation:sheetfall .4s cubic-bezier(.6,0,.8,.4) forwards !important}
+html.bb-land.ctl-closing .tilepanel{animation:sheetsideout .4s cubic-bezier(.6,0,.8,.4) forwards !important}
 @keyframes tileslide{from{opacity:0;transform:translateX(var(--from,-14px))}to{opacity:1;transform:none}}
 @keyframes tilerise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ html.ccm-embed.ctl-open .tilepanel{animation:none} }
@@ -160,6 +184,10 @@ html.ccm-embed.ctl-open #chart{cursor:pointer}
 /* A phone page: the same bar and panel, the panel as a sheet. The picker and the rail are in
    the panel from the first script on; the two rules after this one cover the moment before. */
 html.bb-phone .tilebar{display:flex;align-items:flex-start;gap:8px;margin:3px 0 4px}
+/* the gear in the panel's top right corner, on the title's line; the chips have the whole row */
+html.bb-phone .chartmain{position:relative}
+html.bb-phone:not(.bb-land) #tilectl{position:absolute;top:2px;right:0}
+html.bb-phone:not(.bb-land) .chart-title, html.bb-phone:not(.bb-land) .chart-cap{padding-right:44px}
 html.bb-phone .wrap>.selector, html.bb-phone .chartwrap>.chartrail{display:none}
 html.bb-phone .tilegear{width:36px;height:32px}
 html.bb-phone .tchip{font-size:12px;padding-top:4px;padding-bottom:4px}
@@ -169,7 +197,7 @@ html.bb-phone.ctl-open:not(.bb-land) .wrap{padding-bottom:calc(var(--sheet,56%) 
 html.bb-phone.ctl-open .tilepanel{display:block;position:fixed;left:0;right:0;bottom:0;height:var(--sheet,56%);box-sizing:border-box;z-index:300;
   background:#fff;border-top:1px solid #cfd5df;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(16,24,40,.22);
   padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  animation:sheetrise .28s cubic-bezier(.2,.8,.2,1)}
+  animation:sheetrise .4s cubic-bezier(.2,.8,.2,1)}
 html.bb-land.ctl-open .tilepanel{left:auto;top:0;height:auto;width:min(330px,56%);border-radius:0;border-top:0;border-left:1px solid #cfd5df;
   padding-right:calc(16px + env(safe-area-inset-right,0px));animation-name:sheetside}
 @media (prefers-reduced-motion:reduce){ html.bb-phone.ctl-open .tilepanel{animation:none} }
@@ -319,7 +347,18 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .mtabs button.needs-issuer{color:#8a93a6;background:#f1f4f8}
   html.bb-phone .mtabs button.on{background:#fff;color:#1e40af;font-weight:600;border-color:#cfd6e2;
     box-shadow:inset 0 2px 0 #1e40af}
-  html.bb-phone .layout{background:#fff;border:1px solid #cfd6e2;border-top:none;border-radius:0 0 8px 8px;padding:0 10px 8px}
+  /* 2026-11-28: one segmented row holding every tab, under short names (kit: TAB_SHORT). The
+     folder tabs above ran off the screen's right edge with the last ones out of sight. */
+  html.bb-phone .mtabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;overflow:hidden;margin:6px 0 8px;
+    border:1px solid #cfd6e2;border-radius:8px;background:#fff}
+  html.bb-phone .mtabs button{min-width:0;min-height:34px;padding:6px 2px;margin:0;font-size:12px;border:0;border-left:1px solid #e4e6ea;
+    border-radius:0;background:#fff;box-shadow:none;text-align:center;overflow:hidden}
+  html.bb-phone .mtabs button:first-child{border-left:0}
+  html.bb-phone .mtabs button.needs-issuer{background:#fff}
+  html.bb-phone .mtabs button.on{background:#e9eefb;color:#1e40af;font-weight:700;box-shadow:none;border-color:#e4e6ea}
+  html.bb-phone .mtabs button[data-short]{font-size:0}                      /* the full word stays the tab's text; the short one is printed */
+  html.bb-phone .mtabs button[data-short]::after{content:attr(data-short);font-size:12px}
+  html.bb-phone .layout{background:#fff;border:1px solid #cfd6e2;border-radius:8px;padding:0 10px 8px}
   html.bb-phone .chartwrap{padding:4px 0 0;gap:4px}
   html.bb-phone .chart-title{font-size:14px;margin:4px 0 0}
   html.bb-phone .chart-cap{font-size:11px;padding:0}

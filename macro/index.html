@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=4811c8bd"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(localStorage.getItem('ccm.watch.session.v1')||/"items":\{"/.test(localStorage.getItem('ccm.watch.v1')||''))document.documentElement.classList.add('ccm-has-portfolio')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&matchMedia('(min-width: 901px)').matches&&!matchMedia('(orientation: landscape) and (max-height: 500px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=19bebcbf" defer></script><script src="/watch/watch.js?v=36c206be" defer></script>
+<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=416b0ca7"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(localStorage.getItem('ccm.watch.session.v1')||/"items":\{"/.test(localStorage.getItem('ccm.watch.v1')||''))document.documentElement.classList.add('ccm-has-portfolio')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&matchMedia('(min-width: 901px)').matches&&!matchMedia('(orientation: landscape) and (max-height: 500px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=dd927ab9" defer></script><script src="/watch/watch.js?v=36c206be" defer></script>
 <meta charset="UTF-8">
   
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -972,27 +972,37 @@
     :root.ccm-embed #chart-description, :root.ccm-embed #chart-next-release,
     :root.ccm-embed #fred-backdrop, :root.ccm-embed .cc-share-btn { display: none !important; }
     :root.ccm-embed #fred-main { display: block; height: auto !important; min-height: 0; overflow: visible !important; }
+    :root.ccm-embed .ccm-page { background: #fff; }      /* the air under the source line is the tile's own white */
     :root.ccm-embed #chart-panel { display: block; padding: 0; overflow: visible !important; }
     :root.ccm-embed #export-region { padding: 8px 12px 4px; box-sizing: border-box; background: #fff; }
-    :root.ccm-embed #chart-title { font-size: 14.5px; text-align: left; padding: 0 118px 0 46px; min-height: 24px; color: #1a202e; }   /* the row the dots sit in, with or without a title */
-    :root.ccm-embed.ws-solo #chart-title { padding-left: 0; }
-    :root.ccm-embed #chart-subtitle { font-size: 12px; text-align: left; padding: 0 0 5px; }
+    /* The same fixed rows as a kit tile (web/css/performance.css, 2026-11-28), so the Overview's
+       plots line up: the title one line of 20px at the tile's left edge, the caption one of 17px,
+       the chips one row of 26px. The workspace's dots and menu have a row of their own above the
+       page; without that row (one chart, a phone) the menu lies over the title's right end. */
+    :root.ccm-embed #chart-title { font-size: 14.5px; text-align: left; padding: 0; margin: 0; height: 20px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1a202e; }
+    :root.ccm-embed.ws-solo #chart-title { padding-right: 118px; }
+    :root.ccm-embed #chart-subtitle { font-size: 12px; text-align: left; padding: 0; margin: 0 0 5px; height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :root.ccm-embed #vis-container { display: block; padding: 0; overflow: visible !important; }
     :root.ccm-embed #vis { min-height: 0 !important; }
     :root.ccm-embed #no-series-msg { min-height: 0; padding: 16px; margin: 8px 0; }
-    :root.ccm-embed #chart-source { font-size: 11px; padding: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    :root.ccm-embed #chart-source { font-size: 11px; padding: 29px 0 0; height: 15px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :root.ccm-embed #chart-source span { display: inline; margin: 0 0 0 8px; }
     :root.ccm-embed #chart-source { margin: 0; border: 0; }
     :root.ccm-embed #vis svg { display: block; }
     .tilebar { display: none; }
-    :root.ccm-embed .tilebar { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 4px; }
+    :root.ccm-embed .tilebar { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; height: 26px; }
     .tilechips { display: flex; flex-wrap: wrap; gap: 4px 6px; flex: 1; min-width: 0; }
+    :root.ccm-embed .tilechips { flex-wrap: nowrap; overflow: hidden; }      /* one row: what does not fit is "+N more" */
+    @media (max-width: 479px) { :root.ccm-embed .tilebar { height: auto; align-items: flex-start; } :root.ccm-embed .tilechips { flex-wrap: wrap; overflow: visible; } }   /* a phone's one tile: the chips wrap */
+    .tchip[hidden] { display: none; }
     .tchip { position: relative; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e4e6ea; border-radius: 6px;
              padding: 2px 7px; font: inherit; font-size: 11.5px; color: #1a202e; background: #fff; white-space: nowrap; }
     .tchip i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
     .tchip b { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .tchip.tadd { border-style: dashed; color: #5b6270; cursor: pointer; }
-    .tchip.tadd:hover { color: #1a202e; border-color: #c3cad6; }
+    .tchip.tadd { cursor: pointer; flex: none; }
+    .tchip.tpick { border-color: #0034a5; background: #0034a5; color: #fff; font-weight: 600; }   /* the picker's button: "Series ▾", filled as on the kit's pages */
+    .tchip.tpick:hover { background: #00287f; border-color: #00287f; }
+    .tchip.tmore { color: #5b6270; }
     .tchip .tx { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 20px; border: 0; border-radius: 5px; background: #fff;
                  color: #5b6270; font: inherit; font-size: 14px; line-height: 1; cursor: pointer; opacity: 0; padding: 0; }
     .tchip:hover .tx, .tchip .tx:focus-visible { opacity: 1; }
@@ -1014,11 +1024,18 @@
     :root.ccm-embed.ctl-open #export-region { position: fixed; left: var(--tx); top: var(--ty); width: var(--tw); height: var(--th); overflow: hidden; }
     :root.ccm-embed.ctl-open .tilepanel { display: block; position: fixed; top: 0; bottom: 0; left: var(--px); width: var(--pw); box-sizing: border-box;
       z-index: 300; background: #fff; border: 1px solid #cfd5df; border-radius: 6px; box-shadow: 0 10px 30px rgba(16,24,40,.20);
-      padding: 9px 14px 14px; overflow-y: auto; animation: tileslide .16s ease-out; }
-    :root.ccm-embed.ctl-bottom .tilepanel { top: auto; left: 0; width: auto; right: 0; height: var(--ph, auto); max-height: var(--ph, 66%); border-radius: 12px 12px 0 0; animation: sheetrise .28s cubic-bezier(.2,.8,.2,1); }
-    /* a phone's sheet travels its whole height, as on the kit's pages (web/css/performance.css) */
+      padding: 9px 14px 14px; overflow-y: auto; animation: tileslide .38s cubic-bezier(.4,0,.2,1); }
+    :root.ccm-embed.ctl-bottom .tilepanel { top: auto; left: 0; width: auto; right: 0; height: var(--ph, auto); max-height: var(--ph, 66%); border-radius: 12px 12px 0 0; animation: sheetrise .4s cubic-bezier(.2,.8,.2,1); }
+    /* a phone's sheet travels its whole height in 0.4s and a tile's panel slides in over 0.3s, and
+       each leaves the way it came (:root.ctl-closing), as on the kit's pages (web/css/performance.css) */
     @keyframes sheetrise { from { transform: translateY(100%); } to { transform: none; } }
     @keyframes sheetside { from { transform: translateX(100%); } to { transform: none; } }
+    @keyframes sheetfall { to { transform: translateY(100%); } }
+    @keyframes sheetsideout { to { transform: translateX(100%); } }
+    @keyframes tileslideout { to { opacity: 0; transform: translateX(-14px); } }
+    :root.ctl-closing .tilepanel { animation: tileslideout .3s ease-in forwards !important; }
+    :root.ctl-closing.ctl-bottom .tilepanel { animation: sheetfall .4s cubic-bezier(.6,0,.8,.4) forwards !important; }
+    :root.ccm-gear.ctl-closing.ctl-right .tilepanel { animation: sheetsideout .4s cubic-bezier(.6,0,.8,.4) forwards !important; }
     @keyframes tileslide { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
     @keyframes tilerise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { :root.ccm-embed.ctl-open .tilepanel { animation: none; } }
@@ -1044,6 +1061,10 @@
        its panel as a sheet from the foot of the screen; on its side, a panel from the right. */
     :root.ccm-gear .tilebar { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 6px; padding: 0 14px; }
     :root.ccm-gear .tilegear { width: 36px; height: 32px; }
+    /* a phone: the gear in the top right corner, on the title's line; the chips have the whole row */
+    :root.ccm-gear:not(.ccm-embed) #export-region { position: relative; }
+    :root.ccm-gear:not(.ccm-embed):not(.ctl-right) #tilectl { position: absolute; top: 4px; right: 14px; }
+    :root.ccm-gear:not(.ccm-embed) #chart-title, :root.ccm-gear:not(.ccm-embed) #chart-subtitle { padding-right: 58px; }
     :root.ccm-gear .tchip { font-size: 12px; padding-top: 4px; padding-bottom: 4px; }
     :root.ccm-gear .tilefull, :root.ccm-gear #fred-backdrop { display: none !important; }
     :root.ccm-gear #chart-title, :root.ccm-gear #chart-subtitle { text-align: left; }
@@ -1051,7 +1072,7 @@
     :root.ccm-gear.ctl-open .tilepanel { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--sheet, 56%); box-sizing: border-box;
       z-index: 300; background: #fff; border-top: 1px solid #cfd5df; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(16,24,40,.22);
       padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-      animation: sheetrise .28s cubic-bezier(.2,.8,.2,1); }
+      animation: sheetrise .4s cubic-bezier(.2,.8,.2,1); }
     :root.ccm-gear.ctl-open.ctl-bottom #fred-app { padding-bottom: calc(var(--sheet, 56%) + 16px); }   /* so the chart can come up clear of the sheet */
     :root.ccm-gear.ctl-right .tilepanel { left: auto; top: 0; height: auto; width: min(330px, 56%); border-radius: 0; border-top: 0; border-left: 1px solid #cfd5df; animation-name: sheetside; }
     :root.ccm-gear.ctl-right #export-region { padding-right: calc(min(330px, 56%) + 10px); }
@@ -1089,7 +1110,7 @@
 <div class="nav-section"><a class="nav-section-header nav-section-link" href="/newsletter/"><svg class="nav-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="17" x2="16" y2="17" stroke-linecap="round" stroke-width="1.8"/></svg><span class="nav-section-label">Weekly Newsletter</span></a></div>
 <div class="nav-section"><a class="nav-section-header nav-section-link" href="/podcasts/"><svg class="nav-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 10a7 7 0 0 1-14 0"/><line x1="12" y1="19" x2="12" y2="23" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="23" x2="16" y2="23" stroke-linecap="round" stroke-width="1.8"/></svg><span class="nav-section-label">Podcast</span></a></div>
 </nav>
-<nav id="mobile-nav" aria-label="Mobile navigation"><div id="mobile-nav-sections"><a class="mobile-nav-pill" data-section-id="workspace" href="/workspace/index.html"><span class="pill-label"><span class="pill-label-full">Overview</span><span class="pill-label-short">Overview</span></span></a><a class="mobile-nav-pill" data-section-id="abs-my-portfolio" href="/abs/my-portfolio/index.html"><span class="pill-label"><span class="pill-label-full">My Portfolio</span><span class="pill-label-short">Portfolio</span></span></a><button type="button" class="mobile-nav-pill active" data-section-id="abs-data" aria-expanded="true"><span class="pill-label"><span class="pill-label-full">Markets</span><span class="pill-label-short">Markets</span></span><svg class="pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" points="6,9 12,15 18,9"/></svg></button><a class="mobile-nav-pill" data-section-id="newsletter" href="/newsletter/"><span class="pill-label"><span class="pill-label-full">Weekly Newsletter</span><span class="pill-label-short">Weekly Newsletter</span></span></a><a class="mobile-nav-pill" data-section-id="podcast" href="/podcasts/"><span class="pill-label"><span class="pill-label-full">Podcast</span><span class="pill-label-short">Podcast</span></span></a></div><div class="mobile-nav-items" id="mobile-nav-items" data-section-id="abs-data"><a class="mobile-nav-sub" data-item-id="abs-auto" href="/abs/performance/index.html?ac=loan">Auto Loan</a><a class="mobile-nav-sub" data-item-id="abs-auto-lease" href="/abs/performance/index.html?ac=lease">Auto Lease</a><a class="mobile-nav-sub" data-item-id="abs-credit-card" href="/abs/credit-card/index.html">Credit Card</a><a class="mobile-nav-sub" data-item-id="abs-issuance" href="/abs/issuance/index.html">Issuance &amp; Presales</a><a class="mobile-nav-sub active" data-item-id="macro-data" href="/macro/index.html">Macro</a><a class="mobile-nav-sub" data-item-id="data-calendar" href="/abs/schedule/Data_Cal_Calendar.html">Data Calendar</a></div></nav>
+<nav id="mobile-nav" aria-label="Site sections"><div class="mnav-shade" id="mobile-nav-shade" aria-hidden="true"></div><div class="mnav-sheet" id="mobile-nav-sheet" role="dialog" aria-label="Markets" data-section-id="abs-data" aria-hidden="true"><div class="mnav-sheet-head">Markets</div><a class="mobile-nav-sub" data-item-id="abs-auto" href="/abs/performance/index.html?ac=loan"><span>Auto Loan</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-auto-lease" href="/abs/performance/index.html?ac=lease"><span>Auto Lease</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-credit-card" href="/abs/credit-card/index.html"><span>Credit Card</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-issuance" href="/abs/issuance/index.html"><span>Issuance &amp; Presales</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub active" data-item-id="macro-data" href="/macro/index.html" aria-current="page"><span>Macro</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="data-calendar" href="/abs/schedule/Data_Cal_Calendar.html"><span>Data Calendar</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><div class="mnav-sheet-label">Insights</div><a class="mobile-nav-sub" data-section-id="podcast" href="/podcasts/"><span>Podcast</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a></div><div id="mobile-nav-tabs"><a class="mnav-tab" data-section-id="workspace" href="/workspace/index.html"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4.5h7v6.5H4V4.5zm9 0h7v6.5h-7V4.5zM4 13h7v6.5H4V13zm9 0h7v6.5h-7V13z"/></svg><span class="mnav-label">Overview</span></a><button type="button" class="mnav-tab active" data-section-id="abs-data" aria-expanded="false" aria-controls="mobile-nav-sheet" aria-current="true"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 13.5h3v4.5H3v-4.5zm4.5-4.5h3v9h-3V9zm4.5-3h3v12h-3V6zm4.5-3h3v15h-3V3z"/></svg><span class="mnav-label">Markets</span></button><a class="mnav-tab" data-section-id="abs-my-portfolio" href="/abs/my-portfolio/index.html"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3.2l2.7 5.6 6.2.8-4.5 4.3 1.2 6.1L12 17.1 6.4 20l1.2-6.1L3.1 9.6l6.2-.8z"/></svg><span class="mnav-label">Portfolio</span></a><a class="mnav-tab" data-section-id="newsletter" href="/newsletter/"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="17" x2="16" y2="17" stroke-linecap="round" stroke-width="1.8"/></svg><span class="mnav-label">Weekly</span></a></div></nav>
 <main id="main">
 <div id="panel-bar"><span id="panel-section-label">Markets</span><span class="panel-sep" id="panel-sep">›</span><span id="panel-title">Macro</span></div>
 <div id="panel-content">
@@ -2427,6 +2448,7 @@ function buildSpec(datasets) {
   const leftDs  = datasets.filter(d => (d.axis || "left") === "left");
   const rightDs = datasets.filter(d => d.axis === "right");
   const hasDual = leftDs.length > 0 && rightDs.length > 0;
+  _tileFixed = IS_TILE && !hasDual;          // a tile with one scale: the plot in the kit's fixed frame
 
   function toRows(ds) {
     const rows = [];
@@ -2904,7 +2926,7 @@ function buildSpec(datasets) {
     const lasts = datasets.map(d => ({ d, r: d.data[d.data.length - 1] }));
     const vals = datasets.flatMap(d => d.data.map(r => r.value)).filter(v => v != null && isFinite(v));
     const lo = datasets.every(_isLevelLine) ? Math.min(...vals) : Math.min(0, ...vals), hi = Math.max(...vals);
-    const plotH = IS_TILE ? tilePlotHeight() : (_phonePlotH || 320);
+    const plotH = _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || 320);
     const gap = ((hi - lo) || 1) * (_tight ? 17 : 19) / Math.max(80, plotH);
     const xEnd = lasts.reduce((m, e) => e.r.date > m ? e.r.date : m, "");
     const period = e => { const t = new Date(e.r.date + "T00:00:00");
@@ -2968,10 +2990,14 @@ function buildSpec(datasets) {
 
   const spec = {
     "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-    width: "container",
-    height: IS_TILE ? tilePlotHeight() : (_phonePlotH || 320),
-    autosize: { type: "fit-x", contains: "padding" },
-    padding: { left: 4, right: _direct ? 8 : hasDual ? 8 : 14, top: 12, bottom: IS_TILE ? 2 : 8 },
+    // A tile's plot sits in a fixed frame, the kit's (web/js/kit/core.js TILE_FRAME): Vega is given
+    // the plot's own size and the margins around it, so this tile's axes fall where its neighbours' do.
+    // Two scales need a second axis and keep the fitted layout.
+    width: _tileFixed ? Math.max(120, (document.getElementById("vis").clientWidth || 0) - TILE_FRAME.left - (_direct ? TILE_FRAME.right : TILE_FRAME.plain)) : "container",
+    height: _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || 320),
+    autosize: _tileFixed ? "none" : { type: "fit-x", contains: "padding" },
+    padding: _tileFixed ? { left: TILE_FRAME.left, right: _direct ? TILE_FRAME.right : TILE_FRAME.plain, top: TILE_FRAME.top, bottom: TILE_FRAME.bottom }
+                        : { left: 4, right: _direct ? 8 : hasDual ? 8 : 14, top: 12, bottom: IS_TILE ? 2 : 8 },
     config: {
       font: HOUSE.font,
       view:   { stroke: null },                       // no plot border: the bottom gridline is the baseline
@@ -3250,7 +3276,7 @@ function updateChart() {
   vegaEmbed("#vis", spec, { actions: false, renderer: "svg", tooltip: {disableDefaultStyle: true} })
     .then(result => {
       _currentView = result.view;
-      if (IS_TILE) tileRefit();
+      if (IS_TILE && !_tileFixed) tileRefit();
 
       // ── Custom multi-series tooltip ──────────────────────────────────────
       // Voronoi (nearest:true) picks ONE point per hover; we want ALL series
@@ -3690,6 +3716,14 @@ const TILE_PANEL_W = 310;
 let TILE_BOX = null, _tileAfterOpen = null, _tileChrome = 44;
 function tileBottom() { return TILE_BOX ? TILE_BOX.y + TILE_BOX.h : window.innerHeight; }
 // The plot takes what is left under the chips and above the x-axis labels and the source line.
+// The kit's tile frame (web/js/kit/core.js): the margins around a tile's plot, and the room kept
+// under the chart for the source line and the air beneath it.
+const TILE_FRAME = { left: 42, right: 104, plain: 16, top: 12, bottom: 28 }, TILE_FOOT = 36;
+let _tileFixed = false;
+function tileFixedHeight() {
+  const vis = document.getElementById("vis");
+  return Math.max(80, Math.round(tileBottom() - vis.getBoundingClientRect().top - TILE_FOOT - TILE_FRAME.top - TILE_FRAME.bottom));
+}
 function tilePlotHeight() {
   const vis = document.getElementById("vis"), src = document.getElementById("chart-source");
   return Math.max(80, Math.round(tileBottom() - vis.getBoundingClientRect().top - _tileChrome - (src ? src.offsetHeight : 0) - 8));
@@ -3706,8 +3740,17 @@ function tileRefit() {
 }
 const tileFullHref = () => location.pathname + location.search.replace(/([?&])embed=1(&|$)/, (m, a, b) => b ? a : "");
 function tileInWorkspace() { try { return window.parent !== window && typeof window.parent.ccmTilePanel === "function"; } catch (e) { return false; } }
+// The panel leaves as it came (the kit's contract): the closing animation plays, and whoever
+// holds the frame lets go when it ends. 0 for a reader who asked for reduced motion.
+let _tileClosing = false;
+window.ccmTileClosing = function () {
+  if (!TILE_BOX || _tileClosing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
+  _tileClosing = true; document.documentElement.classList.add("ctl-closing");
+  return IS_TILE && TILE_BOX.side !== "bottom" ? 300 : 400;
+};
 window.ccmTileBox = function (b) {
   const root = document.documentElement, c = root.classList, was = TILE_BOX;
+  _tileClosing = false; c.remove("ctl-closing");
   TILE_BOX = b || null;
   c.toggle("ctl-open", !!b); c.remove("ctl-right", "ctl-left", "ctl-bottom");
   if (IS_TILE) [root, document.body].forEach(n => { n.style.background = b ? "transparent" : ""; });   // the frame is clear around the chart
@@ -3722,10 +3765,11 @@ window.ccmTileBox = function (b) {
   } else if (was) { _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
 };
 function tileControls(open, then) {
+  if (_tileClosing) return;
   if (open === !!TILE_BOX) { if (open && then) then(); return; }
   _tileAfterOpen = open ? (then || null) : null;
   if (tileInWorkspace()) { window.parent.ccmTilePanel(window, open); return; }
-  if (!open) { window.ccmTileBox(null); return; }
+  if (!open) { const ms = window.ccmTileClosing(); if (ms) setTimeout(() => window.ccmTileBox(null), ms); else window.ccmTileBox(null); return; }
   const W = window.innerWidth, H = window.innerHeight;
   if (IS_PHONE) { const side = phoneSideways();      // on its side the panel comes in from the right and the chart redraws beside it
     window.ccmTileBox({ x: 0, y: 0, w: W, h: H, side: side ? "right" : "bottom", pw: W, resized: side }); phoneSheet(); return; }
@@ -3765,14 +3809,21 @@ function renderTileChips(datasets) {
   const box = document.getElementById("tilechips"); if (!box) return;
   const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   const drop = state.selected.size > 1;
-  box.innerHTML = (datasets || []).map((d, i) => {
+  // the picker leads the row, as on the kit's pages: named for what it picks (it adds, drops and swaps)
+  box.innerHTML = '<button type="button" class="tchip tadd tpick" id="tileadd">Series ▾</button>' + (datasets || []).map((d, i) => {
     const last = d.data.length ? d.data[d.data.length - 1].value : null;
     const val = last == null ? "" : " <b>" + Number(last).toLocaleString("en-US", { minimumFractionDigits: _seriesDecimals(d.sid), maximumFractionDigits: _seriesDecimals(d.sid) }).replace("-", "−") + (/%/.test(_yLabelForLayer(d) || "") ? "%" : "") + "</b>";
     const x = drop && !d.secondary ? '<button type="button" class="tx" data-sid="' + esc(d.sid) + '" aria-label="Remove ' + esc(d.title) + '" title="Remove">×</button>' : "";
     return '<span class="tchip' + (x ? "" : " nox") + '"><i style="background:' + SERIES_COLORS[i % SERIES_COLORS.length] + '"></i>' + esc(d.title) + val + x + "</span>";
-  }).join("") + '<button type="button" class="tchip tadd" id="tileadd">+ Add</button>';
+  }).join("") + '<button type="button" class="tchip tadd tmore" id="tilemore" hidden></button>';
   box.querySelectorAll(".tx").forEach(b => { b.onclick = () => removeSeries(b.dataset.sid); });
   document.getElementById("tileadd").onclick = () => tileControls(true, () => { const q = document.getElementById("series-search"); if (q && !IS_PHONE) q.focus(); });   // a phone's keyboard would cover the list
+  // a tile's chips keep to one row: those that do not fit give way to "+N more", which opens the controls
+  const more = document.getElementById("tilemore"), chips = [...box.querySelectorAll(".tchip:not(.tadd)")];
+  more.onclick = () => tileControls(true);
+  if (IS_TILE && window.innerWidth >= 480) for (let n = 1; n < chips.length && box.scrollWidth > box.clientWidth + 1; n++) {
+    chips[chips.length - n].hidden = true; more.hidden = false; more.textContent = "+" + n + " more";
+  }
 }
 // In a tile the next release rides in the caption, without the year when it is this year's.
 function tileCaption() {

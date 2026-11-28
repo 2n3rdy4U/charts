@@ -246,8 +246,18 @@ const PANEL_W=310;
 let TILE_BOX=null, _afterOpen=null;
 const tileBottom=()=>TILE_BOX ? TILE_BOX.y+TILE_BOX.h : window.innerHeight;
 const inWorkspace=()=>{ try{ return window.parent!==window && typeof window.parent.ccmTilePanel==='function'; }catch(e){ return false; } };
+// The panel leaves as it came (2026-11-28): the page plays the closing animation and whoever
+// holds the frame (the workspace, or this page itself) lets go of it when the animation is done.
+// Returns the milliseconds to wait; 0 for a reader who asked for reduced motion.
+let _closing=false;
+window.ccmTileClosing=function(){
+  if(!TILE_BOX || _closing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+  _closing=true; document.documentElement.classList.add('ctl-closing');
+  return isEmbed() && TILE_BOX.side!=='bottom' ? 300 : 400;
+};
 window.ccmTileBox=function(b){
   const root=document.documentElement, c=root.classList, was=TILE_BOX;
+  _closing=false; c.remove('ctl-closing');
   TILE_BOX=b||null;
   c.toggle('ctl-open', !!b); c.remove('ctl-right','ctl-left','ctl-bottom');
   if(b){
@@ -260,10 +270,11 @@ window.ccmTileBox=function(b){
   } else if(was){ if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); }
 };
 function tileControls(open, then){
+  if(_closing) return;
   if(open === !!TILE_BOX){ if(open && then) then(); return; }
   _afterOpen = open ? (then||null) : null;
   if(inWorkspace()){ window.parent.ccmTilePanel(window, open); return; }
-  if(!open){ window.ccmTileBox(null); return; }
+  if(!open){ const ms=window.ccmTileClosing(); if(ms) setTimeout(()=>window.ccmTileBox(null), ms); else window.ccmTileBox(null); return; }
   const W=window.innerWidth, H=window.innerHeight, side=W>=PANEL_W+320;
   if(!isEmbed()){ window.ccmTileBox({x:0,y:0,w:W,h:H,side:isLandscapePhone()?'right':'bottom',pw:W,resized:isLandscapePhone()}); phoneSheet(); return; }   // turned on its side, the chart redraws beside the panel
   window.ccmTileBox(side ? {x:0,y:0,w:W-PANEL_W,h:H,side:'right',pw:PANEL_W,resized:true} : {x:0,y:0,w:W,h:H,side:'bottom',pw:W});
@@ -322,15 +333,49 @@ function phoneSheet(){
   root.style.setProperty('--sheet', Math.round(Math.max(H*0.4, Math.min(left, H*0.7)))+'px');
 }
 setupTile(); placeControls();
-// The tile's legend: a chip per series (swatch, short name, newest value) and a way to add one.
+// A phone shows every measure tab at once as one segmented row, which needs short names
+// (2026-11-28: the full words ran off the screen's right edge). The short name rides on the tab
+// as data-short and the stylesheet prints it on a phone; the tab's text, and so its accessible
+// name, stays the full word.
+const TAB_SHORT={dq_60plus_pct:'DQs', cnl_ratio:'Losses', repo_rate:'Repos', recovery_rate:'Recov.', rv_gl_cum_ratio:'Resid.',
+                 turn_in_ratio:'Turn-in', deals:'Deals', dq:'DQs', co:'C/Os', pr:'Pmt', yld:'Yield', xs:'XS', bal:'Bal.'};
+document.querySelectorAll('.mtabs button').forEach(b=>{
+  const short=TAB_SHORT[b.dataset.metric||b.dataset.tab];
+  if(short){ b.dataset.short=short; if(!b.title) b.title=b.textContent.trim(); }
+});
+// The tile's legend: a chip per series (swatch, short name, newest value) and the picker's
+// button, named for what it picks ("Issuers ▾"; a page sets window.KIT_PICK_LABEL). It read
+// "+ Add", which undersold it: the picker also drops and swaps. A view of one subject with no
+// series chips (a vintage view) has the subject itself as the button ("Ford (FCAOT) ▾"; the
+// page's window.kitSubject names it).
+const pickLabel=()=>typeof window.KIT_PICK_LABEL==='string'?window.KIT_PICK_LABEL:'Issuers';
+function openPicker(){ tileControls(true, ()=>{ const b=el('issbtn'), p=el('isspanel'); if(b && !(p && p.classList.contains('open'))) b.click(); }); }
+// A tile's chips keep to one row: those that do not fit give way to "+N more", which opens the
+// controls. (They used to wrap, and a tile with a second row of chips had its plot lower than
+// its neighbour's.)
+function fitChips(){
+  const box=el('tilechips'), more=el('tilemore'); if(!box || !more) return;
+  const chips=[...box.querySelectorAll('.tchip:not(.tadd)')];
+  chips.forEach(c=>{ c.hidden=false; }); more.hidden=true;
+  if(!isEmbed() || window.innerWidth<480) return;     // a phone's one tile wraps its chips: it has no neighbour to line up with
+  for(let n=1; n<chips.length && box.scrollWidth>box.clientWidth+1; n++){
+    chips[chips.length-n].hidden=true; more.hidden=false; more.textContent='+'+n+' more';
+  }
+}
 function renderTileChips(list){
   const box=el('tilechips'); if(!box) return;
-  const add=typeof window.KIT_ADD_LABEL==='string'?window.KIT_ADD_LABEL:'Add';
+  const solo=!(list||[]).length && typeof window.kitSubject==='function' ? (window.kitSubject()||'') : '';
   const drop=(list||[]).length>1 && typeof window.unsel==='function';     // the last series stays
-  box.innerHTML=(list||[]).map(s=>`<span class="tchip${drop&&s.tk?'':' nox'}"><i style="background:${s.color}"></i>${esc(s.short||s.name)}${s.val?` <b>${esc(s.val)}</b>`:''}${drop&&s.tk?`<button type="button" class="tx" data-tk="${esc(s.tk)}" aria-label="Remove ${esc(s.short||s.name)}" title="Remove">×</button>`:''}</span>`).join('')
-    +`<button type="button" class="tchip tadd" id="tileadd">+ ${esc(add)}</button>`;
+  // The picker leads the row (2026-11-28): which issuers is the first thing a reader reaches for,
+  // so it is the first thing in the row, a filled button, and the series' chips follow it.
+  const pick=solo ? `<button type="button" class="tchip tadd tpick tsolo" id="tileadd" title="Choose another">${esc(solo)} \u25be</button>`
+                  : `<button type="button" class="tchip tadd tpick" id="tileadd">${esc(pickLabel())} \u25be</button>`;
+  box.innerHTML=pick+(list||[]).map(s=>`<span class="tchip${drop&&s.tk?'':' nox'}"><i style="background:${s.color}"></i>${esc(s.short||s.name)}${s.val?` <b>${esc(s.val)}</b>`:''}${drop&&s.tk?`<button type="button" class="tx" data-tk="${esc(s.tk)}" aria-label="Remove ${esc(s.short||s.name)}" title="Remove">×</button>`:''}</span>`).join('')
+    +'<button type="button" class="tchip tadd tmore" id="tilemore" hidden></button>';
   box.querySelectorAll('.tx').forEach(b=>b.onclick=()=>window.unsel(b.dataset.tk));
-  el('tileadd').onclick=()=>tileControls(true, ()=>{ const b=el('issbtn'), p=el('isspanel'); if(b && !(p && p.classList.contains('open'))) b.click(); });
+  el('tileadd').onclick=openPicker;
+  el('tilemore').onclick=()=>tileControls(true);
+  fitChips();
 }
 function applyViewMode(){   // returns true when the layout changed
   const w = innerWidth, h = innerHeight;
@@ -407,7 +452,13 @@ const VEGA_OPTS={actions:false,renderer:'svg',tooltip:{disableDefaultStyle:true}
 // Used by BOTH the initial height estimate and the corrective fit pass — when
 // these disagreed the fit pass ran last and clawed the margin back.
 const BOTTOM_RESERVE=78;
-const bottomReserve=()=>isEmbed()?34:BOTTOM_RESERVE;   // a tile keeps one line for "Source & notes"
+const bottomReserve=()=>isEmbed()?46:BOTTOM_RESERVE;   // a tile keeps one line for "Source & notes" and 12px of air under it
+// A tile's plot sits in a fixed frame (2026-11-28), so the plots of the Overview's tiles line up:
+// the same space at the left for the y-axis numbers, at the right for the labels at the lines'
+// ends, above and below. Vega is told the plot's own size and these margins (autosize "none");
+// left to fit its content, the plot moved with the width of a label or the height of a number.
+// The macro tile uses the same numbers (generate_fred_dashboard.py, TILE_FRAME).
+const TILE_FRAME={left:42, right:104, plain:16, top:12, bottom:28};
 
 function describeChart(box){   // the box is the image; the SVG's own node tree says nothing a reader needs
   const t=(el('viewTitle')||{}).textContent||'Chart';
@@ -519,7 +570,8 @@ function calendarChart(box,S,o){
   const nMonths=new Set(data.map(d=>String(d.x).slice(0,7))).size;
   const dual = grps.some(g=>seriesAxis(g)==='right') && grps.some(g=>seriesAxis(g)==='left');
   // A calendar axis needs no title; a page passes xTitle only when the dates mean something else.
-  const X={field:"x",type:"temporal",title:o.xTitle||null,
+  const X={field:"x",type:"temporal",title:isEmbed()?null:(o.xTitle||null),    // a tile's x-axis carries no title: it would lift that tile's axis above its neighbours'
+
            axis:{...dateAxis(nMonths, plotWidth(box, dual)-labPx), titleAnchor:"start", titleLimit:Math.max(120, plotWidth(box, dual)-labPx)}};
   const C={field:"grp",type:"nominal",title:"Series",scale:{domain:grps,range:grps.map(col)}};
   const T=o.tip;
@@ -563,20 +615,26 @@ function calendarChart(box,S,o){
     const xEnd=data.reduce((m,r)=>r.x>m?r.x:m,'');
     const labs=lasts.map(e=>({x:xEnd, [yf]:e.p[1], grp:e.g, nm:shortOf(e.g), v:e.p[1], xl:e.p[2]||''})).sort((a,b)=>a[yf]-b[yf]);
     labs.forEach((l,i)=>{ if(i && l[yf]-labs[i-1][yf]<gap) l[yf]=labs[i-1][yf]+gap; });
+    const lim=isEmbed() ? {limit:TILE_FRAME.right-12} : {};     // a tile: a long name is cut, the space is fixed
     const endLabs = solo ? [
         {data:{values:labs}, transform:[{calculate:`format(datum.v, '${labF}')`, as:"lab"}],
-         mark:{type:"text",align:"left",baseline:"bottom",dx:10,dy:1,fontSize:16,fontWeight:700},
+         mark:{type:"text",align:"left",baseline:"bottom",dx:10,dy:1,fontSize:16,fontWeight:700,...lim},
          encoding:{y:Y, text:{field:"lab"}, color:{value:col(gs[0])}}},
-        {data:{values:labs}, mark:{type:"text",align:"left",baseline:"top",dx:10,dy:4,fontSize:11.5,fontWeight:500},
+        {data:{values:labs}, mark:{type:"text",align:"left",baseline:"top",dx:10,dy:4,fontSize:11.5,fontWeight:500,...lim},
          encoding:{y:Y, text:{field:"xl"}, color:{value:INK.soft}}}]
       : direct ? [{data:{values:labs}, transform:[{calculate:`datum.nm + '  ' + format(datum.v, '${labF}')`, as:"lab"}],
-        mark:{type:"text",align:"left",baseline:"middle",dx:9,fontSize:tight?11.5:12.5,fontWeight:600},
+        mark:{type:"text",align:"left",baseline:"middle",dx:9,fontSize:tight?11.5:12.5,fontWeight:600,...lim},
         encoding:{y:Y, text:{field:"lab"}, color:{value:INK.text}}}] : [];
     return {layer: zeroRule(ys,Y).concat(band, marks, dots, endDots, endLabs, hoverLayers(d, X, Y,
       {color:C, rows:[{field:"series",type:"nominal",title:T.series},{field:"xl",type:"nominal",title:T.x},{field:yf,type:"quantitative",title:T.y,format:o.valueFormat||".2%"}, ...(o.extraRows||[])]}, "hover"+sd))};
   };
   const groups=[side('left'),side('right')].filter(Boolean);
-  return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", width:"container", height:chartHeight(o.nEntries,6), background:null,
+  const tf=TILE_FRAME, padR=labPx?tf.right:tf.plain;
+  const size=isEmbed() && !dual
+    ? {width:Math.max(120, (box.clientWidth||0)-tf.left-padR), height:Math.max(80, chartHeight(o.nEntries,6)+30-tf.top-tf.bottom),
+       padding:{left:tf.left, right:padR, top:tf.top, bottom:tf.bottom}, autosize:"none"}
+    : {width:"container", height:chartHeight(o.nEntries,6)};
+  return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", ...size, background:null,
     // symbolOpacity: with a band, the legend would otherwise take the band's faint opacity.
     encoding:{ x:X, color:{...C, legend: !direct && grps.length>1 && !chipLegend() ? {...legendCfg(true), ...(o.band?{symbolOpacity:1}:{})} : null} },
     layer: groups.length>1 ? groups : groups[0].layer,

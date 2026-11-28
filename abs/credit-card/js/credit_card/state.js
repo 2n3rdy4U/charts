@@ -131,3 +131,5 @@ function subtitleFor(){
   return parts.filter(Boolean).join(' · ');
 }
 async function ensure(tks){ for(const t of tks){ if(!SHELVES[t]){ const r=await fetch(`data/${t}.json?t=`+Date.now()); SHELVES[t]=await r.json(); } } }
+// the picker's button in a tile and on a phone (kit: renderTileChips)
+window.KIT_PICK_LABEL='Trusts';

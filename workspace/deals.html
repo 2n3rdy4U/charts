@@ -9,10 +9,13 @@
    15, a sector in the key filters to it, and the search field finds an issuer among all 100. */
 @font-face{font-family:Inter;src:url(/fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}
 html,body{margin:0;background:#fff;color:#1a202e;font:13px/1.35 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-.nd{padding:8px 12px 6px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
-.nd-t{font-size:14.5px;font-weight:700;padding:0 118px 0 46px;min-height:24px}
-html.ws-solo .nd-t{padding-left:0}
-.nd-c{font-size:12px;color:#5b6270;padding:0 0 3px}
+.nd{padding:8px 12px 14px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
+/* the same rows as a chart tile (web/css/performance.css): the title at the left edge, one line
+   of 20px, the caption one of 17px; the workspace's menu lies over the title only when the tile
+   has no top row of its own (html.ws-solo) */
+.nd-t{font-size:14.5px;font-weight:700;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ws-solo .nd-t{padding-right:118px}
+.nd-c{font-size:12px;color:#5b6270;height:17px;line-height:17px;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nd-list{flex:1;overflow-y:auto;border-top:1px solid #e4e6ea;margin:0;padding:0;list-style:none}
 .nd-row{display:grid;grid-template-columns:52px minmax(0,1fr) 58px 86px 70px;align-items:baseline;gap:4px 10px;padding:7px 2px;border-bottom:1px solid #eef0f3}
 .nd-d{color:#5b6270;font-variant-numeric:tabular-nums;white-space:nowrap}

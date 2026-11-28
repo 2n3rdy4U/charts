@@ -114,7 +114,13 @@
       var shut = dot('ws-shut', 'Close this chart', X, function () { closeTile(i); });
       var grow = dot('ws-grow', 'Show this chart alone', OUT, function () { closePanel(); state.max = state.max === i ? -1 : i; show(); });
       var dots = document.createElement('div'); dots.className = 'ws-dots'; dots.appendChild(shut); dots.appendChild(grow);
-      head.appendChild(sel); tile.appendChild(dots); tile.appendChild(head);
+      // The tile's own top row (2026-11-28): the dots at its left, the menu at its right, the page
+      // under it. They used to lie over the page's title, which was indented to clear them; now
+      // every tile's title starts at the tile's left edge and the tiles' plots line up. With no
+      // dots to show (one chart, or a phone) there is no row: the menu lies over the title's
+      // right end, as before (workspace.css, .ws-nodots and the narrow rules).
+      var top = document.createElement('div'); top.className = 'ws-tile-top';
+      head.appendChild(sel); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
       els.push({ tile: tile, sel: sel, grow: grow, shut: shut, frame: null, loaded: '' });
     })(i);
@@ -155,11 +161,19 @@
   }
   // A phone's one tile takes what is left of the first screen under the switcher, so the whole
   // chart is in view without a scroll (78% of the screen's height put its foot below the fold).
+  // The phone's tab bar is fixed to the foot of the screen (the frame's #mobile-nav): what is
+  // "on screen" ends where it starts. Measured, and counted only when it spans the width (held
+  // sideways it runs down the left edge and takes no height).
+  function barH() {
+    var b = document.getElementById('mobile-nav'); if (!b) return 0;
+    var r = b.getBoundingClientRect();
+    return r.height > 0 && r.width >= window.innerWidth - 2 && r.height < window.innerHeight / 2 ? Math.round(r.height) : 0;
+  }
   function fitOne() {
     if (!narrow()) { grid.style.removeProperty('--one'); return; }
     var sc = document.getElementById('main'), at = (sc && sc.scrollTop) || window.scrollY || 0;
     // the row of dots under the chart is part of the first screen
-    grid.style.setProperty('--one', Math.max(360, Math.round(window.innerHeight - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
+    grid.style.setProperty('--one', Math.max(360, Math.round(window.innerHeight - barH() - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
   }
   function closeTile(i) {         // the chart leaves; those after it move up; its settings wait at the end for "Charts"
     if (state.n < 2) return;
@@ -192,22 +206,41 @@
   //    edge keeps its frame and the chart gives the panel its right side) and
   //    the page inside is told where its chart sits in the larger frame (the kit's ccmTileBox).
   //    One panel at a time. It stays until the reader closes it (the gear, Done or Escape). ──
-  var PANEL = 310, PAD = 10, openAt = -1, shade = null;
+  var PANEL = 310, PAD = 10, openAt = -1, shade = null, letGo = null, letGoT = null;
+  var SLIDE = 380, EASE = 'cubic-bezier(.4, 0, .2, 1)';
+  var still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
   function boxTo(i, box) { try { els[i].frame.contentWindow.ccmTileBox(box); } catch (e) {} }
-  function closePanel() {
+  // The reader closing a panel (the gear, Done, Escape) sees it leave as it came: the page inside
+  // plays its closing animation (the kit's ccmTileClosing says for how long) and the frame is
+  // let go when it ends. Anything else that closes a panel (another opening, a change of layout)
+  // does it at once, and finishes a closing still under way first.
+  function closePanel(animate) {
+    if (letGo) letGo();
     if (openAt < 0) return;
-    var e = els[openAt], i = openAt; openAt = -1;
-    e.tile.classList.remove('ws-open'); e.tile.style.removeProperty('--hs'); e.tile.style.removeProperty('--ds'); e.frame.removeAttribute('style');
-    if (shade) { shade.remove(); shade = null; }
-    boxTo(i, null);
+    var e = els[openAt], i = openAt, sh = shade, ms = 0; openAt = -1; shade = null;
+    if (animate) { try { ms = e.frame.contentWindow.ccmTileClosing() || 0; } catch (x) {} }
+    // a chart that stepped left for its panel slides back as the panel leaves (below, openPanel)
+    if (ms && e.shift && !still()) {
+      grid.classList.add('ws-sliding');
+      e.frame.style.transition = 'transform ' + ms + 'ms ' + EASE; e.frame.style.transform = 'translateX(' + e.shift + 'px)';
+      e.tile.style.removeProperty('--hs'); e.tile.style.removeProperty('--ds');
+    }
+    var done = function () {
+      if (letGoT) clearTimeout(letGoT); letGo = letGoT = null; e.shift = 0; grid.classList.remove('ws-sliding');
+      e.tile.classList.remove('ws-open'); e.tile.style.removeProperty('--hs'); e.tile.style.removeProperty('--ds'); e.frame.removeAttribute('style');
+      if (sh) sh.remove();
+      boxTo(i, null);
+    };
+    if (ms) { letGo = done; letGoT = setTimeout(done, ms); } else done();
   }
   function openPanel(i) {
     closePanel();
-    var e = els[i], r = e.tile.getBoundingClientRect(), w = e.frame.clientWidth, h = e.frame.clientHeight;
+    var e = els[i], r = e.tile.getBoundingClientRect(), fr = e.frame.getBoundingClientRect(), w = e.frame.clientWidth, h = e.frame.clientHeight;
     if (narrow()) {
       // A phone: the frame grows downward by the sheet's height and the tile is brought to the top
       // of the screen, so the chart stays whole above its controls (it used to lose its lower half).
-      var sheet = Math.round(Math.max(window.innerHeight * 0.4, window.innerHeight - h - 4));
+      var screenH = window.innerHeight - barH();          // the sheet is inside the tile's frame, so it ends above the tab bar
+      var sheet = Math.round(Math.max(screenH * 0.4, screenH - h - 4));
       e.frame.style.height = (h + sheet) + 'px';
       e.tile.scrollIntoView({ block: 'start' });
       openAt = i; boxTo(i, { x: 0, y: 0, w: w, h: h, side: 'bottom', pw: w, ph: sheet }); return;
@@ -222,18 +255,28 @@
     var shift = Math.round(Math.min(need, Math.max(0, r.left - x0))), cw = w - (need - shift);
     if (cw < 220) { openAt = i; boxTo(i, { x: 0, y: 0, w: w, h: h, side: 'bottom', pw: w }); return; }
     shade = document.createElement('div'); shade.className = 'ws-shade'; grid.appendChild(shade);   // dims the rest; the panel is closed by its own button
-    var top = Math.round(y0 - r.top);
+    var top = Math.round(y0 - r.top), chartY = Math.round(fr.top - y0);   // the chart stays under the tile's top row
     e.tile.classList.add('ws-open');
     e.tile.style.setProperty('--hs', need + 'px');   // the tile's menu stays at the chart's corner
     e.tile.style.setProperty('--ds', shift + 'px');   // and so do its dots
     e.frame.style.cssText = 'left:' + (-shift) + 'px;top:' + top + 'px;width:' + (w + ext + shift) + 'px;height:' + Math.round(y1 - y0) + 'px';
     openAt = i;
-    boxTo(i, { x: 0, y: -top, w: cw, h: h, side: 'right', pw: PANEL, resized: need > shift });
+    boxTo(i, { x: 0, y: chartY, w: cw, h: h, side: 'right', pw: PANEL, resized: need > shift });
+    // A tile at the right edge: its chart steps left to make room. It used to jump there; now the
+    // frame starts where the chart was and slides over with the panel coming in behind it.
+    e.shift = shift;
+    if (shift && !still()) {
+      grid.classList.add('ws-sliding');
+      e.frame.style.transition = 'none'; e.frame.style.transform = 'translateX(' + shift + 'px)';
+      e.frame.getBoundingClientRect();                       // the start is laid out before the slide begins
+      e.frame.style.transition = 'transform ' + SLIDE + 'ms ' + EASE; e.frame.style.transform = 'none';
+      setTimeout(function () { if (openAt === i) grid.classList.remove('ws-sliding'); }, SLIDE + 40);
+    }
   }
   window.ccmTilePanel = function (win, open) {       // called by the page inside a tile (same origin)
-    for (var i = 0; i < els.length; i++) if (els[i].frame && els[i].frame.contentWindow === win) { if (open) openPanel(i); else closePanel(); return; }
+    for (var i = 0; i < els.length; i++) if (els[i].frame && els[i].frame.contentWindow === win) { if (open) openPanel(i); else closePanel(true); return; }
   };
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePanel(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePanel(true); });
 
   // ── a tile's settings changed: remember them and keep the address in step ──
   window.addEventListener('message', function (ev) {

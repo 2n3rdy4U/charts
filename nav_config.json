@@ -84,6 +84,7 @@
     {
       "id": "newsletter",
       "label": "Weekly Newsletter",
+      "short_label": "Weekly",
       "description": "The week in U.S. consumer-credit securitization, data, and policy. Independent, data-first, no paywall.",
       "icon": "document",
       "type": "link",

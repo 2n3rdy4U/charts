@@ -405,13 +405,9 @@ html.ccm-subscriber #header .header-right .btn-primary { display: none; }
 
 /* The rail and pills are links now (the frame is stamped into every page by
    src/utils/site_frame.py); they keep the look they had as buttons. */
-a.nav-section-header, a.nav-item, a.mobile-nav-pill, a.mobile-nav-sub, a.tile { text-decoration: none; }
-a.nav-section-header, a.tile { color: inherit; }   /* .nav-item, .mobile-nav-pill and .mobile-nav-sub set their own muted colour */
+a.nav-section-header, a.nav-item, a.mnav-tab, a.mobile-nav-sub, a.tile { text-decoration: none; }
+a.nav-section-header, a.tile { color: inherit; }   /* .nav-item, .mnav-tab and .mobile-nav-sub set their own colour */
 .nav-section-header.active { color: var(--color-accent-nav); background: rgba(59,126,255,0.15); }
-.mobile-nav-items { display: flex; overflow-x: auto; padding: 5px 10px; gap: 6px; scrollbar-width: none;
-  border-top: 1px solid var(--color-shell-border); padding-top: 5px; padding-bottom: 6px; }
-.mobile-nav-items::-webkit-scrollbar { display: none; }
-.mobile-nav-items[hidden] { display: none !important; }
 
 /* ── Welcome / hub panel ───────────────────────────────────────── */
 /* Absolute fill so height is always resolved — centering works    */
@@ -779,8 +775,14 @@ a.nav-section-header, a.tile { color: inherit; }   /* .nav-item, .mobile-nav-pil
 }
 #rail-toggle:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
 #rail-toggle:focus-visible { outline: 2px solid var(--color-accent-nav); outline-offset: 1px; }
+/* The rail slides away and back over about half a second (2026-11-28; it used to vanish):
+   the grid's first column closes while the rail keeps its own layout, clipped, and is taken
+   out of reach only once it has gone. kit.js tells the page its width changed when it ends. */
+#app { transition: grid-template-columns .5s cubic-bezier(.4, 0, .2, 1); }
+#rail { min-width: 0; white-space: nowrap; transition: visibility 0s; }
 html.rail-hidden #app { grid-template-columns: 0 1fr; }
-html.rail-hidden #rail { display: none; }
+html.rail-hidden #rail { visibility: hidden; border-right-width: 0; transition: visibility 0s .5s; }
+@media (prefers-reduced-motion: reduce) { #app { transition: none; } html.rail-hidden #rail { transition: none; } }
 
 /* ── Embed mode (a workspace tile, 2026-11-26) ──────────────────────
    A page opened with ?embed=1 is shown inside a tile of /workspace/: the
@@ -813,84 +815,66 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   opacity: 1;
 }
 
-/* ── Mobile top nav (portrait only, built by app.js) ────────────── */
-#mobile-nav {
-  display: none; /* shown only in portrait media query */
-  flex-direction: column;
-  background: var(--color-shell);
-  border-bottom: 1px solid var(--color-shell-border);
-  flex-shrink: 0;
+/* ── The phone's tab bar (2026-11-28; site_frame.mobile_nav_html, kit.js) ──────────────
+   Four places fixed to the foot of the screen, under the thumb: Overview, Markets,
+   Portfolio, Weekly. It took the place of two rows of pills that sat above every page,
+   three layers deep with the header. Markets opens a sheet that rises over the page and
+   lists its pages. Not drawn on a desktop window (the rail is the menu there) nor in a
+   tile. The bar's height is --ccm-tabbar (0 where there is no bar; --ccm-tabbar-side is
+   its width when a phone held sideways puts it down the left edge): the frame pads the
+   page by it, and a page that sizes itself to the screen subtracts it.
+   Layers: the nav is the bar's box, fixed at 200, and holds the shade, the sheet and the tabs
+   in that order, so the sheet rises from behind the tabs. A page's own sheet (the chart
+   controls at 300, My Portfolio's at 700 and up) covers the bar while it is open. */
+:root { --ccm-tabbar: 0px; --ccm-tabbar-side: 0px; }
+#mobile-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; height: var(--ccm-tabbar); }
+/* a page stamped before the bar existed still carries the rows of pills: kit.js rebuilds them as the bar */
+#mobile-nav-sections, .mobile-nav-items { display: none !important; }
+#mobile-nav-tabs {
+  position: relative; z-index: 2; height: 100%; box-sizing: border-box;
+  padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--color-surface); border-top: 1px solid var(--color-border);
 }
-#mobile-nav-sections,
-#mobile-nav-items {
-  display: flex;
-  overflow-x: auto;
-  padding: 5px 10px;
-  gap: 6px;
-  scrollbar-width: none;
+.mnav-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; min-height: 48px; padding: 4px 2px 3px; margin: 0;
+  background: none; border: 0; border-radius: 8px; cursor: pointer;
+  font-family: var(--font); font-size: 10.5px; font-weight: 500; line-height: 1.2; letter-spacing: .01em;
+  color: var(--color-muted); -webkit-tap-highlight-color: transparent;
 }
-#mobile-nav-sections::-webkit-scrollbar,
-#mobile-nav-items::-webkit-scrollbar { display: none; }
-#mobile-nav-items {
-  border-top: 1px solid var(--color-shell-border);
-  padding-top: 5px;
-  padding-bottom: 6px;
+.mnav-tab .mnav-icon { width: 22px; height: 22px; flex: none; }
+.mnav-tab.active, .mnav-tab[aria-expanded="true"] { color: var(--color-brand); font-weight: 700; }
+.mnav-tab:focus-visible, .mobile-nav-sub:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.mnav-shade {
+  position: fixed; inset: 0; z-index: 0; background: rgba(14, 26, 48, .38);
+  opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s;
 }
-#mobile-nav-items[hidden] { display: none !important; }
-.mobile-nav-pill,
+.mnav-sheet {
+  position: fixed; left: 0; right: 0; bottom: var(--ccm-tabbar); z-index: 1; box-sizing: border-box;
+  max-height: calc(100dvh - var(--ccm-tabbar) - 64px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 16px max(18px, env(safe-area-inset-right, 0px)) 8px max(18px, env(safe-area-inset-left, 0px));
+  background: var(--color-surface); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(16, 24, 40, .22);
+  transform: translateY(calc(100% + var(--ccm-tabbar))); visibility: hidden;
+  transition: transform .4s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .4s;
+}
+#mobile-nav.open .mnav-shade { opacity: 1; visibility: visible; transition: opacity .4s ease; }
+#mobile-nav.open .mnav-sheet { transform: none; visibility: visible; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.mnav-sheet-head { font-family: var(--font); font-size: 17px; font-weight: 700; color: var(--color-text); padding: 0 2px 8px; }
+.mnav-sheet-label { font-family: var(--font); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--color-muted); padding: 14px 2px 2px; }
 .mobile-nav-sub {
-  flex-shrink: 0;
-  border: 1px solid var(--color-shell-border);
-  background: transparent;
-  color: var(--color-shell-muted);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 11px;
-  border-radius: 20px;
-  cursor: pointer;
-  white-space: nowrap;
-  text-decoration: none;
-  line-height: 1.4;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; box-sizing: border-box;
+  padding: 10px 2px; border-bottom: 1px solid var(--color-border);
+  font-family: var(--font); font-size: 16px; font-weight: 500; color: var(--color-text);
 }
-.mobile-nav-pill:hover:not(.active),
-.mobile-nav-sub:hover:not(.active) {
-  background: var(--color-shell-hover);
-  color: var(--color-shell-text);
-}
-.mobile-nav-pill.active,
-.mobile-nav-sub.active {
-  background: var(--color-accent-pill);   /* white text needs a deeper blue than the accent (5.2:1; the accent is 3.7:1) */
-  border-color: var(--color-accent-pill);
-  color: #fff;
-}
-/* Pill content layout — label + small affordance icon (chevron for
-   accordion sections, external-link for link sections). */
-.mobile-nav-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.mobile-nav-pill .pill-chevron,
-.mobile-nav-pill .nav-item-link-icon {
-  width: 11px;
-  height: 11px;
-  opacity: 0.55;
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-.mobile-nav-pill.active .pill-chevron {
-  transform: rotate(180deg);
-  opacity: 0.85;
-}
-.mobile-nav-pill.active .nav-item-link-icon { opacity: 0.85; }
-/* Pill-label two-form swap: full (default, landscape + desktop) vs short
-   (portrait phones ≤640px). Falls back to full label when section.short_label
-   isn't defined in nav_config.json. */
-.pill-label-short { display: none; }
-@media (max-width: 640px) {
-  .pill-label-full  { display: none; }
-  .pill-label-short { display: inline; }
+.mobile-nav-sub:last-child { border-bottom: 0; }
+.mobile-nav-sub.active { color: var(--color-brand); font-weight: 700; }
+.mobile-nav-sub .mnav-mark { width: 18px; height: 18px; flex: none; color: var(--color-muted); }
+.mobile-nav-sub .mnav-tick, .mobile-nav-sub.active .mnav-go { display: none; }
+.mobile-nav-sub.active .mnav-tick { display: block; color: var(--color-brand); }
+@media (prefers-reduced-motion: reduce) {
+  .mnav-shade, .mnav-sheet, #mobile-nav.open .mnav-shade, #mobile-nav.open .mnav-sheet { transition: none; }
 }
 
 /* ── Phone layout (portrait ≤768px OR landscape height ≤500px) ──── *
@@ -938,8 +922,14 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
     letter-spacing: 0.02em;
   }
 
-  /* ── Show mobile pill nav, hide desktop nav ── */
-  #mobile-nav   { display: flex; flex-shrink: 0; }
+  /* ── The tab bar at the foot, no desktop nav. The page is padded by the bar's height so
+     its last line is never under it; a tile (?embed=1) has neither. ── */
+  :root { --ccm-tabbar: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  :root.ccm-embed { --ccm-tabbar: 0px; }
+  #mobile-nav   { display: block; }
+  #app          { box-sizing: border-box; padding-bottom: var(--ccm-tabbar); }
+  /* a toast rises above the bar, not onto it */
+  html body #ccm-watch-toast, html body .toast { bottom: calc(var(--ccm-tabbar) + 16px); }
   #rail         { display: none !important; }
   #hamburger    { display: none !important; }
   #rail-toggle  { display: none !important; }
@@ -1002,7 +992,7 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
      stretch. align-self:center re-centers the hero horizontally. */
   .welcome-header { gap: clamp(5px, 1.2svh, 10px); align-items: center; align-self: center; }
   .welcome-brand { gap: clamp(5px, 1.2svh, 10px); margin-bottom: 0; }
-  .welcome-mark { height: clamp(44px, 8svh, 76px); width: clamp(44px, 8svh, 76px); }
+  .welcome-mark { height: clamp(36px, 6.4svh, 76px); width: clamp(36px, 6.4svh, 76px); }
   .welcome-wordmark { font-size: clamp(18px, 3.5svh, 28px); line-height: 1.02; }
   #welcome .welcome-title { font-size: clamp(11px, 1.7svh, 15px); line-height: 1.3; }
   .welcome-legal { font-size: clamp(9px, 1.3svh, 11px); align-self: center; line-height: 1.4; }
@@ -1016,26 +1006,29 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   }
 
   .tile {
-    min-height: clamp(54px, 8.4svh, 92px);
-    padding: clamp(7px, 1.2svh, 16px) 10px;
-    gap: clamp(4px, 1svh, 9px);
+    min-height: clamp(48px, 7.4svh, 92px);
+    padding: clamp(5px, 1svh, 16px) 10px;
+    gap: clamp(2px, 0.6svh, 9px);
     border-radius: 10px;
     box-shadow: none;
   }
 
-  .tile .tile-icon     { width: 30px; height: 30px; }
-  .tile .tile-icon-art { width: 35px; height: 35px; }
+  /* the icons give way on a short screen: the tab bar at the foot took 54px of it (2026-11-28) */
+  .tile .tile-icon     { width: clamp(22px, 3.6svh, 30px); height: clamp(22px, 3.6svh, 30px); }
+  .tile .tile-icon-art { width: clamp(26px, 4.2svh, 35px); height: clamp(26px, 4.2svh, 35px); }
   .tile .tile-label    { font-size: 14px; }
-  .tile-row { padding: 10px 14px; border-radius: 10px; box-shadow: none; gap: 10px; }
+  .tile-row { padding: clamp(7px, 1.2svh, 10px) 14px; border-radius: 10px; box-shadow: none; gap: 10px; }
   .tile-row-label { font-size: 14px; }
   .tile-row-note { font-size: 12px; }
 
-  /* The home page on a phone IS the menu (2026-11-28): the pills would repeat the tiles under
-     them, and the star repeats the My Portfolio row. The sizes above are in svh, the screen
+  /* The home page on a phone IS the menu (2026-11-28): the star would repeat the My Portfolio
+     row. The tab bar is drawn here as on every page. The sizes above are in svh, the screen
      with Safari's bars showing: in vh the page was laid out for the taller screen and its foot
      was cut off. */
-  .welcome-page #mobile-nav { display: none; }
   .welcome-page #welcome { padding-bottom: 4px; }
+  /* on a tall phone the menu sits in the middle of the room above the bar, not against the header */
+  .welcome-page #panel-content { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .welcome-page #welcome { flex: 1 1 auto; justify-content: center; justify-content: safe center; }
   .welcome-page #header .header-right .header-portfolio { display: none; }
 }
 
@@ -1473,6 +1466,32 @@ input:focus-visible,
   .tile .tile-icon     { width: 24px; height: 24px; }
   .tile .tile-icon-art { width: 28px; height: 28px; }
   .tile .tile-label    { font-size: 12.5px; }
+}
+
+/* ── A phone held sideways: the tab bar runs down the left edge ─────────
+   The screen is some 390px tall and a chart page fills all of it, so a bar across the foot
+   would cost a seventh of the chart. Down the left edge it costs width, which is plentiful.
+   The Markets sheet comes in from that edge, beside the bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --ccm-tabbar: 0px; --ccm-tabbar-side: calc(58px + env(safe-area-inset-left, 0px)); }
+  :root.ccm-embed { --ccm-tabbar-side: 0px; }
+  #app { padding-bottom: 0; padding-left: var(--ccm-tabbar-side); }
+  #header { padding-left: 12px; }                 /* the bar has taken the left inset */
+  #mobile-nav { right: auto; top: 0; width: var(--ccm-tabbar-side); height: auto; }
+  #mobile-nav-tabs {
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    grid-auto-flow: row; grid-auto-rows: 1fr; grid-auto-columns: auto;
+    border-top: 0; border-right: 1px solid var(--color-border);
+  }
+  .mnav-tab { min-height: 44px; font-size: 9.5px; }
+  .mnav-sheet {
+    left: var(--ccm-tabbar-side); right: auto; top: 0; bottom: 0; width: min(320px, 62vw); max-height: none;
+    padding: 12px 18px 8px; border-radius: 0 16px 16px 0; box-shadow: 10px 0 30px rgba(16, 24, 40, .22);
+    transform: translateX(calc(-100% - var(--ccm-tabbar-side)));
+  }
+  .mobile-nav-sub { min-height: 40px; padding: 7px 2px; font-size: 15px; }
+  .mnav-sheet-label { padding-top: 8px; }
+  html body #ccm-watch-toast, html body .toast { bottom: 16px; }
 }
 
 /* ── iOS home-screen ("standalone") app ──────────────────────────────

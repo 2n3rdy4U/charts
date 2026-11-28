@@ -59,6 +59,7 @@
       try { if (hidden) window.localStorage.setItem(RAIL_KEY, 'hidden'); else window.localStorage.removeItem(RAIL_KEY); } catch (e) {}
       railLabel();
       window.dispatchEvent(new Event('resize'));
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 540);   // and again once the rail has finished sliding
     });
     railLabel();
     header.insertBefore(railBtn, header.querySelector('.brand') || header.firstChild);
@@ -73,14 +74,74 @@
     });
   });
 
-  // ── Phone pills: an accordion pill shows or hides its row of items ──
-  document.querySelectorAll('#mobile-nav button.mobile-nav-pill').forEach(function (p) {
-    p.addEventListener('click', function () {
-      var row = document.querySelector('.mobile-nav-items[data-section-id="' + p.dataset.sectionId + '"]');
-      if (!row) return;
-      var show = row.hidden; row.hidden = !show; p.setAttribute('aria-expanded', String(show));
+  // ── The phone's tab bar: the Markets tab opens a sheet of its pages over the page. It
+  //    closes on the tab again, a press outside it, Escape (focus goes back to the tab), or a
+  //    choice. The sheet is hidden by visibility, so nothing in it takes the focus while shut;
+  //    the classes do the sliding (style.css), this only says open or shut. ──
+  // A page stamped before the tab bar existed carries the two rows of pills in its markup, and
+  // only the pages a run renders are stamped afresh. Such a page is given the bar here, built
+  // from its own pills (the same entries, links and current page), so every page has the bar
+  // from the publish that carries this file. style.css keeps the old rows out of sight meanwhile.
+  (function () {
+    var nav = document.getElementById('mobile-nav');
+    if (!nav || document.getElementById('mobile-nav-tabs') || !nav.querySelector('.mobile-nav-pill')) return;
+    var ICON = {
+      'workspace': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4.5h7v6.5H4V4.5zm9 0h7v6.5h-7V4.5zM4 13h7v6.5H4V13zm9 0h7v6.5h-7V13z"/>',
+      'abs-data': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 13.5h3v4.5H3v-4.5zm4.5-4.5h3v9h-3V9zm4.5-3h3v12h-3V6zm4.5-3h3v15h-3V3z"/>',
+      'abs-my-portfolio': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3.2l2.7 5.6 6.2.8-4.5 4.3 1.2 6.1L12 17.1 6.4 20l1.2-6.1L3.1 9.6l6.2-.8z"/>',
+      'newsletter': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="17" x2="16" y2="17" stroke-linecap="round" stroke-width="1.8"/>'
+    };
+    var ORDER = ['workspace', 'abs-data', 'abs-my-portfolio', 'newsletter'], SHORT = { newsletter: 'Weekly' };
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var svg = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">' + inner + '</svg>'; };
+    var MARKS = svg('mnav-mark mnav-tick', '<polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/>') + svg('mnav-mark mnav-go', '<polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/>');
+    var pills = {}, rest = [];
+    nav.querySelectorAll('.mobile-nav-pill').forEach(function (p) {
+      var id = p.dataset.sectionId, short = p.querySelector('.pill-label-short'), full = p.querySelector('.pill-label-full');
+      var e = { id: id, href: p.getAttribute('href'), on: p.classList.contains('active'),
+                label: SHORT[id] || (short || full || p).textContent.trim(), name: (full || p).textContent.trim(), group: p.tagName === 'BUTTON' };
+      pills[id] = e; if (ORDER.indexOf(id) < 0) rest.push(e);
     });
-  });
+    var line = function (attr, id, href, label, on) {
+      return '<a class="mobile-nav-sub' + (on ? ' active' : '') + '" ' + attr + '="' + esc(id) + '" href="' + esc(href) + '"' + (on ? ' aria-current="page"' : '')
+        + '><span>' + esc(label) + '</span>' + MARKS + '</a>';
+    };
+    var rows = '', tabs = '', sheet = '';
+    nav.querySelectorAll('.mobile-nav-sub').forEach(function (a) { rows += line('data-item-id', a.dataset.itemId, a.getAttribute('href'), a.textContent.trim(), a.classList.contains('active')); });
+    if (rest.length) rows += '<div class="mnav-sheet-label">Insights</div>';
+    rest.forEach(function (e) { if (e.href) rows += line('data-section-id', e.id, e.href, e.name, e.on); });
+    ORDER.forEach(function (id) {
+      var e = pills[id]; if (!e) return;
+      var inner = svg('mnav-icon', ICON[id] || '') + '<span class="mnav-label">' + esc(e.label) + '</span>';
+      if (e.group) {
+        tabs += '<button type="button" class="mnav-tab' + (e.on ? ' active' : '') + '" data-section-id="' + esc(id) + '" aria-expanded="false" aria-controls="mobile-nav-sheet"'
+          + (e.on ? ' aria-current="true"' : '') + '>' + inner + '</button>';
+        sheet = '<div class="mnav-shade" id="mobile-nav-shade" aria-hidden="true"></div><div class="mnav-sheet" id="mobile-nav-sheet" role="dialog" aria-label="' + esc(e.name)
+          + '" data-section-id="' + esc(id) + '" aria-hidden="true"><div class="mnav-sheet-head">' + esc(e.name) + '</div>' + rows + '</div>';
+      } else tabs += '<a class="mnav-tab' + (e.on ? ' active' : '') + '" data-section-id="' + esc(id) + '" href="' + esc(e.href) + '"' + (e.on ? ' aria-current="page"' : '') + '>' + inner + '</a>';
+    });
+    nav.innerHTML = sheet + '<div id="mobile-nav-tabs">' + tabs + '</div>';
+    nav.setAttribute('aria-label', 'Site sections');
+  })();
+  var mnav = document.getElementById('mobile-nav'), msheet = document.getElementById('mobile-nav-sheet');
+  var mtab = mnav && mnav.querySelector('button.mnav-tab'), mshade = document.getElementById('mobile-nav-shade');
+  function sheetOpen() { return !!(mnav && mnav.classList.contains('open')); }
+  function setSheet(open, refocus) {
+    if (!mnav || !msheet || !mtab || open === sheetOpen()) return;
+    mnav.classList.toggle('open', open);
+    mtab.setAttribute('aria-expanded', String(open));
+    msheet.setAttribute('aria-hidden', String(!open));
+    if (open) { var cur = msheet.querySelector('.mobile-nav-sub.active') || msheet.querySelector('.mobile-nav-sub'); if (cur) { try { cur.focus({ preventScroll: true }); } catch (e) { cur.focus(); } } }
+    else if (refocus) mtab.focus();
+  }
+  if (mnav && msheet && mtab) {
+    mtab.addEventListener('click', function () { setSheet(!sheetOpen(), true); });
+    if (mshade) mshade.addEventListener('click', function () { setSheet(false); });
+    msheet.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a[href]')) setSheet(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheetOpen()) setSheet(false, true); });
+    // a page restored from the back-forward cache comes back with the sheet as it was left
+    window.addEventListener('pageshow', function (e) { if (e.persisted) setSheet(false); });
+  }
 
   // ── Current page, for a page that changes what it shows without leaving
   //    (Build B's Loans | Leases toggle): move the highlight and breadcrumb. ──
@@ -95,7 +156,17 @@
                   section = h ? h.textContent.trim() : ''; }
         else a.removeAttribute('aria-current');
       });
-      document.querySelectorAll('#mobile-nav .mobile-nav-sub').forEach(function (a) { a.classList.toggle('active', a.dataset.itemId === id); });
+      // the phone's bar: the page's line in the Markets sheet, and the tab that holds it
+      var inSheet = false;
+      document.querySelectorAll('#mobile-nav .mobile-nav-sub').forEach(function (a) {
+        var on = (a.dataset.itemId || a.dataset.sectionId) === id;
+        a.classList.toggle('active', on); if (on) { a.setAttribute('aria-current', 'page'); inSheet = inSheet || !!a.dataset.itemId; } else a.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('#mobile-nav .mnav-tab').forEach(function (t) {
+        var on = t.tagName === 'BUTTON' ? inSheet : t.dataset.sectionId === id;
+        t.classList.toggle('active', on);
+        if (on) t.setAttribute('aria-current', t.tagName === 'BUTTON' ? 'true' : 'page'); else t.removeAttribute('aria-current');
+      });
       var t = document.getElementById('panel-title'), s = document.getElementById('panel-section-label');
       if (t && label) t.textContent = label;
       if (s && section) s.textContent = section;

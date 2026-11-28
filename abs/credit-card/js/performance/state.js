@@ -172,6 +172,9 @@ function notesFor(){
    credit-score or vehicle filter, so on the loan tape the sub-head states the
    whole book, as the Explorer's does with those filters at their defaults. */
 const AUTO=()=>assetClass==='lease'?'Auto Lease ABS':'Auto ABS';
+// The tile's and the phone's picker button, when the view has no series chips (a vintage view,
+// a table): the one issuer shown is the button ("Ford (FCAOT) ▾"); several, or All, is "Issuers ▾".
+window.kitSubject=()=>selected.length===1 && !isAll(selected[0]) ? labCode(selected[0]) : '';
 function titleFor(){
   const one=selected.length===1 && !isAll(selected[0]), who=labCode(selected[0]);
   if(macroId){ const m=MACRO&&MACRO.find(x=>x.id===macroId); return `${who} vs ${m?m.name:'macro'}`; }
