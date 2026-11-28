@@ -8,7 +8,10 @@
 .ws-sp{flex:1}
 .ws-lab{font-size:12px;font-weight:600;color:#5b6270}
 .ws-sel,.ws-btn{font:500 13px Inter,system-ui,sans-serif;color:#1a202e;background:#fff;border:1px solid #cfd5df;border-radius:6px;padding:5px 9px}
-.ws-btn{cursor:pointer}
+.ws-btn{cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ws-btn svg{flex:none}
+.ws-btn .ws-i-ok,.ws-btn.ok .ws-i-share{display:none}
+.ws-btn.ok .ws-i-ok{display:inline;color:#0f6b4b}
 .ws-btn:hover{background:#e9eefb}
 .ws-sel:focus-visible,.ws-btn:focus-visible,.ws-seg button:focus-visible{outline:2px solid #0034a5;outline-offset:1px}
 .ws-seg{display:inline-flex;border:1px solid #cfd5df;border-radius:7px;overflow:hidden;background:#fff}
@@ -50,14 +53,27 @@
 .ws-dot:focus-visible{outline:2px solid #0034a5;outline-offset:-3px;border-radius:50%}
 @media (hover:none){ .ws-dot svg{opacity:1} }
 .ws-tile iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
-.ws-tabs{display:none;gap:6px;padding:8px 10px 0;overflow-x:auto;flex:none}
-.ws-tabs button{font:500 12.5px Inter,system-ui,sans-serif;white-space:nowrap;padding:4px 10px;border:1px solid #cfd5df;border-radius:6px;background:#fff;color:#1a202e;cursor:pointer}
-.ws-tabs button[aria-pressed="true"]{background:#e9eefb;color:#0034a5;font-weight:600;border-color:#0034a5}
+/* A phone's switcher, under the chart: a dot per chart in a 36px target, a plus, and Remove. */
+.ws-tabs{display:none;align-items:center;justify-content:center;gap:2px;padding:2px 10px;flex:none;position:relative;min-height:40px}
+.ws-pip{width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#5b6270}
+.ws-pip i{width:9px;height:9px;border-radius:50%;background:#c3c9d4;display:block}
+.ws-pip[aria-pressed="true"] i{background:#0034a5;width:11px;height:11px}
+.ws-more svg{display:block}
+.ws-drop{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 12.5px Inter,system-ui,sans-serif;color:#5b6270;background:none;border:0;padding:8px 4px;cursor:pointer}
+.ws-pip:focus-visible,.ws-drop:focus-visible{outline:2px solid #0034a5;outline-offset:-2px;border-radius:6px}
 /* A phone, or a window too narrow for two charts abreast: one tile at a time, a switcher above it. */
 @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .ws{height:auto}
   .ws-lay{display:none}
   .ws-tabs{display:flex}
+  /* no bar of its own: the page is named by the pill above it, and the link button rides on
+     the newest-issue line (workspace.js placeCopy). With no issue line the bar stays, for the button. */
+  .ws-bar{display:none}
+  .ws.ws-nonews .ws-bar{display:flex;padding:4px 12px}
+  .ws-name{display:none}
+  .ws-dots{display:none}                     /* one chart on screen: nothing to close or enlarge */
+  #ws-copy{flex:none;margin-left:auto;padding:6px 8px;border-color:transparent;background:none;color:#0034a5}
+  #ws-copy-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ws-grid,.ws-grid[data-n]{display:block;padding:8px 0 0;overflow:visible}
   .ws-tile{border-radius:0;border-left:0;border-right:0}
   /* #panel-content: the frame's own phone rule gives every iframe in the content area 800px */
@@ -77,7 +93,20 @@
 .ws-news-read{display:none}
 html.ccm-subscriber .ws-news-read{display:inline}
 html.ccm-subscriber .ws-news-sub{display:none}
-@media (max-width:640px){.ws-news{flex-wrap:wrap;gap:2px 8px;padding:8px 12px}.ws-news-main{flex-wrap:wrap;gap:2px 8px;flex:1 1 100%}.ws-news-head{flex:1 1 100%;white-space:normal}.ws-news a.ws-news-go{margin-left:0}}
+/* A phone: one line. The tag, the headline cut with an ellipsis, the link button; the date and
+   the Subscribe link (the header has the button) give way. It used to wrap to four lines. */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .ws-news{align-items:center;gap:8px;padding:2px 6px 2px 12px}
+  .ws-news-main{gap:8px}
+  .ws-news-long,.ws-news-when,.ws-news a.ws-news-go{display:none}
+  html.ccm-subscriber .ws-news-read{display:none}
+}
 
 /* The Overview's own bar names the page: the breadcrumb row above it would say "Overview" twice */
 #panel-bar{display:none}
+
+/* The home page (2026-11-28): on a desktop window it is the Overview under a slim brand band;
+   a phone keeps the simple home and the Overview is not drawn there (style.css has the band). */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  .welcome-page .ws{display:none}
+}

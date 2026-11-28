@@ -178,6 +178,9 @@ html, body {
   padding: 0 4px;
 }
 #header .header-right .header-portfolio .header-star { flex-shrink: 0; }
+/* Drawn for a reader who has a portfolio (something starred here, or signed in): the frame's
+   early script sets the class before the first paint. To anyone else a bare star says nothing. */
+html:not(.ccm-has-portfolio) #header .header-right .header-portfolio { display: none; }
 
 /* SUBSCRIBE CTA — emerald green to distinguish from the blue
    selected-nav-pill state (both used the same accent blue before, which
@@ -978,8 +981,8 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
        welcome screen scales to fit ANY phone without scrolling — compact on a
        small iPhone SE, larger on a Pro Max / big Android. The total of hero +
        2×4 grid stays comfortably under the screen height on every size. */
-    padding: clamp(10px, 2vh, 18px) 14px clamp(8px, 1.5vh, 14px);
-    gap: clamp(8px, 1.8vh, 14px);
+    padding: clamp(10px, 2svh, 18px) 14px clamp(8px, 1.5svh, 14px);
+    gap: clamp(8px, 1.8svh, 14px);
     justify-content: flex-start;
     align-items: stretch;
   }
@@ -997,25 +1000,25 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   /* #welcome is align-items:stretch on mobile (so the tile grid spans full
      width); the 680px-max header would otherwise pin to the left edge under
      stretch. align-self:center re-centers the hero horizontally. */
-  .welcome-header { gap: clamp(5px, 1.2vh, 10px); align-items: center; align-self: center; }
-  .welcome-brand { gap: clamp(5px, 1.2vh, 10px); margin-bottom: 0; }
-  .welcome-mark { height: clamp(44px, 8vh, 76px); width: clamp(44px, 8vh, 76px); }
-  .welcome-wordmark { font-size: clamp(18px, 3.5vh, 28px); line-height: 1.02; }
-  #welcome .welcome-title { font-size: clamp(11px, 1.7vh, 15px); line-height: 1.3; }
-  .welcome-legal { font-size: clamp(9px, 1.3vh, 11px); align-self: center; line-height: 1.4; }
+  .welcome-header { gap: clamp(5px, 1.2svh, 10px); align-items: center; align-self: center; }
+  .welcome-brand { gap: clamp(5px, 1.2svh, 10px); margin-bottom: 0; }
+  .welcome-mark { height: clamp(44px, 8svh, 76px); width: clamp(44px, 8svh, 76px); }
+  .welcome-wordmark { font-size: clamp(18px, 3.5svh, 28px); line-height: 1.02; }
+  #welcome .welcome-title { font-size: clamp(11px, 1.7svh, 15px); line-height: 1.3; }
+  .welcome-legal { font-size: clamp(9px, 1.3svh, 11px); align-self: center; line-height: 1.4; }
 
   /* ── Tile grid: 2 columns of equal-size buttons ── */
   .tile-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: clamp(6px, 1.3vh, 10px);
+    gap: clamp(6px, 1.3svh, 10px);
     width: 100% !important;
     max-width: 100% !important;
   }
 
   .tile {
-    min-height: clamp(58px, 9.5vh, 92px);
-    padding: clamp(8px, 1.4vh, 16px) 10px;
-    gap: clamp(4px, 1vh, 9px);
+    min-height: clamp(54px, 8.4svh, 92px);
+    padding: clamp(7px, 1.2svh, 16px) 10px;
+    gap: clamp(4px, 1svh, 9px);
     border-radius: 10px;
     box-shadow: none;
   }
@@ -1026,6 +1029,14 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   .tile-row { padding: 10px 14px; border-radius: 10px; box-shadow: none; gap: 10px; }
   .tile-row-label { font-size: 14px; }
   .tile-row-note { font-size: 12px; }
+
+  /* The home page on a phone IS the menu (2026-11-28): the pills would repeat the tiles under
+     them, and the star repeats the My Portfolio row. The sizes above are in svh, the screen
+     with Safari's bars showing: in vh the page was laid out for the taller screen and its foot
+     was cut off. */
+  .welcome-page #mobile-nav { display: none; }
+  .welcome-page #welcome { padding-bottom: 4px; }
+  .welcome-page #header .header-right .header-portfolio { display: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1487,3 +1498,36 @@ input:focus-visible,
     }
   }
 }
+
+/* ── The home page on a desktop window is the Overview (2026-11-28) ──
+   The same markup as the phone's home. The simple home (#welcome: the big mark, the tiles, the
+   legal line) is not drawn; the rail is the menu and the header has the disclaimer.
+   The brand block plays once a visit as an intro in the Overview's bar (workspace.js lifts it
+   there): the mark assembles, the wordmark and the line rise in a second later, they stay five
+   seconds and fade, and the page's name takes their place. After that the only logo is the
+   header's. The charts load and work underneath throughout; the bar keeps its height, so
+   nothing moves when the intro ends. No intro on a return to the page in the same visit
+   (html.intro-seen), nor for a reader who asked for reduced motion. */
+@media (min-width: 901px) and (min-height: 501px), (min-width: 901px) and (orientation: portrait) {
+  .welcome-page #panel-content { display: flex; flex-direction: column; overflow: hidden; }
+  .welcome-page #welcome { display: none; }
+  .welcome-page .ws { flex: 1 1 auto; min-height: 0; height: auto; }
+  .welcome-page .ws-bar { min-height: 46px; box-sizing: border-box; }
+  .ws-bar .welcome-header { display: none; flex-direction: row; align-items: center; gap: 14px; text-align: left; max-width: none; margin: 0;
+    transition: opacity .5s ease; }
+  .ws-bar .welcome-brand { display: flex; flex-direction: row; align-items: center; gap: 9px; margin: 0; }
+  .ws-bar .welcome-mark { width: 26px; height: 26px; }
+  .ws-bar .welcome-wordmark { font-size: 15px; line-height: 1.2; display: flex; gap: .28em; }
+  .ws-bar .welcome-title { font-size: 13px; font-weight: 500; margin: 0; color: var(--color-muted); }
+  /* while the intro plays: the brand block in the name's place */
+  .ws.ws-intro .ws-bar .welcome-header { display: flex; }
+  .ws.ws-intro .ws-name { display: none; }
+  .ws.ws-intro.ws-intro-out .ws-bar .welcome-header { opacity: 0; }
+  .ws-name.ws-name-in { animation: ccm-rise .45s ease-out backwards; }
+  .ws-bar .welcome-title { animation: ccm-rise 0.55s ease-out 1.12s backwards; }
+  /* the pieces fly in from the screen's edges, not the content area's */
+  html.ws-intro-fly #main, html.ws-intro-fly #panel-content { overflow: visible; }
+}
+/* The logo assembles once a visit; coming back to the home page it is simply there. */
+html.intro-seen .logo-assemble .seg, html.intro-seen .welcome-wordmark,
+html.intro-seen #welcome .welcome-title, html.intro-seen #welcome .tile { animation: none !important; }

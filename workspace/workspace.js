@@ -9,6 +9,16 @@
  * This format is kept when a tile's inside becomes a chart drawn directly.
  * Plain script, no build step. */
 (function () {
+  // On the home page the Overview is the desktop's view only: a phone keeps the simple home and
+  // loads no chart. The charts are built once, when a window wide enough first shows them.
+  var HOME = !!document.getElementById('welcome');
+  var narrowQ = '(max-width: 900px), (orientation: landscape) and (max-height: 500px)';
+  if (HOME && window.matchMedia(narrowQ).matches) {
+    var later = function () { if (!window.matchMedia(narrowQ).matches) { window.removeEventListener('resize', later); boot(); } };
+    window.addEventListener('resize', later); return;
+  }
+  boot();
+  function boot() {
   var KINDS = {
     perf: { path: '/abs/performance/index.html' },
     card: { path: '/abs/credit-card/index.html' },
@@ -34,7 +44,7 @@
   var MAX = 4;
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('ws-grid'), tabs = $('ws-tabs');
-  var narrow = function () { return window.matchMedia('(max-width: 900px), (orientation: landscape) and (max-height: 500px)').matches; };
+  var narrow = function () { return window.matchMedia(narrowQ).matches; };
 
   // ── the address ──
   function clean(q) {            // a page's settings without the embed flag, as "k=v;k=v"
@@ -56,13 +66,23 @@
   function address() {
     var parts = ['n=' + state.n];
     state.tiles.forEach(function (t, i) { if (t) parts.push('t' + (i + 1) + '=' + t.kind + (t.q ? ';' + clean(t.q) : '')); });
-    return location.pathname + '?' + parts.join('&');
+    return '/workspace/?' + parts.join('&');     // the Overview's own address, wherever it is shown
   }
-  function writeAddress() { try { history.replaceState(null, '', address()); } catch (e) {} }
+  // The browser remembers the reader's last arrangement (2026-11-28) and a bare address opens on
+  // it. An address that names its charts (a shared link) shows the sender's and is not
+  // remembered: the reader's own arrangement is still there at the bare address.
+  var MEM = 'ccm.overview.v1';
+  function recall() { try { return parse(localStorage.getItem(MEM) || ''); } catch (e) { return { n: 0, tiles: [] }; } }
+  function writeAddress(tidy) {
+    var a = address();
+    if (!HOME) { try { history.replaceState(null, '', a); } catch (e) {} }     // the home page's address stays "/"
+    if (!tidy && BARE) { try { localStorage.setItem(MEM, a.split('?')[1]); } catch (e) {} }
+  }
 
   // ── state: what the address says, else the four-chart set (two abreast on a small window; a phone
   //    shows one at a time, so its switcher carries all four) ──
-  var given = parse(location.search);
+  var given = parse(location.search), BARE = !given.n && !given.tiles.length;
+  if (BARE) given = recall();
   var state = { n: given.n || (!narrow() && window.innerWidth < 1100 ? 2 : 4), tiles: [], cur: 0, max: -1 };
   for (var i = 0; i < MAX; i++) state.tiles[i] = given.tiles[i] || DEFAULT[i];
 
@@ -99,7 +119,7 @@
       els.push({ tile: tile, sel: sel, grow: grow, shut: shut, frame: null, loaded: '' });
     })(i);
   }
-  function solo(e) { try { e.frame.contentDocument.documentElement.classList.toggle('ws-solo', state.n < 2); } catch (x) {} }   // no dots: the title takes the corner
+  function solo(e) { try { e.frame.contentDocument.documentElement.classList.toggle('ws-solo', state.n < 2 || narrow()); } catch (x) {} }   // no dots: the title takes the corner
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
@@ -125,30 +145,53 @@
       if (on && !e.frame) load(i);
     });
     $('ws-n').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.n === state.n)); });
-    drawTabs(); fitOne();
+    placeCopy(); drawTabs(); fitOne();
+  }
+  // A phone has no bar of its own: the link button sits at the end of the newest-issue line.
+  // On the home page a desktop window's bar carries the brand block (the mark, the wordmark and
+  // the line, from the simple home above); a window narrowed to a phone's width gives it back.
+  var brand = HOME ? document.querySelector('.welcome-header') : null, brandHome = brand && brand.parentNode;
+  function placeCopy() {
+    var news = document.querySelector('.ws-news'), bar = document.querySelector('.ws-bar'), to = narrow() && news ? news : bar;
+    if (copy.parentNode !== to) to.appendChild(copy);
+    document.getElementById('ws').classList.toggle('ws-nonews', !news);
+    if (brand) {
+      if (narrow()) { if (brand.parentNode !== brandHome) brandHome.insertBefore(brand, brandHome.firstChild); }
+      else if (brand.parentNode !== bar) bar.insertBefore(brand, bar.firstChild);
+    }
   }
   // A phone's one tile takes what is left of the first screen under the switcher, so the whole
   // chart is in view without a scroll (78% of the screen's height put its foot below the fold).
   function fitOne() {
     if (!narrow()) { grid.style.removeProperty('--one'); return; }
     var sc = document.getElementById('main'), at = (sc && sc.scrollTop) || window.scrollY || 0;
-    grid.style.setProperty('--one', Math.max(380, Math.round(window.innerHeight - (grid.getBoundingClientRect().top + at) - 14)) + 'px');
+    // the row of dots under the chart is part of the first screen
+    grid.style.setProperty('--one', Math.max(360, Math.round(window.innerHeight - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
   }
   function closeTile(i) {         // the chart leaves; those after it move up; its settings wait at the end for "Charts"
     if (state.n < 2) return;
     closePanel(); state.max = -1;
     state.tiles.push(state.tiles.splice(i, 1)[0]); state.n--;
+    if (state.cur >= state.n) state.cur = state.n - 1;
     els.forEach(function (e, j) { if (e.frame && e.loaded !== srcOf(state.tiles[j])) load(j); });
     show(); writeAddress();
   }
+  // A phone's switcher, under the chart: a dot per chart (the chart's own title and menu say what
+  // it is), a plus while there is room for another, and Remove for the one on screen. The dots
+  // took the place of a row of named pills that ran off the screen's right edge (2026-11-28).
   function drawTabs() {
     tabs.innerHTML = '';
+    var mk = function (cls, label, html, fn) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
+      b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); tabs.appendChild(b); return b;
+    };
     for (var i = 0; i < state.n; i++) (function (i) {
-      var b = document.createElement('button'); b.type = 'button';
-      b.textContent = (i + 1) + ' · ' + labelOf(state.tiles[i]); b.setAttribute('aria-pressed', String(i === state.cur));
-      b.addEventListener('click', function () { closePanel(); state.cur = i; show(); });
-      tabs.appendChild(b);
+      mk('ws-pip', 'Chart ' + (i + 1) + ' of ' + state.n + ': ' + labelOf(state.tiles[i]), '<i></i>',
+         function () { closePanel(); state.cur = i; show(); }).setAttribute('aria-pressed', String(i === state.cur));
     })(i);
+    if (state.n < MAX) mk('ws-pip ws-more', 'Add a chart', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+                          function () { closePanel(); state.n++; state.cur = state.n - 1; show(); writeAddress(); });
+    if (state.n > 1) mk('ws-drop', 'Remove this chart', 'Remove', function () { closeTile(state.cur); });
   }
 
   // ── a tile's controls panel. A frame cannot draw outside itself, so the tile's frame is
@@ -222,7 +265,12 @@
   });
   var copy = $('ws-copy');
   copy.addEventListener('click', function () {
-    var url = location.origin + address(), done = function (ok) { copy.textContent = ok ? 'Copied' : 'Copy the address bar'; setTimeout(function () { copy.textContent = 'Copy link'; }, 2200); };
+    var label = $('ws-copy-t'), url = location.origin + address();
+    var done = function (ok) {
+      label.textContent = ok ? 'Copied' : 'Copy the address bar'; copy.classList.toggle('ok', ok);
+      copy.setAttribute('aria-label', ok ? 'Link copied' : 'Copy the address bar');
+      setTimeout(function () { label.textContent = 'Copy link'; copy.classList.remove('ok'); copy.setAttribute('aria-label', 'Copy a link to these charts'); }, 2200);
+    };
     try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   });
   var wasNarrow = narrow(), rz, lastW = window.innerWidth;
@@ -232,5 +280,16 @@
     lastW = window.innerWidth; clearTimeout(rz); closePanel(); rz = setTimeout(function () { if (narrow() !== wasNarrow) { wasNarrow = narrow(); show(); } else fitOne(); }, 150); });
 
   build(); show();
-  if (given.n || given.tiles.length) writeAddress();   // tidy an address that came with gaps; a bare /workspace/ stays bare
+  // The home page's intro on a desktop window (style.css): the brand block plays in the bar once
+  // a visit, stays five seconds after it has landed, fades, and the page's name takes its place.
+  if (brand && !narrow() && !document.documentElement.classList.contains('intro-seen')
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var ws = $('ws'), root = document.documentElement, name = document.querySelector('.ws-name');
+    ws.classList.add('ws-intro'); root.classList.add('ws-intro-fly');
+    setTimeout(function () { root.classList.remove('ws-intro-fly'); }, 1300);     // the pieces have landed
+    setTimeout(function () { ws.classList.add('ws-intro-out'); }, 6700);          // 1.7s to arrive, 5s on screen
+    setTimeout(function () { ws.classList.remove('ws-intro', 'ws-intro-out'); if (name) name.classList.add('ws-name-in'); }, 7250);
+  }
+  if (!BARE) writeAddress(true);   // tidy an address that came with gaps; a bare /workspace/ stays bare
+  }
 })();

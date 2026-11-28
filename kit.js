@@ -118,6 +118,17 @@
     if (i) parts.push(i + (i === 1 ? ' issuer' : ' issuers'));
     note.textContent = (W.account ? 'Signed in · ' : '') + parts.join(', ');
   }
+  // The header's star is drawn for a reader who has a portfolio (the frame's early script sets
+  // html.ccm-has-portfolio from storage before the first paint; this keeps it in step).
+  function hasPortfolio() {
+    var W = window.CCMWatch; if (!W || !W.available) return;
+    document.documentElement.classList.toggle('ccm-has-portfolio', !!(W.account || W.list().length));
+  }
+  document.addEventListener('DOMContentLoaded', hasPortfolio);
+  document.addEventListener('ccm-watch-change', hasPortfolio);
+  document.addEventListener('ccm-watch-session', hasPortfolio);
+  // The home page's logo assembles once a visit: the mark is set once it has been seen.
+  if (document.getElementById('welcome')) { try { sessionStorage.setItem('ccm.intro.v1', '1'); } catch (e) {} }
   if (note) {
     document.addEventListener('DOMContentLoaded', portfolioNote);
     document.addEventListener('ccm-watch-change', portfolioNote);
