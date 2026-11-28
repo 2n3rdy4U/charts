@@ -129,6 +129,38 @@
   document.addEventListener('ccm-watch-session', hasPortfolio);
   // The home page's logo assembles once a visit: the mark is set once it has been seen.
   if (document.getElementById('welcome')) { try { sessionStorage.setItem('ccm.intro.v1', '1'); } catch (e) {} }
+
+  // ── The home page's intro on a desktop window (2026-11-28; html.intro-play is set by the
+  //    frame's early script, so the cover is there from the first paint). The mark assembles
+  //    large on the brand's own colour, the name and the line rise under it, and after a few
+  //    seconds the mark shrinks into the header's logo, where the brand always is, as the cover
+  //    clears from the page that loaded behind it. A click or a key ends it at once. ──
+  (function () {
+    var root = document.documentElement; if (!root.classList.contains('intro-play')) return;
+    var src = document.querySelector('#welcome .welcome-mark'), logo = document.querySelector('#header .brand-logo');
+    if (!src || !logo) { root.classList.remove('intro-play'); return; }
+    var o = document.createElement('div'); o.id = 'ccm-intro'; o.setAttribute('aria-hidden', 'true');
+    var mark = src.cloneNode(true), words = document.createElement('div');
+    words.className = 'ci-words';
+    words.innerHTML = '<div class="ci-name">Consumer Credit Matters</div><div class="ci-line">Independent data and analysis.</div>';
+    o.appendChild(mark); o.appendChild(words); document.body.appendChild(o);
+    root.classList.add('intro-on'); root.classList.remove('intro-play');
+    var done = false, timer;
+    function land() {
+      if (done) return; done = true; clearTimeout(timer); document.removeEventListener('keydown', land);
+      // Where the mark sits inside the header's logo image (measured on logo-horizontal-white.png,
+      // 4096x1328: the mark is x 404-1564, y 136-1190). The cloned mark is a square box whose
+      // drawing (viewBox 1187.3x1080) fills its width and is centred in its height.
+      var m = mark.getBoundingClientRect(), l = logo.getBoundingClientRect();
+      var s = (l.width * 1160 / 4096) / m.width;
+      var x = l.left + l.width * 404 / 4096, y = l.top + l.height * 136 / 1328 - s * m.height * (1 - 1080 / 1187.3) / 2;
+      mark.style.transform = 'translate(' + (x - m.left) + 'px,' + (y - m.top) + 'px) scale(' + s + ')';
+      o.classList.add('ci-out');
+      setTimeout(function () { root.classList.remove('intro-on'); setTimeout(function () { o.remove(); }, 320); }, 740);
+    }
+    timer = setTimeout(land, 2300);          // 1.3s to assemble, the words by 1.5s, under a second to read, 0.7s to land: about 3s in all
+    o.addEventListener('click', land); document.addEventListener('keydown', land);
+  })();
   if (note) {
     document.addEventListener('DOMContentLoaded', portfolioNote);
     document.addEventListener('ccm-watch-change', portfolioNote);

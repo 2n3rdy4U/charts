@@ -1501,33 +1501,33 @@ input:focus-visible,
 
 /* ── The home page on a desktop window is the Overview (2026-11-28) ──
    The same markup as the phone's home. The simple home (#welcome: the big mark, the tiles, the
-   legal line) is not drawn; the rail is the menu and the header has the disclaimer.
-   The brand block plays once a visit as an intro in the Overview's bar (workspace.js lifts it
-   there): the mark assembles, the wordmark and the line rise in a second later, they stay five
-   seconds and fade, and the page's name takes their place. After that the only logo is the
-   header's. The charts load and work underneath throughout; the bar keeps its height, so
-   nothing moves when the intro ends. No intro on a return to the page in the same visit
-   (html.intro-seen), nor for a reader who asked for reduced motion. */
+   legal line) is not drawn; the rail is the menu and the header has the disclaimer. */
 @media (min-width: 901px) and (min-height: 501px), (min-width: 901px) and (orientation: portrait) {
   .welcome-page #panel-content { display: flex; flex-direction: column; overflow: hidden; }
   .welcome-page #welcome { display: none; }
   .welcome-page .ws { flex: 1 1 auto; min-height: 0; height: auto; }
-  .welcome-page .ws-bar { min-height: 46px; box-sizing: border-box; }
-  .ws-bar .welcome-header { display: none; flex-direction: row; align-items: center; gap: 14px; text-align: left; max-width: none; margin: 0;
-    transition: opacity .5s ease; }
-  .ws-bar .welcome-brand { display: flex; flex-direction: row; align-items: center; gap: 9px; margin: 0; }
-  .ws-bar .welcome-mark { width: 26px; height: 26px; }
-  .ws-bar .welcome-wordmark { font-size: 15px; line-height: 1.2; display: flex; gap: .28em; }
-  .ws-bar .welcome-title { font-size: 13px; font-weight: 500; margin: 0; color: var(--color-muted); }
-  /* while the intro plays: the brand block in the name's place */
-  .ws.ws-intro .ws-bar .welcome-header { display: flex; }
-  .ws.ws-intro .ws-name { display: none; }
-  .ws.ws-intro.ws-intro-out .ws-bar .welcome-header { opacity: 0; }
-  .ws-name.ws-name-in { animation: ccm-rise .45s ease-out backwards; }
-  .ws-bar .welcome-title { animation: ccm-rise 0.55s ease-out 1.12s backwards; }
-  /* the pieces fly in from the screen's edges, not the content area's */
-  html.ws-intro-fly #main, html.ws-intro-fly #panel-content { overflow: visible; }
 }
+/* ── The home page's intro on a desktop window (kit.js; once a visit, never under reduced motion) ──
+   The brand's own colour covers the page from the first paint (html.intro-play, set by the
+   frame's early script). On it the mark assembles large and unhurried, the name and the line
+   rise under it, and then the mark shrinks into the header's logo at the top left, where the
+   brand always is, while the cover clears from the page that loaded behind it. The header's
+   logo is held back until the mark lands on it, so there is never a second mark on screen. */
+html.intro-play body::before { content: ""; position: fixed; inset: 0; z-index: 9000; background: var(--color-shell-deep); }
+html.intro-play #header .brand-logo, html.intro-on #header .brand-logo { opacity: 0; }
+#header .brand-logo { transition: opacity .3s ease; }
+#ccm-intro { position: fixed; inset: 0; z-index: 9001; background-color: var(--color-shell-deep); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 26px; cursor: pointer;
+  transition: background-color .4s ease .3s; }
+#ccm-intro .welcome-mark { width: 200px; height: 200px; flex: none; transform-origin: 0 0; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
+#ccm-intro .welcome-mark path { fill: #fff; }
+#ccm-intro .logo-assemble .seg { animation: seg-fly-in 1.3s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
+#ccm-intro .ci-words { color: #fff; text-align: center; font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  animation: ccm-rise .5s ease-out 1.0s backwards; transition: opacity .3s ease; }
+#ccm-intro .ci-name { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+#ccm-intro .ci-line { font-size: 16px; font-weight: 500; margin-top: 8px; color: rgba(255,255,255,.78); }
+#ccm-intro.ci-out { background-color: transparent; pointer-events: none; }
+#ccm-intro.ci-out .ci-words { opacity: 0; }
 /* The logo assembles once a visit; coming back to the home page it is simply there. */
 html.intro-seen .logo-assemble .seg, html.intro-seen .welcome-wordmark,
 html.intro-seen #welcome .welcome-title, html.intro-seen #welcome .tile { animation: none !important; }

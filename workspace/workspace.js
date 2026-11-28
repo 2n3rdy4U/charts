@@ -148,17 +148,10 @@
     placeCopy(); drawTabs(); fitOne();
   }
   // A phone has no bar of its own: the link button sits at the end of the newest-issue line.
-  // On the home page a desktop window's bar carries the brand block (the mark, the wordmark and
-  // the line, from the simple home above); a window narrowed to a phone's width gives it back.
-  var brand = HOME ? document.querySelector('.welcome-header') : null, brandHome = brand && brand.parentNode;
   function placeCopy() {
     var news = document.querySelector('.ws-news'), bar = document.querySelector('.ws-bar'), to = narrow() && news ? news : bar;
     if (copy.parentNode !== to) to.appendChild(copy);
     document.getElementById('ws').classList.toggle('ws-nonews', !news);
-    if (brand) {
-      if (narrow()) { if (brand.parentNode !== brandHome) brandHome.insertBefore(brand, brandHome.firstChild); }
-      else if (brand.parentNode !== bar) bar.insertBefore(brand, bar.firstChild);
-    }
   }
   // A phone's one tile takes what is left of the first screen under the switcher, so the whole
   // chart is in view without a scroll (78% of the screen's height put its foot below the fold).
@@ -280,16 +273,6 @@
     lastW = window.innerWidth; clearTimeout(rz); closePanel(); rz = setTimeout(function () { if (narrow() !== wasNarrow) { wasNarrow = narrow(); show(); } else fitOne(); }, 150); });
 
   build(); show();
-  // The home page's intro on a desktop window (style.css): the brand block plays in the bar once
-  // a visit, stays five seconds after it has landed, fades, and the page's name takes its place.
-  if (brand && !narrow() && !document.documentElement.classList.contains('intro-seen')
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var ws = $('ws'), root = document.documentElement, name = document.querySelector('.ws-name');
-    ws.classList.add('ws-intro'); root.classList.add('ws-intro-fly');
-    setTimeout(function () { root.classList.remove('ws-intro-fly'); }, 1300);     // the pieces have landed
-    setTimeout(function () { ws.classList.add('ws-intro-out'); }, 6700);          // 1.7s to arrive, 5s on screen
-    setTimeout(function () { ws.classList.remove('ws-intro', 'ws-intro-out'); if (name) name.classList.add('ws-name-in'); }, 7250);
-  }
   if (!BARE) writeAddress(true);   // tidy an address that came with gaps; a bare /workspace/ stays bare
   }
 })();
