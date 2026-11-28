@@ -166,4 +166,48 @@
     document.addEventListener('ccm-watch-change', portfolioNote);
     document.addEventListener('ccm-watch-session', portfolioNote);
   }
+
+  // ── A page that comes back to the foreground checks for a newer site (2026-11-28) ──
+  // A phone's home-screen app resumes the screen it held, and a mobile browser restores a tab
+  // from a snapshot: neither asks the server, so after a publish they went on showing the old
+  // pages. Each publish that changes anything writes /version.json (site_assets.py). The page
+  // notes the value when it loads; when it is shown again and the value has moved on, it
+  // reloads itself, once for that version. It never reloads under a reader's hands: not while
+  // a field holds text or has the focus, not with a controls sheet open, not on My Portfolio
+  // (a reader fetching a sign-in code from Mail comes back to the same screen), and never
+  // inside a tile (the page around it reloads). At most one check a minute. Only on the live
+  // site (https): a page served from a folder, as the page tests and the publish gates serve
+  // them, has no version file, and the request for one would be a 404 in their logs.
+  (function () {
+    if (window.self !== window.top || !window.fetch) return;
+    if (location.protocol !== 'https:' && !window.ccmVersionCheck) return;
+    var seen = null, last = 0, KEY = 'ccm.reloaded.v1';
+    function read() {
+      return fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return d && d.v ? String(d.v) : null; })
+        .catch(function () { return null; });
+    }
+    function busy() {
+      if (/^\/abs\/my-portfolio\//.test(location.pathname) || document.documentElement.classList.contains('ctl-open')) return true;
+      var a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+      var f = document.querySelectorAll('input[type="text"], input[type="search"], input[type="email"], input:not([type]), textarea');
+      for (var i = 0; i < f.length; i++) if (f[i].value) return true;
+      return false;
+    }
+    function check() {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60000) return;
+      last = Date.now();
+      read().then(function (v) {
+        if (!v) return;
+        if (seen === null) { seen = v; return; }
+        if (v === seen || busy()) return;
+        try { if (sessionStorage.getItem(KEY) === v) return; sessionStorage.setItem(KEY, v); } catch (e) {}
+        location.reload();
+      });
+    }
+    read().then(function (v) { seen = v; });
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { last = 0; check(); } });
+  })();
 })();
