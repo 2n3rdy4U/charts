@@ -20,7 +20,10 @@ function classAvail(){ return AVAIL.filter(a=>a.asset===assetClass); }
 // one-issuer mode and the pick lands on that issuer's Deals (set in
 // askIssuerForDeals, cleared by the pick or by closing the picker).
 let _pendingDeals = false;
-const issMulti = () => metric !== 'deals' && mode !== 'vintage' && !_pendingDeals;
+// Vintage curves asked for while All Issuers is the subject (the phone's basis switch): the
+// picker opens in one-issuer mode and the pick lands on that issuer's vintage curves.
+let _pendingVintage = false;
+const issMulti = () => metric !== 'deals' && mode !== 'vintage' && !_pendingDeals && !_pendingVintage;
 // Going to a one-issuer view keeps the subject and sets the others aside;
 // coming back to time series restores them, so a comparison is not lost by
 // glancing at one shelf's vintages.
@@ -53,6 +56,7 @@ function buildIssPanel(){
   if(!issMulti()){
     const h=document.createElement('div'); h.className='mss-hint';
     h.textContent = _pendingDeals     ? 'Deals are listed per issuer \u2014 choose one to see its deals'
+                  : _pendingVintage  ? 'Vintage curves are one issuer at a time \u2014 pick an issuer to see each of its deals by age'
                   : metric==='deals' ? 'Deals describes one shelf at a time'
                                      : 'Vintage curves show one issuer — use Time series to compare';
     panel.appendChild(h);
@@ -73,6 +77,7 @@ function buildIssPanel(){
         selected = selected.filter(x=>x!==a.t);
       }
       if(_pendingDeals){ _pendingDeals=false; closeAdd(); refresh().then(()=>dealsTab().click()); countView(); return; }
+      if(_pendingVintage){ _pendingVintage=false; setMode('vintage'); closeAdd(); if(TILE_BOX) tileControls(false); refresh(); countView(); return; }
       buildIssPanel(); updateIssBtn(); refresh(); countView();
     });
     lbl.appendChild(cb);
@@ -91,7 +96,7 @@ function buildIssPanel(){
     panel.appendChild(lbl);
   }
 }
-function closeAdd(){ el('isspanel').classList.remove('open'); _pendingDeals=false; }
+function closeAdd(){ el('isspanel').classList.remove('open'); _pendingDeals=false; _pendingVintage=false; }
 const dealsTab=()=>document.querySelector('.mtabs button[data-metric="deals"]');
 // All Issuers has no deals of its own. The tab used to be disabled, with the
 // reason in a tooltip no phone ever shows; now it opens the issuer picker, and
@@ -144,7 +149,7 @@ document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=e=>{
   // Deals describes one shelf, the charts can compare several — the picker
   // changes between radio and checkbox with the lens, so it offers only what
   // the current view can actually use.
-  if(metric==='deals'){ fitSelectionToView(); buildIssPanel(); updateIssBtn(); showLens('deals'); return; }
+  if(metric==='deals'){ fitSelectionToView(); buildIssPanel(); updateIssBtn(); showLens('deals'); syncBasisBar(); return; }
   const m=METRIC_META[metric]; if(m)setMode(m.mode); el('dqctl').style.display=(m&&m.dq)?'':'none'; syncDqSeg();
   fitSelectionToView(); buildIssPanel(); updateIssBtn(); renderSubject(); showLens('chart'); countView();});
 function syncDqSeg(){ document.querySelectorAll('#dqseg button').forEach(x=>x.classList.toggle('on', x.dataset.dq===metric)); }
@@ -154,6 +159,37 @@ document.querySelectorAll('#modeseg button').forEach(b=>b.onclick=()=>{
   if(b.dataset.mode==='calendar'&&isHist(selected[0]))return;   // an earlier issuer: curves by deal age only
   setMode(b.dataset.mode); refresh(); countView();});
 document.querySelectorAll('#outseg button').forEach(b=>b.onclick=()=>setOutput(b.dataset.out));
+// The phone's basis switch, on the page under the measure tabs (2026-11-29): behind the gear, a
+// reader never learned vintage curves exist. It drives the same view as #modeseg, which stays in
+// the controls (and on a desktop, where the CSS draws only it). Made here, not in the page's
+// markup, so a page rendered before it has it too. Vintage curves on All Issuers ask for an issuer.
+(function(){
+  const tabs=document.querySelector('.mtabs'); if(!tabs || el('basisbar')) return;
+  const bar=document.createElement('div'); bar.className='basisbar'; bar.id='basisbar'; bar.hidden=true;
+  bar.setAttribute('role','group'); bar.setAttribute('aria-label','Basis');
+  bar.innerHTML='<button type="button" data-mode="calendar">Time series</button><button type="button" data-mode="vintage">Vintage curves</button>';
+  tabs.after(bar);
+})();
+document.querySelectorAll('#basisbar button').forEach(b=>b.onclick=e=>{
+  if(b.getAttribute('aria-disabled')==='true') return;
+  if(b.dataset.mode===mode) return;
+  if(b.dataset.mode==='vintage' && anyAll()){
+    e.stopPropagation(); _pendingVintage=true; buildIssPanel();
+    openPicker(); return;
+  }
+  const twin=document.querySelector('#modeseg button[data-mode="'+b.dataset.mode+'"]'); if(twin) twin.click();
+});
+function syncBasisBar(){
+  const bar=el('basisbar'); if(!bar) return;
+  // nothing to switch: Repossessions and Recoveries are calendar rates, Deals is a table, the year overlay has no basis
+  bar.hidden = isRepo() || isRecov() || metric==='deals' || output==='seasonal';
+  bar.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.mode===mode);
+    b.setAttribute('aria-pressed', String(b.dataset.mode===mode));
+    const off = b.dataset.mode==='calendar' && isHist(selected[0]);     // an earlier issuer: curves by deal age only
+    b.setAttribute('aria-disabled', String(off)); b.title = off ? 'Loss curves by deal age only for an earlier issuer' : '';
+  });
+}
 document.querySelectorAll('#recwinseg button').forEach(b=>b.onclick=()=>{ recWin=b.dataset.win; renderChart(); countView(); });
 document.querySelectorAll('#recviewseg button').forEach(b=>b.onclick=()=>{ recView=b.dataset.rview; renderChart(); countView(); });
 document.querySelectorAll('#poolseg button').forEach(b=>b.onclick=()=>{ pools=b.dataset.pools; renderChart(); });

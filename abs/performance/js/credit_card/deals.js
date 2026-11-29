@@ -1,5 +1,7 @@
 // Credit Card page — context line and Deals (series) table. Plain scripts sharing one scope,
 // loaded in order by credit_card.html; see web/README.md.
+// How current the subject's data are, for a phone's caption (the kit's capText).
+window.kitThrough=()=>{ const d=SHELVES[selected[0]]; const s=(d&&d.snapshot)||{}; return s.through ? 'through '+fmtMonth(s.through) : ''; };
 function renderCtx(){
   const d=SHELVES[selected[0]]; if(!d) return; const s=d.snapshot||{};
   const through = `reports through <b>${fmtMonth(s.through)}</b>`;

@@ -91,6 +91,19 @@ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 .vega-embed svg .role-legend-entry rect.background{fill:none !important}
 
 .ctxline{font-size:11.5px;color:var(--muted);margin:2px 0 10px}
+/* A phone has no context line (2026-11-29): it wrapped to two lines above the page. The date
+   it gave moves to the end of the chart's caption (the kit's capText), the servicer report's
+   date into Source & notes; the deal counts are on the Deals tab. */
+html.bb-phone:not(.ccm-embed) .ctxline{display:none}
+/* The phone's basis switch under the measure tabs (2026-11-29): Time series | Vintage curves.
+   A desktop has #modeseg beside the chart and a tile keeps it in its panel, so it is a phone's only. */
+.basisbar{display:none}
+html.bb-phone:not(.ccm-embed) .basisbar:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;margin:7px 0 2px;
+  background:#e6eaf1;border-radius:9px}
+.basisbar button{font:500 12.5px Inter,system-ui,sans-serif;color:var(--muted);background:none;border:0;border-radius:7px;padding:7px 0;cursor:pointer;min-height:34px}
+.basisbar button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(16,24,40,.14)}
+.basisbar button[aria-disabled="true"]{opacity:.45;cursor:default}
+.basisbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* As a workspace tile (?embed=1, the frame's class): the chart and nothing else. The title,
    a row of chips that is the legend, the plot at the height left in the tile (the kit's
    chartHeight), the source as one line. The picker, the tabs and the settings rail are hidden

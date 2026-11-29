@@ -30,6 +30,13 @@ function renderCtx(){
       selected.length>1?`+${selected.length-1} comparison${selected.length>2?'s':''} on the chart`:''
     ].filter(Boolean).join(' &middot; ');
 }
+// How current the subject's data are, for a phone's caption (the kit's capText): the same
+// date the context line gives, which a phone does not show.
+window.kitThrough=()=>{ const d=SHELVES[selected[0]]; if(!d) return ''; const ps=d.pool_snapshot||{};
+  const m=useAbsee() ? ps.absee_through : (ps.data_through||ps.as_of); return m ? 'through '+fmtMonth(m) : ''; };
+// The servicer report's date, for a phone's "Source & notes" (the context line carries it elsewhere).
+window.kitReported=()=>{ const d=SHELVES[selected[0]]; const ps=(d&&d.pool_snapshot)||{};
+  return !useAbsee() && ps.as_of ? 'Servicer reports as of '+fmtDate(ps.as_of)+'.' : ''; };
 function renderSubject(){
   const d=SHELVES[selected[0]];
   renderCtx();

@@ -61,7 +61,10 @@ function capText(){
   const a=[].concat(metricAxis()), t=titleFor().toLowerCase();
   const den=a[1]?String(a[1]).replace(/^\(|\)$/g,''):'', named=t.includes(String(a[0]).toLowerCase());
   const m=named ? den : a[0]+(den?', '+den:'');
-  return [m, ...subtitleFor().split(' \u00b7 ').filter(x=>x && x!==a[0])].filter(Boolean).join(' \u00b7 ');
+  // A phone has no context line (2026-11-29: it wrapped to two lines above everything); how
+  // current the data are moves to the end of this line instead, beside the figures it dates.
+  const thr=isPhone() && !isEmbed() && typeof window.kitThrough==='function' ? window.kitThrough() : '';
+  return [m, ...subtitleFor().split(' \u00b7 ').filter(x=>x && x!==a[0]), thr].filter(Boolean).join(' \u00b7 ');
 }
 // A d3 format the kit's own text can use (chips, the end labels are Vega's): ".2%", "+.1%", ",.1f".
 function fmtNum(v, f){

@@ -69,4 +69,4 @@ fetch('data/shelves.json?t='+Date.now()).then(r=>r.json()).then(shelves=>{
     if(macroId){ el('macrosel').value=macroId; el('macrosel').classList.add('on'); renderChart(); } }).catch(()=>{});
   buildIssPanel();
   return refresh();
-}).then(()=>{ if(metric==='deals') showLens('deals'); countView(); });
+}).then(()=>{ if(metric==='deals'){ showLens('deals'); syncBasisBar(); } countView(); });

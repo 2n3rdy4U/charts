@@ -104,6 +104,7 @@ function updateModeAvail(){
   const cal=document.querySelector('#modeseg button[data-mode="calendar"]'), noCal=isHist(selected[0]);
   cal.style.opacity=noCal?0.4:1; cal.setAttribute('aria-disabled', String(noCal)); cal.title=noCal?'Loss curves by deal age only for an earlier issuer':'';
   if(noCal && mode==='calendar'){ mode='vintage'; document.querySelectorAll('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='vintage')); }
+  if(typeof syncBasisBar==='function') syncBasisBar();
 }
 function renderChart(){
   updateModeAvail(); updateOutputAvail(); setCap(); renderRangeBar(); renderVintBar(); requestAnimationFrame(fitRail);
@@ -117,7 +118,7 @@ function renderChart(){
   if(_focusNext){ _focusNext=false; requestAnimationFrame(focusChart); }
   // Same call site as the title, for the same reason: share.js reads this when
   // it composes the PNG footer, so the image states its own provenance.
-  const _src = sourceFor(), _notes = notesFor();
+  const _src = sourceFor(), _notes = notesFor().concat(isPhone() && !isEmbed() && window.kitReported ? [window.kitReported()].filter(Boolean) : []);
   // On a phone the full line (source + every disclosure) would run several
   // lines under the chart, so it collapses to one tappable "Source & notes".
   el('chartsrc').innerHTML = '<button type="button" class="src-toggle" onclick="this.parentNode.classList.toggle(\'open\')">Source &amp; notes ›</button>'
