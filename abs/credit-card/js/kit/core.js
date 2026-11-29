@@ -496,6 +496,15 @@ const bottomReserve=()=>isEmbed()?46:BOTTOM_RESERVE;   // a tile keeps one line 
 // left to fit its content, the plot moved with the width of a label or the height of a number.
 // The macro tile uses the same numbers (generate_fred_dashboard.py, TILE_FRAME).
 const TILE_FRAME={left:42, right:104, plain:16, top:12, bottom:28};
+// A pane's vintage curves take the same frame (2026-11-29): no axis title under the plot and the
+// legend in the right-hand space, so their x-axis meets a time series' beside them.
+function tileVintageFrame(box){
+  const tf=TILE_FRAME;
+  return {width:Math.max(120, (box.clientWidth||0)-tf.left-tf.right), height:Math.max(80, chartHeight(1,6)+30-tf.top-tf.bottom),
+          padding:{left:tf.left, right:tf.right, top:tf.top, bottom:tf.bottom}, autosize:"none"};
+}
+const tileLegend=(title)=>({orient:"right",direction:"vertical",title:title,titleFontSize:10.5,titlePadding:4,labelFontSize:10.5,labelLimit:TILE_FRAME.right-30,
+  symbolSize:60,symbolType:"stroke",symbolStrokeWidth:2,rowPadding:1,offset:8,symbolLimit:14});
 
 function describeChart(box){   // the box is the image; the SVG's own node tree says nothing a reader needs
   const t=(el('viewTitle')||{}).textContent||'Chart';
@@ -594,7 +603,9 @@ function calendarChart(box,S,o){
   // CALENDAR: per-series chips (line/bar + L/R axis) → dual-axis via yL/yR fields
   renderSeriesChips(grps.map(g=>({key:g,name:g,tk:(S.find(x=>x.grp===g)||{}).tk,short:(S.find(x=>x.grp===g)||{}).short,color:col(g),val:lastOf(g)?fmtNum(lastOf(g)[1],labF):''})), grps.length>1);
   // Up to four series are named at their line ends, so the legend goes; past four it stays.
-  const tight=(box.clientWidth||0)<560;
+  // a pane names its series by ticker at the lines' ends, as a narrow plot does: its right-hand
+  // space is fixed (TILE_FRAME), and "Synchrony (SYNIT)" was cut to "Synchrony (..."
+  const tight=(box.clientWidth||0)<560 || isEmbed();
   let direct=grps.length<=4;
   // One series: the title names it, so its end label is the value and the period alone.
   const shortOf=g=>{ const s=S.find(x=>x.grp===g); return tight && s.short ? s.short : g; };

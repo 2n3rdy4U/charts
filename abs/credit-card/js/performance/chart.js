@@ -166,7 +166,7 @@ function renderChart(){
     hideChips();
     const data=[]; S.forEach(s=>s.pts.forEach(([x,y,xl])=>data.push({x,y,series:s.series,grp:s.grp,xl})));
     const T=tipLabels(), isLoss=(metric==='cnl_ratio'||isResid()||isTurn());   // x is deal age in months
-    const X={field:"x",type:"quantitative",title:(SHELVES[selected[0]]||{}).portfolio?"Months Since Origination":"Months Since Issuance",scale:{zero:true,nice:false},axis:{format:"d",tickMinStep:isLoss?6:1}};
+    const X={field:"x",type:"quantitative",title:isEmbed()?null:((SHELVES[selected[0]]||{}).portfolio?"Months Since Origination":"Months Since Issuance"),scale:{zero:true,nice:false},axis:{format:"d",tickMinStep:isLoss?6:1}};   // a pane: the caption says "by deal age"
     // From 0 unless a value is visibly below it (a lease credit gain): a negligible negative — AmeriCredit 2001-B's
     // -0.000065% first month — must not pull a "nice" axis down a whole step. The value itself is unchanged.
     const ymin=Math.min(0,...data.map(d=>d.y).filter(v=>v!=null));
@@ -176,12 +176,14 @@ function renderChart(){
     // legend is keyed by vintage year, one hue from light (oldest) to dark (newest); the tooltip still
     // names the deal. (Ten colours used to repeat from the eleventh deal, so the legend named two deals alike.)
     const MANY=new Set(S.map(x=>x.series)).size>TK.series.length, vyears=[...new Set(S.map(x=>x.grp))].sort();
-    const C=MANY?{field:"grp",type:"ordinal",title:"Vintage",scale:{domain:vyears,range:rampColors(vyears.length)},legend:legendCfg()}
-               :{field:"series",type:"nominal",title:"Series",scale:{range:TK.series},legend:legendCfg()};
+    const C=MANY?{field:"grp",type:"ordinal",title:"Vintage",scale:{domain:vyears,range:rampColors(vyears.length)},legend:isEmbed()?tileLegend("Vintage"):legendCfg()}
+               :{field:"series",type:"nominal",title:"Series",scale:{range:TK.series},legend:isEmbed()?tileLegend("Series"):legendCfg()};
     const rows=[{field:"series",type:"nominal",title:T.series},
       isLoss?{field:"x",type:"quantitative",title:T.x}:{field:"xl",type:"nominal",title:T.x},
       {field:"y",type:"quantitative",title:T.y,format:".2%"}];
-    return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", width:"container", height:chartHeight(MANY?new Set(S.map(x=>x.grp)).size:new Set(S.map(x=>x.series)).size,legendCols()), background:null,
+    const size=isEmbed() ? tileVintageFrame(box)      // a pane: the fixed frame, so the x-axis meets its neighbours'
+      : {width:"container", height:chartHeight(MANY?new Set(S.map(x=>x.grp)).size:new Set(S.map(x=>x.series)).size,legendCols())};
+    return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", ...size, background:null,
       layer:[
         {data:{values:data}, params:[{name:"hl",select:{type:"point",fields:[MANY?"grp":"series"],toggle:true,clear:false},bind:"legend"}],
          mark:{type:"line",interpolate:"monotone"},
