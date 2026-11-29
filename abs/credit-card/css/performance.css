@@ -50,6 +50,17 @@ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
           box-shadow:1px 0 0 var(--line)}
 .chart-src{font-size:11px;color:var(--muted);margin:6px 0 0;min-height:15px}
 .chart-src a{color:inherit;text-decoration:underline}
+/* "Add to Overview" (roadmap 3.8): at the right of the source line; on a phone, after "Source & notes" */
+.chart-src .addov{float:right;margin-left:14px;color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
+.chart-src .addov:hover{text-decoration:underline}
+.chart-src .addov span{font-weight:700}
+/* a desktop: the link is a small button beside the share icon at the foot of the controls rail */
+.chartrail .railacts{display:flex;align-items:center;gap:8px;margin-top:auto;align-self:flex-end}
+.chartrail .railacts .cc-share-btn{margin-top:0}
+.addov.addov-btn{display:inline-flex;align-items:center;gap:5px;height:32px;box-sizing:border-box;padding:0 11px;border:1px solid #cfd5df;border-radius:6px;
+  background:#fff;color:var(--accent);font:600 12.5px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.addov.addov-btn:hover{border-color:var(--accent);background:#eef2fb;text-decoration:none}
+.addov.addov-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .chartrail .cc-share-btn{position:static;margin-top:auto;align-self:flex-end;
   background:#fff;border:1px solid var(--line);border-radius:7px}
 .chartrail .cc-share-btn:hover{border-color:#c3cad6}
@@ -341,7 +352,10 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .chart-title{font-size:15px;margin:6px 0 1px}
   html.bb-phone .chart-cap{font-size:11.5px;padding:0 0 2px}
   html.bb-phone #chart{min-height:0}
-  html.bb-phone .chart-src{text-align:center}
+  html.bb-phone .chart-src{text-align:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 12px}
+  html.bb-phone .chart-src .addov{float:none;margin:0;order:2}
+  html.bb-phone .chart-src .src-toggle{order:1}
+  html.bb-phone .chart-src .src-full{order:3;flex:1 1 100%}
   html.bb-phone .chart-src .src-toggle{display:inline}
   html.bb-phone .chart-src .src-full{display:none}
   html.bb-phone .chart-src.open .src-full{display:block;text-align:left;margin-top:4px}

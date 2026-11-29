@@ -353,6 +353,14 @@
       border-top: 1px solid #e8e8e8;
       line-height: 1.4;
     }
+    #chart-source .addov { float: right; margin-left: 14px; color: #0034a5; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    #chart-source .addov:hover { text-decoration: underline; }
+    /* a desktop: a pill to the left of the round share button that floats at the window's bottom right */
+    .addov.addov-fab { position: fixed; right: calc(max(20px, env(safe-area-inset-right)) + 54px); bottom: calc(max(24px, calc(env(safe-area-inset-bottom) + 12px)) + 4px);
+      z-index: 9998; display: inline-flex; align-items: center; gap: 5px; height: 36px; box-sizing: border-box; padding: 0 14px;
+      border: 1px solid #c9d4ee; border-radius: 18px; background: #fff; color: #0034a5; font: 600 13px Inter, system-ui, sans-serif;
+      text-decoration: none; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 52, 165, .16); }
+    .addov.addov-fab:hover { border-color: #0034a5; background: #eef2fb; }
     #chart-source .recession-note {
       display: block;
       margin-top: 3px;
@@ -3077,6 +3085,31 @@ function _anyRecessionInView(sids) {
   return false;
 }
 
+// "Add to Overview" (2026-11-29, roadmap 3.8), as on the kit's pages: at the right of the source
+// line, the chart as set into an Overview pane. Never in a pane, never in the exported PNG.
+function overviewAddHref() {
+  const q = location.search.replace(/^[?]/, "").split("&").filter(p => p && !/^embed=/.test(p)).join(";");
+  return "/workspace/?add=" + encodeURIComponent("macro" + (q ? ";" + q : ""));
+}
+function addOvLink(sourceEl) {
+  if (document.documentElement.classList.contains("ccm-embed") || /[?&]embed=1(&|$)/.test(location.search)) return;
+  if (!sourceEl || !document.querySelector("#vis svg, #vis canvas, #vis")) return;
+  const a = document.createElement("a");
+  a.className = "addov"; a.setAttribute("data-html2canvas-ignore", "");
+  a.innerHTML = '<span aria-hidden="true">+</span> Add to Overview'; a.title = "Open the Overview with this chart, as set, in a pane";
+  a.href = overviewAddHref();
+  a.addEventListener("click", () => { a.href = overviewAddHref(); });   // the settings at the moment of the click
+  // A desktop: a small button beside the share button, which on this page floats at the window's
+  // bottom right (2026-11-29; at the end of the source line it was easy to miss). A phone: in the
+  // source line, as on the kit's pages.
+  const sh = !IS_PHONE && document.querySelector(".cc-share-btn--floating");
+  if (sh) {
+    document.querySelectorAll(".addov-fab").forEach(n => n.remove());
+    a.classList.add("addov-btn", "addov-fab"); document.body.appendChild(a); return;
+  }
+  sourceEl.insertBefore(a, sourceEl.firstChild);
+  if (!IS_PHONE && !addOvLink._waited) { addOvLink._waited = true; setTimeout(() => { const l = sourceEl.querySelector(".addov"); if (l && document.querySelector(".cc-share-btn--floating")) { l.remove(); addOvLink(sourceEl); } }, 900); }
+}
 function updateChartMeta() {
   const titleEl    = document.getElementById("chart-title");
   const subtitleEl = document.getElementById("chart-subtitle");
@@ -3167,6 +3200,7 @@ function updateChartMeta() {
   } else {
     sourceEl.textContent = "";
   }
+  addOvLink(sourceEl);
 
   // ── Next-update footnote ───────────────────────────────────────────────────
   // Pulled deterministically from FRED's release calendar at build time

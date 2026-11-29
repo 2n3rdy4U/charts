@@ -117,3 +117,12 @@ html.ccm-subscriber .ws-news-sub{display:none}
 @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .welcome-page .ws{display:none}
 }
+
+/* "Add to Overview" (roadmap 3.8): the pane that took the chart is outlined for a moment, and a
+   short line says what happened (added, already there, or which pane it replaced). */
+.ws-tile.ws-added{box-shadow:0 0 0 2px #0034a5;transition:box-shadow .4s ease}
+.ws-note{position:fixed;left:50%;bottom:calc(24px + var(--ccm-tabbar, 0px));transform:translate(-50%, 12px);background:#1a202e;color:#fff;
+  font:500 13px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;z-index:400;
+  transition:opacity .25s ease, transform .25s ease;box-shadow:0 6px 20px rgba(16,24,40,.25)}
+.ws-note.show{opacity:1;transform:translate(-50%, 0)}
+@media (prefers-reduced-motion: reduce){ .ws-note{transition:none} }

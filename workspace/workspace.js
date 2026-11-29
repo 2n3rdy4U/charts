@@ -72,6 +72,12 @@
   // it. An address that names its charts (a shared link) shows the sender's and is not
   // remembered: the reader's own arrangement is still there at the bare address.
   var MEM = 'ccm.overview.v1';
+  // a short line at the foot of the screen, for what "Add to Overview" did
+  function note(text) {
+    var t = document.getElementById('ws-note');
+    if (!t) { t = document.createElement('div'); t.id = 'ws-note'; t.className = 'ws-note'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3600);
+  }
   function recall() { try { return parse(localStorage.getItem(MEM) || ''); } catch (e) { return { n: 0, tiles: [] }; } }
   function writeAddress(tidy) {
     var a = address();
@@ -315,7 +321,34 @@
     if (narrow() && wasNarrow && window.innerWidth === lastW) return;
     lastW = window.innerWidth; clearTimeout(rz); closePanel(); rz = setTimeout(function () { if (narrow() !== wasNarrow) { wasNarrow = narrow(); show(); } else fitOne(); }, 150); });
 
+  // "Add to Overview" from a chart page (roadmap 3.8): /workspace/?add=<kind;k=v;...>, the same
+  // form as a pane in the address. It joins the reader's own arrangement (remembered, else the
+  // default): shown already, it is only brought forward; with room, it becomes the next pane;
+  // with four, it takes the last pane's place and says which. The arrangement is remembered and
+  // the address goes back to the bare /workspace/, so a reload does not add it again.
+  var ADD = (function () {
+    var m = /(?:^|[?&])add=([^&]*)/.exec(location.search); if (!m) return null;
+    var v; try { v = decodeURIComponent(m[1]); } catch (e) { return null; }
+    var bits = v.split(';'), kind = bits.shift();
+    return KINDS[kind] ? T(kind, bits.join('&')) : null;
+  })();
+  var added = -1, addNote = '';
+  if (ADD) {
+    var same = function (t) { return t && t.kind === ADD.kind && clean(t.q) === clean(ADD.q); };
+    for (var j = 0; j < state.n; j++) if (same(state.tiles[j])) added = j;
+    if (added >= 0) addNote = 'Already on the Overview';
+    else if (state.n < MAX) { state.tiles.splice(state.n, 0, ADD); state.tiles.length = MAX; added = state.n; state.n++; addNote = 'Added to the Overview'; }
+    else { added = MAX - 1; addNote = 'Replaced ' + labelOf(state.tiles[added]); state.tiles[added] = ADD; }
+    state.cur = added;
+  }
   build(); show();
-  if (!BARE) writeAddress(true);   // tidy an address that came with gaps; a bare /workspace/ stays bare
+  if (ADD) {
+    try { localStorage.setItem(MEM, address().split('?')[1]); } catch (e) {}
+    try { history.replaceState(null, '', HOME ? '/' : '/workspace/'); } catch (e) {}
+    var e0 = els[added];
+    if (e0) { e0.tile.classList.add('ws-added'); setTimeout(function () { e0.tile.classList.remove('ws-added'); }, 2400);
+              if (!narrow()) e0.tile.scrollIntoView({ block: 'nearest' }); }
+    note(addNote);
+  } else if (!BARE) writeAddress(true);   // tidy an address that came with gaps; a bare /workspace/ stays bare
   }
 })();

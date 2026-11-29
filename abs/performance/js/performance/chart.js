@@ -126,6 +126,7 @@ function renderChart(){
     + (_notes.length ? ' &middot; ' + esc(_notes.join(' ')) : '')
     + ' &middot; <a href="../methodology.html' + (hasHistory() ? '#loss-history' : '') + '">Methodology ›</a></span>';
   window.CC_CHART_SOURCE = _src + (_notes.length ? '. ' + _notes.join(' ') : '');
+  addOvLink();
   const box=el('chart');
   if(!metric){ box.innerHTML='<div class="chartph">This metric is coming soon.</div>'; return; }
   if(isRecov() && recView!=='time'){ hideChips(); return renderRecoveryCuts(box); }

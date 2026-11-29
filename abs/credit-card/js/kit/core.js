@@ -114,6 +114,40 @@ function syncAddress(){
 // or more issuers they are unavailable, and the page says so rather than
 // silently drawing only the first one.
 const multiIssuer=()=>selected.length>1;
+// "Add to Overview" (2026-11-29, roadmap 3.8): the chart as set goes into an Overview pane. It
+// rides at the end of the source line, where a reader finishes reading a chart, on a phone
+// beside "Source & notes" (the floating Share button sits over the plot's corner and has no
+// room for a second action). Never inside a pane, and never in the exported PNG.
+function overviewAddHref(){
+  const kind=location.pathname.indexOf('/credit-card/')>-1 ? 'card' : 'perf';
+  const q=(typeof serializeState==='function' ? serializeState().toString().replace(/%2C/g, ',') : location.search.slice(1))
+    .split('&').filter(p=>p && !/^embed=/.test(p)).join(';');
+  return '/workspace/?add='+encodeURIComponent(kind+(q?';'+q:''));
+}
+function addOvLink(){
+  if(isEmbed()) return;
+  const s=el('chartsrc'); if(!s) return;
+  let a=s.querySelector('.addov');
+  if(!a){
+    a=document.createElement('a'); a.className='addov'; a.setAttribute('data-html2canvas-ignore', '');
+    a.innerHTML='<span aria-hidden="true">+</span> Add to Overview'; a.title='Open the Overview with this chart, as set, in a pane';
+    a.addEventListener('click', ()=>{ a.href=overviewAddHref(); });    // the settings at the moment of the click
+  }
+  a.href=overviewAddHref();
+  // A desktop: a small button beside the share icon at the foot of the controls rail (2026-11-29;
+  // at the end of a long source line it was easy to miss). A phone: beside "Source & notes".
+  const sh=!isPhone() && document.querySelector('.chartrail .cc-share-btn');
+  if(sh){
+    let row=sh.parentNode.classList.contains('railacts') ? sh.parentNode : null;
+    if(!row){ row=document.createElement('div'); row.className='railacts'; sh.parentNode.insertBefore(row, sh); row.appendChild(sh); }
+    if(a.parentNode!==row) row.insertBefore(a, row.firstChild);
+    a.classList.add('addov-btn');
+  } else {
+    if(a.parentNode!==s) s.insertBefore(a, s.firstChild);
+    a.classList.remove('addov-btn');
+    if(!isPhone() && !addOvLink._waited){ addOvLink._waited=true; setTimeout(addOvLink, 900); }   // share.js may add its button after the first draw
+  }
+}
 function toast(msg){
   let t=el('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
   t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),4200);
