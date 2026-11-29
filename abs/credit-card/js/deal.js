@@ -85,7 +85,10 @@ function render(shelf,d){
 // ---- comparison table (issuer track record + peer set share this) ----
 const cap=x=>x.capital||{};
 const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2;};
-const geo3=g=>(g&&g.length)?g.slice(0,3).map(s=>`${esc(s.state)} ${s.pct}%`).join("<br>"):"—";
+// Shares are percents; a list stored as fractions (all <= 1) is scaled, as the presale report does.
+const geo3=g=>{ if(!(g&&g.length)) return "—";
+  const frac=g.every(s=>s.pct==null||s.pct<=1);
+  return g.slice(0,3).map(s=>`${esc(s.state)} ${s.pct==null?"—":(frac?s.pct*100:s.pct).toFixed(1)}%`).join("<br>"); };
 function dlSpan(dl,cfg){ if(dl==null||Math.abs(dl)<1e-9) return "";
   const fav=(dl*cfg.good)>0, s=cfg.u==="pp"?((dl>0?"+":"")+(dl*100).toFixed(1)+"pp"):cfg.u==="bps"?((dl>0?"+":"")+Math.round(dl)+"bps"):((dl>0?"+":"")+Math.round(dl));
   return ` <span class="dl ${fav?"good":"bad"}">${s}</span>`; }
