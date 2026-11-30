@@ -22,7 +22,7 @@
   var KINDS = {
     perf: { path: '/abs/performance/index.html' },
     card: { path: '/abs/credit-card/index.html' },
-    macro: { path: '/macro/index.html' },
+    macro: { path: '/macro/tile.html' },      // the pane's page: the catalogue inline, each series fetched as drawn (2026-11-29)
     deals: { path: '/workspace/deals.html' }      // a list, not a chart: the newest deals and their presale reports
   };
   // What the tile's menu offers; each starts from a view worth opening.
