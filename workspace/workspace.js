@@ -9,14 +9,10 @@
  * This format is kept when a tile's inside becomes a chart drawn directly.
  * Plain script, no build step. */
 (function () {
-  // On the home page the Overview is the desktop's view only: a phone keeps the simple home and
-  // loads no chart. The charts are built once, when a window wide enough first shows them.
+  // The home page is the Overview at every size (a phone's too, since 2026-11-30; it was a menu
+  // of tiles there and loaded no chart). HOME keeps the address "/" (writeAddress, below).
   var HOME = !!document.getElementById('welcome');
   var narrowQ = '(max-width: 900px), (orientation: landscape) and (max-height: 500px)';
-  if (HOME && window.matchMedia(narrowQ).matches) {
-    var later = function () { if (!window.matchMedia(narrowQ).matches) { window.removeEventListener('resize', later); boot(); } };
-    window.addEventListener('resize', later); return;
-  }
   boot();
   function boot() {
   var KINDS = {
@@ -383,7 +379,7 @@
     };
     try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   });
-  if (!HOME) document.documentElement.classList.add('ws-page');     // the Overview's own page: its phone rules (workspace.css)
+  document.documentElement.classList.add('ws-page');     // the Overview, on its own page or the home page: its phone rules (workspace.css)
   // Safari's bars coming and going change what is in view without a change of width: the pane follows
   if (window.visualViewport) { var vz; window.visualViewport.addEventListener('resize', function () { clearTimeout(vz); vz = setTimeout(function () { if (narrow() && openAt < 0) fitOne(); }, 120); }); }
   var wasNarrow = narrow(), rz, lastW = window.innerWidth;

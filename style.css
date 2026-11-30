@@ -861,6 +861,8 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
 #mobile-nav.open .mnav-shade { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 #mobile-nav.open .mnav-sheet { transform: none; visibility: visible; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
 .mnav-sheet-head { font-family: var(--font); font-size: 17px; font-weight: 700; color: var(--color-text); padding: 0 2px 8px; }
+.mnav-sheet-legal { font-family: var(--font); font-size: 11px; line-height: 1.4; color: var(--color-text-muted, #5b6270); margin: 10px 2px 0; }
+.mnav-sheet-legal a { color: inherit; text-decoration: underline; }
 .mnav-sheet-label { font-family: var(--font); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
   color: var(--color-muted); padding: 14px 2px 2px; }
 .mobile-nav-sub {
@@ -1025,16 +1027,7 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   .tile-row { padding: clamp(7px, 1.2svh, 10px) 14px; border-radius: 10px; box-shadow: none; gap: 10px; }
   .tile-row-label { font-size: 14px; }
   .tile-row-note { font-size: 12px; }
-
-  /* The home page on a phone IS the menu (2026-11-28): the star would repeat the My Portfolio
-     row. The tab bar is drawn here as on every page. The sizes above are in svh, the screen
-     with Safari's bars showing: in vh the page was laid out for the taller screen and its foot
-     was cut off. */
-  .welcome-page #welcome { padding-bottom: 4px; }
-  /* on a tall phone the menu sits in the middle of the room above the bar, not against the header */
-  .welcome-page #panel-content { flex: 1 1 auto; display: flex; flex-direction: column; }
-  .welcome-page #welcome { flex: 1 1 auto; justify-content: center; justify-content: safe center; }
-  .welcome-page #header .header-right .header-portfolio { display: none; }
+}
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -1494,8 +1487,9 @@ input:focus-visible,
     padding: 12px 18px 8px; border-radius: 0 16px 16px 0; box-shadow: 10px 0 30px rgba(16, 24, 40, .22);
     transform: translateX(calc(-100% - var(--ccm-tabbar-side)));
   }
-  .mobile-nav-sub { min-height: 40px; padding: 7px 2px; font-size: 15px; }
+  .mobile-nav-sub { min-height: 38px; padding: 6px 2px; font-size: 15px; }   /* 38 from 40: the publisher's line under them (2026-11-30) */
   .mnav-sheet-label { padding-top: 8px; }
+  .mnav-sheet-legal { margin-top: 6px; }
   html body #ccm-watch-toast, html body .toast { bottom: 16px; }
 }
 
@@ -1540,9 +1534,11 @@ input:focus-visible,
    legal line) is not drawn; the rail is the menu and the header has the disclaimer. */
 @media (min-width: 901px) and (min-height: 501px), (min-width: 901px) and (orientation: portrait) {
   .welcome-page #panel-content { display: flex; flex-direction: column; overflow: hidden; }
-  .welcome-page #welcome { display: none; }
   .welcome-page .ws { flex: 1 1 auto; min-height: 0; height: auto; }
 }
+/* On a phone too, since 2026-11-30: the home page is the Overview at every size. #welcome stays in
+   the markup, undrawn: its mark is what the intro assembles (kit.js) and its links are real ones. */
+.welcome-page #welcome { display: none !important; }
 /* ── The home page's intro on a desktop window (kit.js; once a visit, never under reduced motion) ──
    The brand's own colour covers the page from the first paint (html.intro-play, set by the
    frame's early script). On it the mark assembles large and unhurried, the name and the line
@@ -1555,12 +1551,12 @@ html.intro-play #header .brand-logo, html.intro-on #header .brand-logo { opacity
 #ccm-intro { position: fixed; inset: 0; z-index: 9001; background-color: var(--color-shell-deep); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 26px; cursor: pointer;
   transition: background-color .4s ease .3s; }
-#ccm-intro .welcome-mark { width: 200px; height: 200px; flex: none; transform-origin: 0 0; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
+#ccm-intro .welcome-mark { width: min(200px, 40vw, 38vh); height: min(200px, 40vw, 38vh); flex: none; transform-origin: 0 0; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
 #ccm-intro .welcome-mark path { fill: #fff; }
 #ccm-intro .logo-assemble .seg { animation: seg-fly-in 1.3s cubic-bezier(0.22, 1, 0.36, 1) backwards !important; }
 #ccm-intro .ci-words { color: #fff; text-align: center; font-family: 'Inter', system-ui, -apple-system, sans-serif;
   animation: ccm-rise .5s ease-out 1.0s backwards; transition: opacity .3s ease; }
-#ccm-intro .ci-name { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+#ccm-intro .ci-name { font-size: min(34px, 7vw); font-weight: 700; letter-spacing: -0.02em; }
 #ccm-intro .ci-line { font-size: 16px; font-weight: 500; margin-top: 8px; color: rgba(255,255,255,.78); }
 #ccm-intro.ci-out { background-color: transparent; pointer-events: none; }
 #ccm-intro.ci-out .ci-words { opacity: 0; }

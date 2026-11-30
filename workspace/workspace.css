@@ -131,12 +131,6 @@ html.ccm-subscriber .ws-news-sub{display:none}
 /* The Overview's own bar names the page: the breadcrumb row above it would say "Overview" twice */
 #panel-bar{display:none}
 
-/* The home page (2026-11-28): on a desktop window it is the Overview under a slim brand band;
-   a phone keeps the simple home and the Overview is not drawn there (style.css has the band). */
-@media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
-  .welcome-page .ws{display:none}
-}
-
 /* "Add to Overview" (roadmap 3.8): the pane that took the chart is outlined for a moment, and a
    short line says what happened (added, already there, or which pane it replaced). */
 .ws-tile.ws-added{box-shadow:0 0 0 2px #0034a5;transition:box-shadow .4s ease}
