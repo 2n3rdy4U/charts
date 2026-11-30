@@ -238,6 +238,35 @@
     document.addEventListener('ccm-watch-session', portfolioNote);
   }
 
+  // ── A phone's browser: one tip, on the second visit, that the site can sit on the home screen
+  //    (2026-11-29). Opened from there it has the whole screen, with none of the browser's bars
+  //    over it, which the site cannot move. Shown once, on the first page of the second visit
+  //    (a visit is a browser session), and never again whether it is closed or left: a reader
+  //    who wants it has seen how, and one who does not is not asked twice. Not in the home-screen
+  //    app itself, not inside a pane, not to a reader who dismissed My Portfolio's own line
+  //    (web/js/my_portfolio.js, the same advice, key ccm.a2hs.v1), and not on that page. ──
+  (function () {
+    if (window.self !== window.top || document.documentElement.classList.contains('ccm-embed')) return;
+    var ua = navigator.userAgent || '', phone = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : null;
+    if (!phone || /^\/abs\/my-portfolio\//.test(location.pathname)) return;
+    if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) return;
+    var visits = 0, first = false;
+    try {
+      visits = parseInt(localStorage.getItem('ccm.visits.v1') || '0', 10) || 0;
+      if (!sessionStorage.getItem('ccm.visit.v1')) { sessionStorage.setItem('ccm.visit.v1', '1'); visits++; first = true; localStorage.setItem('ccm.visits.v1', String(visits)); }
+      if (visits < 2 || !first || localStorage.getItem('ccm.a2hs.tip.v1') || localStorage.getItem('ccm.a2hs.v1') === '1') return;
+      localStorage.setItem('ccm.a2hs.tip.v1', '1');
+    } catch (e) { return; }                 // no storage (a private window): it could not be shown once only, so it is not shown
+    var show = function () {
+      var t = document.createElement('div'); t.id = 'ccm-a2hs'; t.setAttribute('role', 'status');
+      t.innerHTML = '<span><b>Use it as an app.</b> ' + (phone === 'ios' ? 'Tap <b>Share</b>, then <b>Add to Home Screen</b>' : 'Open the browser menu, then <b>Add to Home screen</b>')
+                  + ': the site opens full screen, without the browser’s bars.</span><button type="button" aria-label="Close this tip">×</button>';
+      t.querySelector('button').addEventListener('click', function () { t.remove(); });
+      document.body.appendChild(t);
+    };
+    if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  })();
+
   // ── A page that comes back to the foreground checks for a newer site (2026-11-28) ──
   // A phone's home-screen app resumes the screen it held, and a mobile browser restores a tab
   // from a snapshot: neither asks the server, so after a publish they went on showing the old

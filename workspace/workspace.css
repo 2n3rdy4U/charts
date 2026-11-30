@@ -59,14 +59,17 @@
 .ws-dot:focus-visible{outline:2px solid #0034a5;outline-offset:-3px;border-radius:50%}
 @media (hover:none){ .ws-dot svg{opacity:1} }
 .ws-tile iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
-/* A phone's switcher, under the chart: a dot per chart in a 36px target, a plus, and Remove. */
-.ws-tabs{display:none;align-items:center;justify-content:center;gap:2px;padding:2px 10px;flex:none;position:relative;min-height:40px}
-.ws-pip{width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#5b6270}
-.ws-pip i{width:9px;height:9px;border-radius:50%;background:#c3c9d4;display:block}
-.ws-pip[aria-pressed="true"] i{background:#0034a5;width:11px;height:11px}
-.ws-more svg{display:block}
-.ws-drop{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 12.5px Inter,system-ui,sans-serif;color:#5b6270;background:none;border:0;padding:8px 4px;cursor:pointer}
-.ws-pip:focus-visible,.ws-drop:focus-visible{outline:2px solid #0034a5;outline-offset:-2px;border-radius:6px}
+/* A phone's switcher, under the chart (2026-11-29): an arrow each side of the pane's name and its
+   place ("Macro · 2 of 4"), each arrow a 44px target, and a plus at the row's end. */
+.ws-tabs{display:none;align-items:center;justify-content:center;gap:2px;padding:0 10px;flex:none;position:relative;min-height:44px;
+  font:500 13.5px Inter,system-ui,sans-serif;color:#5b6270;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+.ws-step,.ws-more{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#0034a5;border-radius:8px;flex:none}
+.ws-step svg,.ws-more svg{display:block}
+.ws-step:active,.ws-more:active{background:#e9eefb}
+.ws-where{min-width:132px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ws-where b{font-weight:600;color:#1a202e}
+.ws-more{position:absolute;right:6px;top:0;color:#5b6270}
+.ws-step:focus-visible,.ws-more:focus-visible{outline:2px solid #0034a5;outline-offset:-4px}
 /* A phone, or a window too narrow for two charts abreast: one tile at a time, a switcher above it. */
 @media (max-width: 900px), (orientation: landscape) and (max-height: 500px) {
   .ws{height:auto}
@@ -85,6 +88,22 @@
   .ws-tile{border-radius:0;border-left:0;border-right:0}
   /* #panel-content: the frame's own phone rule gives every iframe in the content area 800px */
   #panel-content .ws-tile iframe{height:var(--one,78vh);min-height:380px;flex:none}
+  /* The Overview's own page on a phone (html.ws-page, workspace.js; 2026-11-29). The page is as
+     tall as what is in view and no taller: the frame's 100dvh counted the strip under Safari's
+     floating address bar, so the page scrolled by about the header's height and left a blank
+     band under the chart (--ws-vh is the measured visible height; svh, the screen with the
+     browser's bars showing, until the script has run). And the header is pinned: when the page
+     does scroll (the controls sheet brings the pane to the top) the logo stays in place, sharp,
+     and is not drawn under the status bar, where Safari blurs it. A pane brought to the top
+     stops under it. */
+  html.ws-page, html.ws-page body{min-height:var(--ws-vh,100svh)}
+  html.ws-page #app{min-height:var(--ws-vh,100svh)}
+  /* sticky needs the window to be what scrolls: the frame's phone rule makes body a scroll box of
+     its own (overflow-y:auto), and a header pinned to a box that never scrolls is not pinned.
+     html keeps overflow-x:hidden, so nothing scrolls sideways. */
+  html.ws-page body{overflow:visible !important}
+  html.ws-page #header{position:sticky;top:0;z-index:150}
+  html.ws-page .ws-tile{scroll-margin-top:var(--ws-head,56px)}
 }
 
 /* The newest issue, one line under the bar: the charts say there is something to read */

@@ -106,6 +106,8 @@
       var sel = document.createElement('select'); sel.className = 'ws-sel'; sel.setAttribute('aria-label', 'Chart ' + (i + 1) + ' shows');
       TYPES.forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.label; sel.appendChild(o); });
       sel.addEventListener('change', function () {
+        // a phone's menu ends with "Remove this pane" (menu(), below): the pane goes, the menu is put back
+        if (sel.value === REMOVE) { sel.value = typeOf(state.tiles[i]); closeTile(i); return; }
         var x = TYPES.filter(function (y) { return y.id === sel.value; })[0];
         closePanel(); state.tiles[i] = T(x.kind, x.q); load(i); writeAddress(); drawTabs();
       });
@@ -131,13 +133,25 @@
       els.push({ tile: tile, sel: sel, grow: grow, shut: shut, frame: null, loaded: '' });
     })(i);
   }
+  // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
+  // under a rule, while more than one pane is shown (2026-11-29; "Remove" used to sit beside the
+  // switcher's dots, where it read as part of moving between panes).
+  var REMOVE = '-remove';
+  function menu(e) {
+    var want = narrow() && state.n > 1, have = e.sel.querySelectorAll('.ws-opt-x');
+    if (want === !!have.length) return;
+    if (!want) { have.forEach(function (o) { o.remove(); }); return; }
+    var rule = document.createElement('option'); rule.className = 'ws-opt-x'; rule.disabled = true; rule.textContent = '\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500';
+    var out = document.createElement('option'); out.className = 'ws-opt-x'; out.value = REMOVE; out.textContent = 'Remove this pane';
+    e.sel.appendChild(rule); e.sel.appendChild(out);
+  }
   function solo(e) { try { e.frame.contentDocument.documentElement.classList.toggle('ws-solo', state.n < 2 || narrow()); } catch (x) {} }   // no dots: the title takes the corner
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { solo(e); });
+      e.frame.addEventListener('load', function () { solo(e); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
@@ -151,7 +165,7 @@
     if (state.cur >= state.n) state.cur = 0;
     els.forEach(function (e, i) {
       var on = one ? i === state.cur : alone ? i === state.max : i < state.n;
-      e.grow.hidden = state.n < 2 || one; e.shut.hidden = state.n < 2; e.tile.classList.toggle('ws-nodots', state.n < 2); solo(e);
+      e.grow.hidden = state.n < 2 || one; e.shut.hidden = state.n < 2; e.tile.classList.toggle('ws-nodots', state.n < 2); solo(e); menu(e);
       e.grow.classList.toggle('on', alone); e.grow.title = alone ? 'Show all ' + state.n + ' charts' : 'Show this chart alone'; e.grow.setAttribute('aria-label', e.grow.title);
       e.tile.hidden = !on;
       if (on && !e.frame) load(i);
@@ -170,16 +184,35 @@
   // The phone's tab bar is fixed to the foot of the screen (the frame's #mobile-nav): what is
   // "on screen" ends where it starts. Measured, and counted only when it spans the width (held
   // sideways it runs down the left edge and takes no height).
+  // What a phone shows of the page (2026-11-29). Safari's floating address bar lies over the foot
+  // of the screen and the page's "100dvh" counted the part under it: the page came out taller
+  // than what was in view, so it scrolled, the header slid under the status bar (where Safari
+  // blurs it) and a blank band was left under the chart. The visible area is the smallest of the
+  // three measures a browser gives; the page's own minimum height follows it (--ws-vh,
+  // workspace.css) and so does the pane. Pinched in, the visual viewport is the zoomed part: not used.
+  function seen() {
+    var v = window.visualViewport, h = window.innerHeight, c = document.documentElement.clientHeight;
+    if (v && v.height && Math.abs((v.scale || 1) - 1) < 0.01) h = Math.min(h, v.height);
+    if (c > 200) h = Math.min(h, c);
+    return Math.round(h);
+  }
+  // the header is pinned on a phone's Overview (workspace.css): its height is not the pane's
+  function headH() {
+    var h = document.getElementById('header'); if (!h || getComputedStyle(h).position !== 'sticky') return 0;
+    return Math.round(h.getBoundingClientRect().height);
+  }
   function barH() {
     var b = document.getElementById('mobile-nav'); if (!b) return 0;
     var r = b.getBoundingClientRect();
     return r.height > 0 && r.width >= window.innerWidth - 2 && r.height < window.innerHeight / 2 ? Math.round(r.height) : 0;
   }
   function fitOne() {
-    if (!narrow()) { grid.style.removeProperty('--one'); return; }
-    var sc = document.getElementById('main'), at = (sc && sc.scrollTop) || window.scrollY || 0;
-    // the row of dots under the chart is part of the first screen
-    grid.style.setProperty('--one', Math.max(360, Math.round(window.innerHeight - barH() - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
+    var root = document.documentElement;
+    if (!narrow()) { grid.style.removeProperty('--one'); root.style.removeProperty('--ws-vh'); root.style.removeProperty('--ws-head'); return; }
+    var sc = document.getElementById('main'), at = (sc && sc.scrollTop) || window.scrollY || 0, vh = seen();
+    root.style.setProperty('--ws-vh', vh + 'px'); root.style.setProperty('--ws-head', headH() + 'px');
+    // the switcher's row under the chart is part of the first screen
+    grid.style.setProperty('--one', Math.max(360, Math.round(vh - barH() - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
   }
   function closeTile(i) {         // the chart leaves; those after it move up; its settings wait at the end for "Charts"
     if (state.n < 2) return;
@@ -189,23 +222,54 @@
     els.forEach(function (e, j) { if (e.frame && e.loaded !== srcOf(state.tiles[j])) load(j); });
     show(); writeAddress();
   }
-  // A phone's switcher, under the chart: a dot per chart (the chart's own title and menu say what
-  // it is), a plus while there is room for another, and Remove for the one on screen. The dots
-  // took the place of a row of named pills that ran off the screen's right edge (2026-11-28).
+  // A phone's switcher, under the chart (2026-11-29): an arrow each side of the pane's name and
+  // its place, "‹  Macro · 2 of 4  ›", and a plus at the row's end while there is room for
+  // another. It took the place of a row of dots, which said nothing of what was behind them
+  // (and those of named pills that ran off the screen's right edge, 2026-11-28). The arrows go
+  // round: past the last pane is the first. A sideways swipe on the row, or on the pane outside
+  // its plot, does the same (swipes(), below). Removing a pane is in the pane's own menu.
+  function step(d) { if (state.n < 2) return; closePanel(); state.cur = (state.cur + d + state.n) % state.n; show(); }
   function drawTabs() {
     tabs.innerHTML = '';
     var mk = function (cls, label, html, fn) {
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
       b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); tabs.appendChild(b); return b;
     };
-    for (var i = 0; i < state.n; i++) (function (i) {
-      mk('ws-pip', 'Chart ' + (i + 1) + ' of ' + state.n + ': ' + labelOf(state.tiles[i]), '<i></i>',
-         function () { closePanel(); state.cur = i; show(); }).setAttribute('aria-pressed', String(i === state.cur));
-    })(i);
-    if (state.n < MAX) mk('ws-pip ws-more', 'Add a chart', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    var arrow = function (d) { return '<svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="' + (d < 0 ? 'M7.5 2.5L4 6l3.5 3.5' : 'M4.5 2.5L8 6l-3.5 3.5') + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; };
+    var name = function (i) { return labelOf(state.tiles[(i + state.n) % state.n]); };
+    if (state.n > 1) mk('ws-step ws-prev', 'Previous pane: ' + name(state.cur - 1), arrow(-1), function () { step(-1); });
+    var where = document.createElement('span'); where.className = 'ws-where'; where.id = 'ws-where'; where.setAttribute('aria-live', 'polite');
+    where.innerHTML = '<b></b>' + (state.n > 1 ? '<span> · ' + (state.cur + 1) + ' of ' + state.n + '</span>' : '');
+    where.firstChild.textContent = name(state.cur); tabs.appendChild(where);
+    if (state.n > 1) mk('ws-step ws-next', 'Next pane: ' + name(state.cur + 1), arrow(1), function () { step(1); });
+    if (state.n < MAX) mk('ws-more', 'Add a pane', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
                           function () { closePanel(); state.n++; state.cur = state.n - 1; show(); writeAddress(); });
-    if (state.n > 1) mk('ws-drop', 'Remove this chart', 'Remove', function () { closeTile(state.cur); });
   }
+  // A sideways swipe moves between a phone's panes. On the plot a finger drawn across reads the
+  // line's values, and a row of chips or a wide table scrolls sideways: a swipe that starts on
+  // either is theirs. Everywhere else in the pane (its title, the space round the chart, the
+  // deals list) and on the switcher's row, a quick mostly-level stroke of 50px or more is a step.
+  function taken(el) {
+    for (; el && el.nodeType === 1; el = el.parentNode) {
+      if (/^(svg|canvas|input|select|textarea)$/i.test(el.tagName) || (el.classList && el.classList.contains('vega-embed'))) return true;
+      if (el.scrollWidth > el.clientWidth + 1) { var o = (el.ownerDocument.defaultView || window).getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return true; }
+    }
+    return false;
+  }
+  function swipes(node, inPane) {
+    var x0 = 0, y0 = 0, t0 = 0, on = false;
+    node.addEventListener('touchstart', function (ev) {
+      on = ev.touches.length === 1 && narrow() && state.n > 1 && openAt < 0 && !(inPane && taken(ev.target));
+      if (on) { x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now(); }
+    }, { passive: true });
+    node.addEventListener('touchend', function (ev) {
+      if (!on) return; on = false;
+      var t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) >= 50 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - t0 < 700) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    node.addEventListener('touchcancel', function () { on = false; }, { passive: true });
+  }
+  swipes(tabs, false);
 
   // ── a tile's controls panel. A frame cannot draw outside itself, so the tile's frame is
   //    enlarged over its neighbour (rightward, and to the grid's height; a tile at the right
@@ -245,7 +309,7 @@
     if (narrow()) {
       // A phone: the frame grows downward by the sheet's height and the tile is brought to the top
       // of the screen, so the chart stays whole above its controls (it used to lose its lower half).
-      var screenH = window.innerHeight - barH();          // the sheet is inside the tile's frame, so it ends above the tab bar
+      var screenH = seen() - barH() - headH();          // the sheet is inside the tile's frame: it ends above the tab bar, and the tile starts under the pinned header
       var sheet = Math.round(Math.max(screenH * 0.4, screenH - h - 4));
       e.frame.style.height = (h + sheet) + 'px';
       e.tile.scrollIntoView({ block: 'start' });
@@ -284,12 +348,16 @@
   };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePanel(true); });
 
-  // ── a tile's settings changed: remember them and keep the address in step ──
+  // ── a tile's settings changed: remember them and keep the address in step. A pane names itself
+  //    by its address, and the site serves "/macro/tile.html" as "/macro/tile" and ".../index.html"
+  //    as ".../": both spellings are one page (the macro pane's changes went unheard on the live
+  //    site for a few hours on 2026-11-29, where only the short one is seen). ──
+  var bare = function (p) { return String(p || '').replace(/(index)?\.html$/, ''); };
   window.addEventListener('message', function (ev) {
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-tile-state') return;
     for (var i = 0; i < els.length; i++) {
       if (els[i].frame && els[i].frame.contentWindow === ev.source) {
-        var kind = Object.keys(KINDS).filter(function (k) { return KINDS[k].path.replace(/index\.html$/, '') === String(ev.data.path || '').replace(/index\.html$/, ''); })[0];
+        var kind = Object.keys(KINDS).filter(function (k) { return bare(KINDS[k].path) === bare(ev.data.path); })[0];
         if (!kind) return;
         var q = clean(ev.data.search).split(';').join('&');
         if (state.tiles[i].kind === kind && clean(state.tiles[i].q) === clean(q)) return;   // the page restating what it was given: a bare address stays bare
@@ -315,6 +383,9 @@
     };
     try { navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
   });
+  if (!HOME) document.documentElement.classList.add('ws-page');     // the Overview's own page: its phone rules (workspace.css)
+  // Safari's bars coming and going change what is in view without a change of width: the pane follows
+  if (window.visualViewport) { var vz; window.visualViewport.addEventListener('resize', function () { clearTimeout(vz); vz = setTimeout(function () { if (narrow() && openAt < 0) fitOne(); }, 120); }); }
   var wasNarrow = narrow(), rz, lastW = window.innerWidth;
   window.addEventListener('resize', function () {
     // a phone's browser bar sliding away is a resize too: only a change of width is a new layout

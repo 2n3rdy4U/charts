@@ -1550,3 +1550,19 @@ html.intro-play #header .brand-logo, html.intro-on #header .brand-logo { opacity
 /* The logo assembles once a visit; coming back to the home page it is simply there. */
 html.intro-seen .logo-assemble .seg, html.intro-seen .welcome-wordmark,
 html.intro-seen #welcome .welcome-title, html.intro-seen #welcome .tile { animation: none !important; }
+
+/* ── A phone's one tip that the site can sit on the home screen (kit.js, 2026-11-29): a card
+   above the tab bar, closed by its own button; shown once. ── */
+#ccm-a2hs {
+  position: fixed; left: 10px; right: 10px; bottom: calc(var(--ccm-tabbar, 0px) + 10px); z-index: 180;
+  display: flex; align-items: flex-start; gap: 6px; padding: 10px 6px 10px 14px;
+  background: #1a202e; color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(16,24,40,.28);
+  font: 400 13px/1.45 Inter, system-ui, sans-serif;
+}
+#ccm-a2hs span { flex: 1 1 auto; min-width: 0; }
+#ccm-a2hs b { font-weight: 600; }
+#ccm-a2hs button {
+  flex: none; width: 44px; height: 44px; margin: -8px -2px -8px 0; padding: 0; border: 0; background: none;
+  color: #c9d1e4; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 8px;
+}
+#ccm-a2hs button:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
