@@ -220,5 +220,16 @@ const isResid=()=>metric==='rv_gl_cum_ratio';
 const isTurn=()=>metric==='turn_in_ratio';  // sensible default axis + whether DQ buckets apply (CNL has none)
 function setMode(m){mode=m;document.querySelectorAll('#modeseg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));}
 
-async function ensure(tks){ for(const t of tks){ if(!SHELVES[t]){ const r=await fetch(`data/${t}.json?t=`+Date.now()); SHELVES[t]=await r.json(); } } }
+// A shelf's record comes in two weights (2026-11-30): <T>.lite.json, without the deals' curves,
+// draws every time-series view; a view by deal age needs the whole <T>.json. Fetched side by
+// side; a lite record already held is replaced by the whole one when the view asks for it.
+const needCurves=()=>mode==='vintage';
+const isLite=t=>!!(SHELVES[t]&&SHELVES[t].lite);
+async function ensure(tks){
+  const whole=needCurves();
+  await Promise.all(tks.map(async t=>{
+    if(SHELVES[t] && !(whole && isLite(t))) return;
+    const lite=!whole && FILES && FILES[t+'.lite.json'];
+    SHELVES[t]=await (await fetch(dataUrl(lite ? t+'.lite.json' : t+'.json'))).json(); }));
+}
 const calKey=()=>metric==='cnl_ratio'?'anl_pct':metric;   // the pooled calendar field for the metric (losses: the annualized flow)

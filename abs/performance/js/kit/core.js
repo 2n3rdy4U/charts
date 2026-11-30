@@ -11,6 +11,12 @@
 // set window.KIT_ROW_LABEL (the calendar table's first column: 'Issuer' unless
 // told otherwise). A page calls syncAddress() at the end of its renderChart().
 //
+// DATA FILES (2026-11-30). data/files.json holds each data file's content hash (written
+// by the page's renderer, src/utils/data_files.py). A page asks for data/<name>?v=<hash>,
+// so a browser or Cloudflare keeps a file until its content changes; without the list
+// (an older build, a failed fetch) the address is ?t=<now>, as it always was. The
+// roster and the list itself are small and always fetched fresh.
+//
 // THE HOUSE STYLE (docs/charts-mockups/rulebook.md, 2026-11-26). The ink, the series
 // colours and each issuer's home colour are KIT_TOKENS, the block below, which
 // src/utils/chart_tokens.py writes from config/chart_tokens.json (edit the JSON, never the
@@ -20,6 +26,9 @@
 // unit on the top tick and no y-axis title (the measure is in the caption, capText);
 // years as 2017 ’18 ’19; a colour that belongs to the issuer (homeColors); a label at
 // each line's end, name and latest value, for up to four series (the legend past that).
+let FILES=null;
+const loadFiles=()=>fetch('data/files.json?t='+Date.now()).then(r=>r.ok?r.json():null).then(f=>{ FILES=f; }).catch(()=>{});
+const dataUrl=name=>'data/'+name+'?'+(FILES&&FILES[name]?'v='+FILES[name]:'t='+Date.now());
 /* TOKENS:BEGIN */
 const KIT_TOKENS = {"font":"Inter, system-ui, -apple-system, 'Segoe UI', sans-serif","ink":{"text":"#1a202e","soft":"#5b6270","faint":"#8b919c","grid":"#e4e6ea","base":"#9aa0aa","zero":"#6b7280","band":"#f0f1f4","navy":"#0034a5"},"series":["#0034a5","#d9622b","#149a6c","#c98a00","#c9548a","#3f8f2f","#7a5fd0","#d14545"],"market":"#1a202e","years":["#a9bbe6","#0a2a78"],"homes":{"auto":{"SDART":0,"TAOT":1,"CAOT":2,"GMCAR":3,"AMCAR":4,"AART":5,"BAAT":6,"BLAST":7,"BMWLT":0,"BMWOT":2,"BMWPORT":1,"CFAST":3,"CMXS":5,"COPAR":4,"CRART":7,"CRVNAN":0,"CRVNAP":2,"DRIVE":6,"EART":1,"EARTS":3,"FCALT":4,"FCAOT":6,"FRANK":5,"FTAT":7,"GMALT":1,"HAROT":0,"HART":2,"HUNT":4,"LBAAT":3,"MBALT":5,"MBART":6,"NALT":7,"NAROT":0,"PILOT":2,"TRIAD":1,"UPFC":4,"USAOT":5,"VALET":3,"VWALT":6,"WOALT":3,"WOART":7,"WOSAT":0,"ALLYPORT":2},"card":{"AMEXIT":0,"AMXCA":1,"BACCT":2,"CCCIT":3,"CHAIT":4,"COMET":5,"DCENT":6,"DRYROCK":7,"FNBO":0,"HAFF":1,"HSBCCC":2,"HSBCPL":3,"METRIS":4,"NATCITY":5,"PROVIDIAN":6,"SEARS2":7,"SYNCCMNT":0,"SYNIT":1,"WFCARD":2,"WFNN":3}}};
 /* TOKENS:END */

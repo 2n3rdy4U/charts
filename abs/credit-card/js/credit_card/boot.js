@@ -41,12 +41,12 @@ function countView(){
       title:`Credit Card — ${lab(primary)} · ${metricTitle()}`, event:false}); }catch(e){} },600);
 }
 
-fetch('data/trusts.json?t='+Date.now()).then(r=>r.json()).then(trusts=>{
+Promise.all([fetch('data/trusts.json?t='+Date.now()).then(r=>r.json()), loadFiles()]).then(([trusts])=>{
   AVAIL.push(...trusts);
   if(window.BB_PRESET){ selected=[window.BB_PRESET.sel];
     if(window.BB_PRESET.static){ const dt=document.querySelector('.mtabs button[data-tab="deals"]'); if(dt) dt.hidden=true; } }
   applyState(); syncTabs();
-  fetch('data/macro.json?t='+Date.now()).then(r=>r.json()).then(m=>{ MACRO=m;
+  fetch(dataUrl('macro.json')).then(r=>r.json()).then(m=>{ MACRO=m;
     el('macrosel').innerHTML='<option value="">＋ overlay</option>'+m.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
     if(macroId){ el('macrosel').value=macroId; el('macrosel').classList.add('on'); renderChart(); } }).catch(()=>{});
   buildIssPanel();

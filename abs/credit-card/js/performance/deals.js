@@ -49,7 +49,7 @@ const _frag={};
 async function renderDeals(){
   const sh=SHELVES[selected[0]], t=sh.ticker, box=el('dealsbody');
   if(!(window.BB_PRESET&&window.BB_PRESET.static&&window.BB_PRESET.sel===t&&box.querySelector('.deals-block'))){
-    if(!_frag[t]){ try{ _frag[t]=await (await fetch(`data/${t}.deals.html?t=`+Date.now())).text(); }
+    if(!_frag[t]){ try{ _frag[t]=await (await fetch(dataUrl(t+'.deals.html'))).text(); }
                    catch(e){ _frag[t]='<div class="note">Deals table unavailable.</div>'; } }
     box.innerHTML=_frag[t];
   }

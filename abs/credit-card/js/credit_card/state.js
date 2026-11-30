@@ -130,6 +130,6 @@ function subtitleFor(){
   if(output==='seasonal') parts.push('Year overlay');
   return parts.filter(Boolean).join(' · ');
 }
-async function ensure(tks){ for(const t of tks){ if(!SHELVES[t]){ const r=await fetch(`data/${t}.json?t=`+Date.now()); SHELVES[t]=await r.json(); } } }
+async function ensure(tks){ await Promise.all(tks.map(async t=>{ if(!SHELVES[t]) SHELVES[t]=await (await fetch(dataUrl(t+'.json'))).json(); })); }   // side by side; by content hash (kit: dataUrl)
 // the picker's button in a tile and on a phone (kit: renderTileChips)
 window.KIT_PICK_LABEL='Trusts';

@@ -132,6 +132,8 @@ function renderChart(){
   if(isRecov() && recView!=='time'){ hideChips(); return renderRecoveryCuts(box); }
   if(macroId) return renderOverlay(box);   // macro overlay: dual-axis, single subject, calendar
   if(output==='seasonal'){ hideChips(); return renderSeasonal(box); }
+  // the view turned to deal age after the records were fetched (an earlier issuer, a rule in refresh): get the curves, then draw
+  if(needCurves() && selected.some(isLite)){ return ensure(selected).then(()=>{ if(!selected.some(isLite)) return renderChart(); }).catch(()=>{}); }
   let S=buildSeries(); const isVin=mode==='vintage';
   if(!S.length || S.every(x=>!x.pts.length)){ hideChips();
     const rs=((SHELVES[selected[0]]||{}).pool_snapshot||{}).loss_recon_status;
