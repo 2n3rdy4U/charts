@@ -307,13 +307,13 @@
     closePanel();
     var e = els[i], r = e.tile.getBoundingClientRect(), fr = e.frame.getBoundingClientRect(), w = e.frame.clientWidth, h = e.frame.clientHeight;
     if (narrow()) {
-      // A phone: the frame grows downward by the sheet's height and the tile is brought to the top
-      // of the screen, so the chart stays whole above its controls (it used to lose its lower half).
-      var screenH = seen() - barH() - headH();          // the sheet is inside the tile's frame: it ends above the tab bar, and the tile starts under the pinned header
-      var sheet = Math.round(Math.max(screenH * 0.4, screenH - h - 4));
-      e.frame.style.height = (h + sheet) + 'px';
-      e.tile.scrollIntoView({ block: 'start' });
-      openAt = i; boxTo(i, { x: 0, y: 0, w: w, h: h, side: 'bottom', pw: w, ph: sheet }); return;
+      // A phone (2026-11-29): the pane stays the size it is, all of it in view. The chart draws
+      // itself again as a short live view at the pane's top and the sheet takes the rest, about
+      // three fifths of the pane, so most of the controls show at once and the chart is seen to
+      // change as they are used. (The frame used to grow downward by the sheet's height with the
+      // chart left whole: the sheet's head showed above the tab bar and the rest was a scroll away.)
+      var chartH = Math.round(Math.max(200, Math.min(h * 0.38, h - 260)));
+      openAt = i; boxTo(i, { x: 0, y: 0, w: w, h: chartH, side: 'bottom', pw: w, ph: h - chartH, resized: true }); return;
     }
     var g = grid.getBoundingClientRect(), x0 = g.left + PAD, x1 = g.left + grid.clientWidth - PAD;
     var y0 = Math.min(r.top, g.top + PAD), y1 = Math.max(r.bottom, g.top + grid.clientHeight - PAD);

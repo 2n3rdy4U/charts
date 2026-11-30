@@ -910,15 +910,20 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
     overflow: visible;
     padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
   }
-  #header .brand-logo { height: 28px; }
+  /* A bar of its own height with the logo set in it (2026-11-29): it was the logo's 28px and
+     nothing more, so the wordmark touched the top of the screen and both sides of the bar. 48px
+     with the logo at 30px leaves 9px above and below it. */
+  #header { min-height: calc(48px + env(safe-area-inset-top, 0px)); box-sizing: border-box;
+            padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  #header .brand-logo { height: 30px; }
   /* Hide the header disclaimer link on mobile to keep the compact header
      uncluttered — the welcome-screen legal line carries the link on mobile. */
   #header .header-disclaimer { display: none; }
   #header .header-right .header-portfolio span { display: none; }
   #header .header-right .header-portfolio { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
   #header .header-right .btn-primary {
-    padding: 5px 10px;
-    font-size: 11px;
+    padding: 7px 12px;
+    font-size: 12px;
     letter-spacing: 0.02em;
   }
 
@@ -992,7 +997,7 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
      stretch. align-self:center re-centers the hero horizontally. */
   .welcome-header { gap: clamp(5px, 1.2svh, 10px); align-items: center; align-self: center; }
   .welcome-brand { gap: clamp(5px, 1.2svh, 10px); margin-bottom: 0; }
-  .welcome-mark { height: clamp(36px, 6.4svh, 76px); width: clamp(36px, 6.4svh, 76px); }
+  .welcome-mark { height: clamp(28px, 4.4svh, 64px); width: clamp(28px, 4.4svh, 64px); }   /* smaller by what the header's bar gained (2026-11-29) */
   .welcome-wordmark { font-size: clamp(18px, 3.5svh, 28px); line-height: 1.02; }
   #welcome .welcome-title { font-size: clamp(11px, 1.7svh, 15px); line-height: 1.3; }
   .welcome-legal { font-size: clamp(9px, 1.3svh, 11px); align-self: center; line-height: 1.4; }
@@ -1515,6 +1520,18 @@ input:focus-visible,
       top: 0;
       padding-top: calc(env(safe-area-inset-top, 0px) + 32px);
     }
+  }
+}
+
+/* In the home-screen app a phone held upright has no browser bar under the tab bar, only the
+   home indicator's strip (the bottom inset, 34px): the bar kept the whole strip clear, which
+   left its icons riding high. They sit 12px lower, still clear of the indicator, and the page
+   gets the 12px (2026-11-29). */
+@media (display-mode: standalone) and (max-width: 768px) and (orientation: portrait) {
+  @supports (-webkit-touch-callout: none) {
+    :root { --ccm-tabbar: calc(54px + max(0px, env(safe-area-inset-bottom, 0px) - 12px)); }
+    :root.ccm-embed { --ccm-tabbar: 0px; }
+    #mobile-nav-tabs { padding-bottom: max(0px, env(safe-area-inset-bottom, 0px) - 12px); }
   }
 }
 

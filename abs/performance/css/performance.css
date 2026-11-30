@@ -146,6 +146,9 @@ html.ccm-embed .tilebar{display:flex;align-items:center;gap:8px;margin:0 0 6px;h
 html.ccm-embed .tilechips{flex-wrap:nowrap;overflow:hidden}      /* one row: what does not fit is "+N more" (kit: fitChips) */
 /* a tile on a phone (the Overview's one chart): no neighbour to line up with, so the chips wrap as they need */
 @media (max-width:479px){ html.ccm-embed .tilebar{height:auto;align-items:flex-start} html.ccm-embed .tilechips{flex-wrap:wrap;overflow:visible} }
+/* ...but with the controls sheet up (2026-11-29) the chart is a short live view over it and the sheet lists every
+   series with its figure: the chips keep to one row, so the plot has the height and its axis is not cut off */
+@media (max-width:479px){ html.ccm-embed.ctl-bottom .tilebar{height:26px;align-items:center} html.ccm-embed.ctl-bottom .tilechips{flex-wrap:nowrap;overflow:hidden} }
 .tchip[hidden]{display:none}
 .tchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:inherit;font-size:11.5px;color:var(--ink);background:#fff;white-space:nowrap}
 .tchip i{width:12px;height:3px;border-radius:2px;display:inline-block}
