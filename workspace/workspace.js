@@ -222,8 +222,8 @@
   // its place, "‹  Macro · 2 of 4  ›", and a plus at the row's end while there is room for
   // another. It took the place of a row of dots, which said nothing of what was behind them
   // (and those of named pills that ran off the screen's right edge, 2026-11-28). The arrows go
-  // round: past the last pane is the first. A sideways swipe on the row, or on the pane outside
-  // its plot, does the same (swipes(), below). Removing a pane is in the pane's own menu.
+  // round: past the last pane is the first. A sideways swipe on the row or the pane, or a flick
+  // on its plot, does the same (swipes(), below). Removing a pane is in the pane's own menu.
   function step(d) { if (state.n < 2) return; closePanel(); state.cur = (state.cur + d + state.n) % state.n; show(); }
   function drawTabs() {
     tabs.innerHTML = '';
@@ -241,27 +241,35 @@
     if (state.n < MAX) mk('ws-more', 'Add a pane', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
                           function () { closePanel(); state.n++; state.cur = state.n - 1; show(); writeAddress(); });
   }
-  // A sideways swipe moves between a phone's panes. On the plot a finger drawn across reads the
-  // line's values, and a row of chips or a wide table scrolls sideways: a swipe that starts on
-  // either is theirs. Everywhere else in the pane (its title, the space round the chart, the
-  // deals list) and on the switcher's row, a quick mostly-level stroke of 50px or more is a step.
-  function taken(el) {
+  // A sideways swipe moves between a phone's panes. In the pane (its title, the space round the
+  // chart, the deals list) and on the switcher's row, a mostly-level stroke of 50px or more,
+  // done within 0.7s, is a step. On the plot a finger drawn across reads the line's values, so
+  // there only a flick is a step (2026-11-30): 70px or more inside 0.3s, level. A slower stroke
+  // is the chart's. A row of chips or a wide table that scrolls sideways, and a form control,
+  // keep every stroke that starts on them.
+  function taken(el) {            // 2: the stroke is the element's own; 1: the plot, where a flick steps; 0: free
+    var plot = 0;
     for (; el && el.nodeType === 1; el = el.parentNode) {
-      if (/^(svg|canvas|input|select|textarea)$/i.test(el.tagName) || (el.classList && el.classList.contains('vega-embed'))) return true;
-      if (el.scrollWidth > el.clientWidth + 1) { var o = (el.ownerDocument.defaultView || window).getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return true; }
+      if (/^(input|select|textarea)$/i.test(el.tagName)) return 2;
+      if (/^(svg|canvas)$/i.test(el.tagName) || (el.classList && el.classList.contains('vega-embed'))) plot = 1;
+      if (el.scrollWidth > el.clientWidth + 1) { var o = (el.ownerDocument.defaultView || window).getComputedStyle(el).overflowX; if (o === 'auto' || o === 'scroll') return 2; }
     }
-    return false;
+    return plot;
   }
   function swipes(node, inPane) {
-    var x0 = 0, y0 = 0, t0 = 0, on = false;
+    var x0 = 0, y0 = 0, t0 = 0, on = false, plot = false;
     node.addEventListener('touchstart', function (ev) {
-      on = ev.touches.length === 1 && narrow() && state.n > 1 && openAt < 0 && !(inPane && taken(ev.target));
+      var k = inPane ? taken(ev.target) : 0;
+      on = ev.touches.length === 1 && narrow() && state.n > 1 && openAt < 0 && k < 2; plot = k === 1;
       if (on) { x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now(); }
     }, { passive: true });
+    node.addEventListener('touchmove', function (ev) { if (ev.touches.length > 1) on = false; }, { passive: true });   // a pinch is no swipe
     node.addEventListener('touchend', function (ev) {
       if (!on) return; on = false;
-      var t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-      if (Math.abs(dx) >= 50 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - t0 < 700) step(dx < 0 ? 1 : -1);
+      var t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0, dt = Date.now() - t0;
+      var ok = plot ? Math.abs(dx) >= 70 && Math.abs(dx) > 2.5 * Math.abs(dy) && dt < 300
+                    : Math.abs(dx) >= 50 && Math.abs(dx) > 2 * Math.abs(dy) && dt < 700;
+      if (ok) step(dx < 0 ? 1 : -1);
     }, { passive: true });
     node.addEventListener('touchcancel', function () { on = false; }, { passive: true });
   }
