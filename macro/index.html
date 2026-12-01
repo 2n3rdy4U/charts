@@ -991,8 +991,9 @@
     :root.ccm-embed.ws-solo #chart-title { padding-right: 118px; }
     /* A phone's Overview pane (ws-pick-top, set by workspace.js; 2026-11-30): "Series" is at the pane's
        top right, where the pane's own menu was, as on the kit's pages (web/css/performance.css). */
-    :root.ccm-embed.ws-pick-top #tileadd { position: absolute; top: 5px; right: 8px; z-index: 3; padding: 4px 10px; font-size: 13px; }
-    :root.ccm-embed.ws-pick-top #chart-title, :root.ccm-embed.ws-pick-top #chart-subtitle { padding-right: 96px; }
+    :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #tileadd { position: absolute; top: 5px; right: 8px; z-index: 3; padding: 4px 10px; font-size: 13px; }
+    :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #chart-title, :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #chart-subtitle { padding-right: 96px; }
+    /* a desktop pane has it there too (ws-pick-desk, 2026-12-01): the pane's own menu is in the pane's top row */
     :root.ccm-embed #chart-subtitle { font-size: 12px; text-align: left; padding: 0; margin: 0 0 5px; height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :root.ccm-embed #vis-container { display: block; padding: 0; overflow: visible !important; }
     :root.ccm-embed #vis { min-height: 0 !important; }

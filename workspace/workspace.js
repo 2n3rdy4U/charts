@@ -118,11 +118,12 @@
       var shut = dot('ws-shut', 'Close this chart', X, function () { closeTile(i); });
       var grow = dot('ws-grow', 'Show this chart alone', OUT, function () { closePanel(); state.max = state.max === i ? -1 : i; show(); });
       var dots = document.createElement('div'); dots.className = 'ws-dots'; dots.appendChild(shut); dots.appendChild(grow);
-      // The tile's own top row (2026-11-28): the dots at its left, the menu at its right, the page
+      // The tile's own top row (2026-11-28): the dots at its left, the menu beside them (2026-12-01:
+      // the pane's right corner is the page's picker button, as on a phone; it was the menu's), the page
       // under it. They used to lie over the page's title, which was indented to clear them; now
       // every tile's title starts at the tile's left edge and the tiles' plots line up. With no
       // dots to show (one chart, or a phone) there is no row: the menu lies over the title's
-      // right end, as before (workspace.css, .ws-nodots and the narrow rules).
+      // right end, as before (workspace.css, the narrow rules). 2026-12-01: one chart on a desktop keeps the row, for the menu.
       var top = document.createElement('div'); top.className = 'ws-tile-top';
       head.appendChild(sel); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
@@ -143,7 +144,7 @@
   }
   // no dots: the title takes the corner. On a phone the corner is the page's own picker button
   // (Issuers, Trusts, Series: ws-pick-top, 2026-11-30) and this page's menu is in the switcher's row.
-  function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', state.n < 2 || narrow()); c.toggle('ws-pick-top', narrow()); } catch (x) {} }
+  function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', narrow()); c.toggle('ws-pick-top', narrow()); c.toggle('ws-pick-desk', !narrow()); } catch (x) {} }
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
