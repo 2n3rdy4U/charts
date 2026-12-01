@@ -125,9 +125,17 @@
       // dots to show (one chart, or a phone) there is no row: the menu lies over the title's
       // right end, as before (workspace.css, the narrow rules). 2026-12-01: one chart on a desktop keeps the row, for the menu.
       var top = document.createElement('div'); top.className = 'ws-tile-top';
-      head.appendChild(sel); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
+      // The measure (2026-12-01, the owner's request: a pane's top row reads "Auto Loan, Delinquencies"
+      // and its corner says whose). The menu is the page's own tabs, read from the pane (measure(),
+      // below); choosing here presses the tab there. A pane with no tabs (Macro, Deals) has no menu.
+      var meas = document.createElement('select'); meas.className = 'ws-sel ws-meas'; meas.hidden = true; meas.setAttribute('aria-label', 'Chart ' + (i + 1) + ' measure');
+      meas.addEventListener('change', function () {
+        try { var b = els[i].frame.contentDocument.querySelector('.mtabs button[data-k="' + meas.value + '"]'); if (b) b.click(); } catch (x) {}
+        setTimeout(function () { measure(els[i]); }, 60);
+      });
+      head.appendChild(sel); head.appendChild(meas); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els.push({ tile: tile, sel: sel, head: head, grow: grow, shut: shut, frame: null, loaded: '' });
+      els.push({ tile: tile, sel: sel, meas: meas, head: head, grow: grow, shut: shut, frame: null, loaded: '' });
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -144,13 +152,29 @@
   }
   // no dots: the title takes the corner. On a phone the corner is the page's own picker button
   // (Issuers, Trusts, Series: ws-pick-top, 2026-11-30) and this page's menu is in the switcher's row.
-  function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', narrow()); c.toggle('ws-pick-top', narrow()); c.toggle('ws-pick-desk', !narrow()); } catch (x) {} }
+  function measure(e) {
+    var m = e.meas, tabs = [];
+    try { tabs = [].slice.call(e.frame.contentDocument.querySelectorAll('.mtabs button')).filter(function (b) { return !b.hidden; }); } catch (x) {}
+    m.hidden = !tabs.length; if (!tabs.length) return;
+    var sig = tabs.map(function (b) { return (b.dataset.metric || b.dataset.tab) + (b.disabled ? '!' : '') + (b.classList.contains('on') ? '*' : ''); }).join(',');
+    if (m.dataset.sig === sig) { var on = tabs.filter(function (b) { return b.classList.contains('on'); })[0]; if (on) m.value = on.dataset.k; return; }   // a choice that did not take (Deals, with no issuer yet) reads as what is drawn
+    m.dataset.sig = sig; m.innerHTML = '';
+    tabs.forEach(function (b) {
+      var k = b.dataset.metric || b.dataset.tab; b.dataset.k = k;
+      var o = document.createElement('option'); o.value = k; o.textContent = b.dataset.short || b.textContent.trim(); o.title = b.textContent.trim();   // the short names a phone's tabs print: DQ, Repos, Recovs o.disabled = b.disabled;
+      if (b.classList.contains('on')) o.selected = true;
+      m.appendChild(o);
+    });
+  }
+  function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', narrow()); c.toggle('ws-pick-top', narrow()); c.toggle('ws-pick-desk', !narrow());
+    // a desktop pane with a picker: its button and gear are on the top row's own line, at the pane's right corner, so the page comes up under the row
+    e.tile.classList.toggle('ws-over', !narrow() && !!e.frame.contentDocument.getElementById('tilebar')); } catch (x) {} }
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { solo(e); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
+      e.frame.addEventListener('load', function () { solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
@@ -258,7 +282,7 @@
   // name, so a touch on the name opens the phone's own list; it goes back to its tile when the
   // row is redrawn or the window widens.
   function drawTabs() {
-    els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.appendChild(e.sel); });
+    els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.insertBefore(e.sel, e.head.firstChild); });
     tabs.innerHTML = '';
     var mk = function (cls, label, html, fn) {
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
@@ -390,6 +414,10 @@
     for (var i = 0; i < els.length; i++) if (els[i].frame && els[i].frame.contentWindow === win) { if (open) openPanel(i); else closePanel(true); return; }
   };
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closePanel(true); });
+  // a press on this page puts away a pane's dropdown list (the pane cannot hear a press outside itself)
+  document.addEventListener('pointerdown', function () {
+    els.forEach(function (e) { try { if (e.frame && e.frame.contentWindow.ccmPickClose) e.frame.contentWindow.ccmPickClose(); } catch (x) {} });
+  }, true);
 
   // ── a tile's settings changed: remember them and keep the address in step. A pane names itself
   //    by its address, and the site serves "/macro/tile.html" as "/macro/tile" and ".../index.html"
@@ -400,6 +428,7 @@
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-tile-state') return;
     for (var i = 0; i < els.length; i++) {
       if (els[i].frame && els[i].frame.contentWindow === ev.source) {
+        measure(els[i]);
         var kind = Object.keys(KINDS).filter(function (k) { return bare(KINDS[k].path) === bare(ev.data.path); })[0];
         if (!kind) return;
         var q = clean(ev.data.search).split(';').join('&');

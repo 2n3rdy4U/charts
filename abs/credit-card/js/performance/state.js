@@ -192,8 +192,9 @@ function titleFor(){
   if(isTurn())                 return `${one?who:AUTO()} Turn-in Rate`;
   if(isResid())                return `${one?who:AUTO()} Residual Gain (Loss) on Vehicles Sold`;
   const yoy = yoyActive() ? (transform==='yoy-delta' ? ' \u00b7 YOY \u0394 (pp)' : ' \u00b7 YOY %') : '';
-  return `${one?who:AUTO()} DQ ${DPD()}${yoy}`;
+  return `${one?who:AUTO()} DQ ${isEmbed() ? DQ_LAB[metric] : DPD()}${yoy}`;   // a pane's title is short: "Auto ABS DQ 60+" (2026-12-01, the owner's request)
 }
+window.kitTitleNames=()=>isEmbed() && isDQ() && mode!=='vintage' && !macroId && output!=='table';
 function subtitleFor(){
   // Only what is not the default, and nothing the chips already show (the issuers).
   const poolTxt = pools==='seasoned' ? 'Seasoned pools (>6 mo)' : '';

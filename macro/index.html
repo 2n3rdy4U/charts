@@ -993,7 +993,13 @@
        top right, where the pane's own menu was, as on the kit's pages (web/css/performance.css). */
     :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #tileadd { position: absolute; top: 5px; right: 8px; z-index: 3; padding: 4px 10px; font-size: 13px; }
     :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #chart-title, :root.ccm-embed:is(.ws-pick-top,.ws-pick-desk) #chart-subtitle { padding-right: 96px; }
-    /* a desktop pane has it there too (ws-pick-desk, 2026-12-01): the pane's own menu is in the pane's top row */
+    /* a desktop pane (ws-pick-desk, 2026-12-01): the gear and Series are at the right of the pane's first line, whose left is the Overview's row */
+    :root.ccm-embed.ws-pick-desk #export-region { padding-top: 30px; }
+    :root.ccm-embed.ws-pick-desk #tileadd { top: 3px; right: 8px; height: 20px; font-size: 12px; padding: 0 9px; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; }
+    :root.ccm-embed.ws-pick-desk #tilectl { position: absolute; top: 3px; right: 78px; z-index: 3; width: 24px; height: 20px; box-sizing: border-box; }
+    :root.ccm-embed.ws-pick-desk #tilectl svg { width: 14px; height: 14px; }
+    :root.ccm-embed.ws-pick-desk #chart-title, :root.ccm-embed.ws-pick-desk #chart-subtitle { padding-right: 0; }
+    :root.ccm-embed.ws-pick-desk.pick-pop .tilepanel { top: 27px; }
     :root.ccm-embed #chart-subtitle { font-size: 12px; text-align: left; padding: 0; margin: 0 0 5px; height: 17px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     :root.ccm-embed #vis-container { display: block; padding: 0; overflow: visible !important; }
     :root.ccm-embed #vis { min-height: 0 !important; }
@@ -1058,6 +1064,15 @@
                       padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px solid #e4e6ea; }
     .tilepanel .tp-label { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #5b6270; margin: 12px 0 5px; }
     .tpjump { display: none; }
+    /* a desktop pane (ws-pick-desk, 2026-12-01): the corner button's list is a dropdown under it; the gear's panel has no list */
+    :root.ccm-embed.pick-pop .tilepanel { display: block; position: fixed; top: 34px; right: 8px; left: auto; bottom: auto; width: min(300px, calc(100vw - 16px)); height: auto;
+      max-height: calc(100vh - 42px); box-sizing: border-box; overflow: auto; z-index: 300; background: #fff; border: 1px solid #cfd5df; border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(16,24,40,.18); padding: 8px; animation: none; }
+    :root.pick-pop .tilepanel .tilepanel-head, :root.pick-pop .tilepanel #chip-strip, :root.pick-pop .tilepanel #controls, :root.pick-pop .tilepanel .tp-label,
+    :root.pick-pop .tilepanel .tilefull { display: none !important; }
+    :root.pick-pop .tilepanel #series-panel { border: 0; }
+    :root.pick-pop #tileadd { box-shadow: 0 0 0 3px rgba(0,52,165,.18); }
+    :root.ws-pick-desk:not(.pick-pop) .tilepanel #series-panel, :root.ws-pick-desk:not(.pick-pop) .tilepanel .tp-label[data-part="series-panel"] { display: none !important; }
     :root.ws-pick-top:not(.ctl-pick) .tilepanel .tpjump { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; margin: 12px 0 2px; padding: 5px 10px;
       font: inherit; font-size: 13px; color: #1f2430; text-align: left; background: #fff; border: 1px solid #dfe3ea; border-radius: 6px; cursor: pointer; }
     .tpjump b { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #5b6270; }
@@ -3890,7 +3905,7 @@ window.ccmTileBox = function (b) {
     if (b.ph) root.style.setProperty("--ph", Math.round(b.ph) + "px"); else root.style.removeProperty("--ph");   // a sheet's height, when the workspace made room under the chart
     if (b.resized) updateChart();
     const f = _tileAfterOpen; _tileAfterOpen = null; if (f) setTimeout(f, 0);
-  } else if (was) { tileSheetMode(false); _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
+  } else if (was) { tileSheetMode(false); if (_tilePopAfter) { _tilePopAfter = false; setTimeout(openTilePop, 0); } _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
 };
 function tileControls(open, then) {
   if (_tileClosing) return;
@@ -3912,7 +3927,24 @@ function tileSheetMode(pick) {
   const h = document.querySelector("#tilepanel .tilepanel-head span"); if (h) h.textContent = on ? "Series" : "Chart controls";
   const p = document.getElementById("tilepanel"); if (p) p.scrollTop = 0;
 }
+// A desktop pane (ws-pick-desk, 2026-12-01), as on the kit's pages: the corner button lets the list
+// of series down under itself (:root.pick-pop, the panel drawn as a dropdown) and the gear's
+// panel holds everything else.
+const tilePickDesk = () => document.documentElement.classList.contains("ws-pick-desk");
+const tilePopOpen = () => document.documentElement.classList.contains("pick-pop");
+let _tilePopAfter = false;
+function openTilePop() {
+  if (TILE_BOX) { _tilePopAfter = true; tileControls(false); return; }      // the gear's panel leaves first
+  document.documentElement.classList.add("pick-pop");
+  const q = document.getElementById("series-search"); if (q && !IS_PHONE) q.focus();
+}
+function closeTilePop() { document.documentElement.classList.remove("pick-pop"); }
+window.ccmPickClose = closeTilePop;
+document.addEventListener("click", e => { if (tilePopOpen() && !e.target.closest("#tilepanel, #tileadd")) closeTilePop(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && tilePopOpen()) closeTilePop(); });
+window.addEventListener("blur", closeTilePop);
 function openTilePicker() {
+  if (tilePickDesk()) { if (tilePopOpen()) closeTilePop(); else openTilePop(); return; }
   if (tilePickTop() && TILE_BOX && document.documentElement.classList.contains("ctl-pick")) { tileControls(false); return; }   // the corner button again puts its sheet away
   tileSheetMode(true);
   tileControls(true, () => { const q = document.getElementById("series-search"); if (q && !IS_PHONE) q.focus(); });   // a phone's keyboard would cover the list
@@ -3943,6 +3975,7 @@ function setupTile() {
   panel.appendChild(full);
   app.appendChild(panel);
   document.getElementById("tilectl").onclick = () => {
+    closeTilePop();
     if (TILE_BOX && document.documentElement.classList.contains("ctl-pick")) { tileSheetMode(false); return; }   // from the list's sheet the gear turns to its own
     tileSheetMode(false); tileControls(!TILE_BOX); };
   document.getElementById("tiledone").onclick = () => tileControls(false);

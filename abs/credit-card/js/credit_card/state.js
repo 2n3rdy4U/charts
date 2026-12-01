@@ -115,14 +115,18 @@ function notesFor(){
   out.push("Trusts' definitions differ.");
   return [...new Set(out)];
 }
-const CARD=()=>'Credit Card ABS';
+// A pane's title is short, on the auto panes' rule (2026-12-01, the owner's request): "Credit Card DQ 30+".
+const CARD=()=>isEmbed() ? 'Credit Card' : 'Credit Card ABS';
+const DQ_SHORT={dq_30plus:'30+', dq_30_60:'30\u201360', dq_61_90:'61\u201390', dq_91_120:'91\u2013120', dq_120plus:'120+'};
+const paneTitle=()=>isEmbed() && DQ_SHORT[metric] ? 'DQ '+DQ_SHORT[metric] : metricTitle();
 function titleFor(){
   const one=selected.length===1 && !isAll(selected[0]), who=labCode(selected[0]);
   if(macroId){ const m=MACRO&&MACRO.find(x=>x.id===macroId); return `${who} vs ${m?m.name:'macro'}`; }
   if(output==='table' && !one) return `${CARD()} Trust Comparison`;
   const yoy = yoyActive() ? (transform==='yoy-delta' ? ' · YOY Δ (pp)' : ' · YOY %') : '';
-  return `${one?who:(selected.length>1?CARD():who)} ${metricTitle()}${yoy}`;
+  return `${one?who:(selected.length>1?CARD():who)} ${paneTitle()}${yoy}`;
 }
+window.kitTitleNames=()=>isEmbed() && !!DQ_SHORT[metric] && !macroId && output!=='table';
 function subtitleFor(){
   let parts;
   if(macroId)                     parts=[metricAxis()[0]];

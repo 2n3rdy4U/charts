@@ -451,3 +451,31 @@ html.ws-pick-top .tilepanel .mtabs button[data-short]::after{content:attr(data-s
    opens the list to choose an issuer, so it reads as any other tab. (The card page's is truly disabled and stays grey.) */
 html.bb-phone .mtabs button.needs-issuer:not(.on){color:#55617a;opacity:1}
 html.ws-pick-top .tilepanel .mtabs button.needs-issuer:not(.on){color:var(--muted);opacity:1}
+/* A desktop pane (html.ws-pick-desk, 2026-12-01): the corner button's list is a dropdown under it (html.pick-pop, the
+   panel drawn small, holding the list and its search field), and the gear's panel has neither the list nor the
+   measure's tabs, which are a menu in the pane's top row (workspace.js). */
+.pickq{display:none}
+html.ccm-embed.pick-pop .tilepanel{display:block;position:fixed;top:34px;right:8px;left:auto;bottom:auto;width:min(280px,calc(100vw - 16px));height:auto;
+  max-height:calc(100vh - 42px);box-sizing:border-box;overflow:auto;z-index:300;background:#fff;border:1px solid #cfd5df;border-radius:8px;
+  box-shadow:0 10px 28px rgba(16,24,40,.18);padding:8px;animation:tilerise .14s ease-out}
+html.pick-pop .tilepanel .tilepanel-head, html.pick-pop .tilepanel .mtabs, html.pick-pop .tilepanel .chartrail, html.pick-pop .tilepanel .tilefull,
+html.pick-pop .tilepanel #issbtn{display:none !important}
+html.ccm-embed.pick-pop .tilepanel .selector{display:block;margin:0}
+html.pick-pop .tilepanel #isswrap{display:block}
+html.pick-pop .tilepanel #isspanel{display:block;position:static;width:auto;min-width:0;max-height:none;margin:0;padding:0;border:0;box-shadow:none;background:none}
+html.pick-pop .tilepanel #isspanel label{padding:5px 6px;border-radius:5px}
+html.pick-pop .tilepanel #isspanel label[hidden]{display:none}
+html.pick-pop .pickq{display:block;position:sticky;top:-8px;z-index:2;box-sizing:border-box;width:calc(100% + 16px);margin:-8px -8px 6px;padding:9px 12px;font:inherit;font-size:13px;
+  border:0;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;background:#fff;outline:none}
+html.pick-pop #tileadd{box-shadow:0 0 0 3px rgba(0,52,165,.18)}
+@media (prefers-reduced-motion:reduce){ html.ccm-embed.pick-pop .tilepanel{animation:none} }
+html.ccm-embed.ws-pick-desk:not(.pick-pop) .tilepanel .selector, html.ccm-embed.ws-pick-desk:not(.pick-pop) .tilepanel .mtabs{display:none}
+/* A desktop pane's first line (2026-12-01, the owner's request): the Overview's row has the dots and the menus at its left
+   (workspace.css, .ws-over) and this page draws the gear and the picker's button at its right, in the pane's corner. */
+html.ccm-embed.ws-pick-desk .wrap{padding-top:30px}      /* the row's 23px and the page's own 8: a title is where a pane without a picker has its own */
+html.ccm-embed.ws-pick-desk #tileadd{top:3px;right:8px;height:20px;font-size:12px;padding:0 9px;   /* 4px under the pane's top edge and 20px tall, as the row's menus are (the owner's request) */
+  display:inline-flex;align-items:center;gap:4px;box-sizing:border-box}
+html.ccm-embed.ws-pick-desk #tilectl{position:absolute;top:3px;right:var(--pick-w,100px);z-index:3;margin-right:-2px;width:24px;height:20px;box-sizing:border-box}
+html.ccm-embed.ws-pick-desk #tilectl svg{width:14px;height:14px}
+html.ccm-embed.ws-pick-desk .chart-title,html.ccm-embed.ws-pick-desk .chart-cap{padding-right:0}
+html.ccm-embed.ws-pick-desk.pick-pop .tilepanel{top:27px}

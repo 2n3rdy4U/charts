@@ -147,3 +147,7 @@ html.ccm-subscriber .ws-news-sub{display:none}
   transition:opacity .25s ease, transform .25s ease;box-shadow:0 6px 20px rgba(16,24,40,.25)}
 .ws-note.show{opacity:1;transform:translate(-50%, 0)}
 @media (prefers-reduced-motion: reduce){ .ws-note{transition:none} }
+/* A desktop pane with a picker (2026-12-01): the row's line is shared. The dots and the two menus are at its left; the
+   page inside draws its gear and picker button at the right of the same line, so the frame comes up under the row. */
+.ws-tile.ws-over .ws-tile-top{position:absolute;top:0;left:0;right:0;background:none;pointer-events:none}   /* laid over the frame's first line: the frame starts at the pane's top */
+.ws-tile.ws-over .ws-tile-top > *{pointer-events:auto}

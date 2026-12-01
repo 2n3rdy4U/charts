@@ -68,7 +68,7 @@ const zeroRule=(vals,Y)=>Math.min(0,...vals.filter(x=>x!=null))<0 ? [{data:{valu
 // setting the page reports, which it does only for one changed from its default.
 function capText(){
   const a=[].concat(metricAxis()), t=titleFor().toLowerCase();
-  const den=a[1]?String(a[1]).replace(/^\(|\)$/g,''):'', named=t.includes(String(a[0]).toLowerCase());
+  const den=a[1]?String(a[1]).replace(/^\(|\)$/g,''):'', named=t.includes(String(a[0]).toLowerCase()) || (typeof window.kitTitleNames==='function' && window.kitTitleNames());   // a pane's short title ("DQ 60+") names the measure in other words
   const m=named ? den : a[0]+(den?', '+den:'');
   // A phone has no context line (2026-11-29: it wrapped to two lines above everything); how
   // current the data are moves to the end of this line instead, beside the figures it dates.
@@ -77,9 +77,10 @@ function capText(){
 }
 // A d3 format the kit's own text can use (chips, the end labels are Vega's): ".2%", "+.1%", ",.1f".
 function fmtNum(v, f){
-  const m=/^(\+?)(,?)\.(\d)([%f])$/.exec(f||'.2%'); if(v==null||!m) return v==null?'':String(v);
-  const x=m[4]==='%'?v*100:v, t=Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:+m[3],maximumFractionDigits:+m[3],useGrouping:!!m[2]});
-  return (x<0?'\u2212':(m[1]&&x>0?'+':''))+t+(m[4]==='%'?'%':'');
+  // a dollar format ('$,.1f', the card trusts' balance) is read too: it used to fall through and print the raw number, thirteen digits long
+  const m=/^(\+?)(\$?)(,?)\.(\d)([%f])$/.exec(f||'.2%'); if(v==null||!m) return v==null?'':String(v);
+  const x=m[5]==='%'?v*100:v, t=Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:+m[4],maximumFractionDigits:+m[4],useGrouping:!!m[3]});
+  return (x<0?'\u2212':(m[1]&&x>0?'+':''))+m[2]+t+(m[5]==='%'?'%':'');
 }
 const markBy={}, axisBy={};   // per-series: seriesKey -> 'line'|'bar', 'left'|'right' (live-dashboard model)
 const seriesMark=k=>markBy[k]||'line', seriesAxis=k=>axisBy[k]||'left';
@@ -313,7 +314,7 @@ window.ccmTileBox=function(b){
     if(b.ph) root.style.setProperty('--ph', Math.round(b.ph)+'px'); else root.style.removeProperty('--ph');   // a sheet's height, when the workspace made room for it under the chart
     if(b.resized) renderChart();                 // the chart gave up some width to the panel
     const f=_afterOpen; _afterOpen=null; if(f) setTimeout(f, 0);
-  } else if(was){ sheetMode(false); if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); }
+  } else if(was){ sheetMode(false); if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); if(_popAfter){ _popAfter=false; setTimeout(openPop, 0); } }
 };
 function tileControls(open, then){
   if(_closing) return;
@@ -405,12 +406,54 @@ function sheetMode(pick){
   const b=el('issbtn'); if(b) b.dataset.kind=pickLabel();
   if(!on){ const p=el('isspanel'); if(p) p.classList.remove('open'); }
 }
+// A desktop pane (html.ws-pick-desk, 2026-12-01, the owner's request: every button its own job). The
+// corner button lets the list down under itself (html.pick-pop: the panel, drawn as a small
+// dropdown holding the list and a search field); the gear's panel holds how the chart is drawn
+// and not the list; the measure is a menu in the pane's top row (workspace.js). The dropdown
+// goes at a press outside it, Escape, the button again, or when the pane loses the pointer.
+const pickDesk=()=>document.documentElement.classList.contains('ws-pick-desk');
+const popOpen=()=>document.documentElement.classList.contains('pick-pop');
+let _popAfter=false;
+function pickFilter(){
+  const q=el('pickq'), p=el('isspanel'); if(!q || !p) return;
+  const w=q.value.trim().toLowerCase();
+  p.querySelectorAll('label').forEach(l=>{ l.hidden=!!w && !l.textContent.toLowerCase().includes(w); });
+}
+function openPop(){
+  if(TILE_BOX){ _popAfter=true; tileControls(false); return; }      // the gear's panel leaves first
+  const wrap=el('isswrap'), p=el('isspanel'), b=el('issbtn'); if(!wrap || !p) return;
+  if(!el('pickq')){
+    const q=document.createElement('input'); q.type='search'; q.id='pickq'; q.className='pickq'; q.autocomplete='off';
+    q.placeholder='Search '+pickLabel().toLowerCase()+'\u2026'; q.setAttribute('aria-label','Search '+pickLabel().toLowerCase());
+    q.addEventListener('input', pickFilter); q.addEventListener('click', e=>e.stopPropagation());
+    wrap.insertBefore(q, p);
+    new MutationObserver(pickFilter).observe(p, {childList:true});      // a pick redraws the list: the search still holds
+  }
+  document.documentElement.classList.add('pick-pop');
+  const t=el('tileadd'); if(t) t.setAttribute('aria-expanded','true');
+  if(b && !p.classList.contains('open')) b.click();
+  if(!('ontouchstart' in window)) el('pickq').focus();
+}
+function closePop(){
+  if(!popOpen()) return;
+  document.documentElement.classList.remove('pick-pop');
+  const p=el('isspanel'), q=el('pickq'), t=el('tileadd');
+  if(p) p.classList.remove('open'); if(q){ q.value=''; pickFilter(); } if(t) t.setAttribute('aria-expanded','false');
+}
+window.ccmPickClose=closePop;
+document.addEventListener('click', e=>{ if(popOpen() && !e.target.closest('#tilepanel, #tileadd')) closePop(); }, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && popOpen()){ closePop(); const t=el('tileadd'); if(t) t.focus(); } });
+window.addEventListener('blur', closePop);
+// the list let down by the page itself (Deals, asked of All Issuers: "choose one") comes as the dropdown too
+{ const p=el('isspanel'); if(p) new MutationObserver(()=>{ if(pickDesk() && !popOpen() && p.classList.contains('open')) openPop(); }).observe(p, {attributes:true, attributeFilter:['class']}); }
 function openPicker(){
+  if(pickDesk()){ if(popOpen()) closePop(); else openPop(); return; }
   if(pickTop() && TILE_BOX && document.documentElement.classList.contains('ctl-pick')){ tileControls(false); return; }   // the corner button again puts its sheet away
   sheetMode(true);
   tileControls(true, ()=>{ const b=el('issbtn'), p=el('isspanel'); if(b && !(p && p.classList.contains('open'))) b.click(); });
 }
 function openGear(){
+  closePop();
   if(TILE_BOX && document.documentElement.classList.contains('ctl-pick')){ sheetMode(false); return; }   // from the list's sheet the gear turns to its own
   sheetMode(false); tileControls(!TILE_BOX);
 }

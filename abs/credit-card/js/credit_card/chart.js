@@ -71,5 +71,6 @@ function renderChart(){
   if(S.every(x=>!x.pts.length)){ hideChips(); box.innerHTML='<div class="chartph">Not enough history for a year-over-year comparison.</div>'; return; }
   if(output==='table'){ hideChips(); return renderCalendarTable(box,S); }
   return calendarChart(box,S,{axisTitle:metricAxis(), axisFormat:vals=>yoyActive() ? (transform==='yoy-delta' ? '+.2%' : '+.1%') : axFmt(vals),
-    tip:tipLabels(), valueFormat:valueFormat(), extraRows:extraRows(), boldTest:"datum.series === 'All Trusts'", nEntries:selected.length, xTitle:'Collection Month'});
+    tip:tipLabels(), valueFormat:valueFormat(), labelFormat:isRate() ? undefined : '$,.1f',   // a balance is labelled to the tenth of a billion (2026-12-01, the owner's request)
+     extraRows:extraRows(), boldTest:"datum.series === 'All Trusts'", nEntries:selected.length, xTitle:'Collection Month'});
 }
