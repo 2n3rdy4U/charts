@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=c1cc5eef"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(localStorage.getItem('ccm.watch.session.v1')||/"items":\{"/.test(localStorage.getItem('ccm.watch.v1')||''))document.documentElement.classList.add('ccm-has-portfolio')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0902f1c1" defer></script><script src="/watch/watch.js?v=36c206be" defer></script>
+<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=9509d16c"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(localStorage.getItem('ccm.watch.session.v1')||/"items":\{"/.test(localStorage.getItem('ccm.watch.v1')||''))document.documentElement.classList.add('ccm-has-portfolio')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0902f1c1" defer></script><script src="/watch/watch.js?v=36c206be" defer></script>
 <meta charset="UTF-8">
   
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3097,8 +3097,55 @@ function _drawChart() {
       // Snappy entrance fade — CSS transition from opacity 0 → 1. Idempotent:
       // the class stays after first paint so subsequent re-renders don't flash.
       if (_visEl) _visEl.classList.add("chart-visible");
-      _visEl.addEventListener("mousemove", e => { _mx = e.clientX; _my = e.clientY; });
-      _visEl.addEventListener("mouseleave", () => { _tip.style.display = "none"; });
+      _visEl.addEventListener("mousemove", e => { if (Date.now() - _touchAt > 1200) { _touch = false; _mx = e.clientX; _my = e.clientY; } });
+      _visEl.addEventListener("mouseleave", () => { if (!_touch) _tip.style.display = "none"; });
+      // ── Under a finger (2026-11-30, from the owner's iPhone) ──────────────
+      // A touch screen has no mouse to follow or to leave: the badge was placed
+      // from the last mouse position (stale, so it jumped about) and nothing
+      // took it away. Under a finger it sits at the top of the plot, level with
+      // the finger and never beneath it; it follows a drag; a touch elsewhere on
+      // the plot moves it; and a touch on the badge itself, or anywhere off the
+      // plot, puts it away with its dot and guide line. A flick across the plot
+      // (the Overview's change of pane) leaves nothing behind.
+      let _touch = false, _touchAt = 0, _t0 = null;
+      const _place = () => {
+        if (_tip.style.display === "none") return;
+        const vw = window.innerWidth, vh = window.innerHeight, tw = _tip.offsetWidth, th = _tip.offsetHeight;
+        let tx, ty;
+        if (_touch) {
+          const r = _visEl.getBoundingClientRect();
+          tx = Math.max(6, Math.min(vw - tw - 6, _mx - tw / 2)); ty = Math.max(6, r.top + 2);
+        } else {
+          tx = _mx + 14; ty = _my - 10;
+          if (tx + tw > vw - 8) tx = _mx - tw - 14;
+          if (ty + th > vh - 8) ty = _my - th - 10;
+        }
+        _tip.style.left = tx + "px"; _tip.style.top = ty + "px";
+      };
+      const _clearTip = () => {
+        _tip.style.display = "none";
+        try { result.view.signal("hover_tuple", null).runAsync(); } catch (e) {}
+      };
+      const _finger = e => { const t = e.touches && e.touches[0]; if (!t) return; _touch = true; _touchAt = Date.now(); _mx = t.clientX; _my = t.clientY; _tip.style.pointerEvents = "auto"; _place(); };
+      _visEl.addEventListener("touchstart", e => { _finger(e); const t = e.touches[0]; _t0 = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; }, { passive: true });
+      _visEl.addEventListener("touchmove", _finger, { passive: true });
+      _visEl.addEventListener("touchend", e => {
+        _touchAt = Date.now();
+        const t = e.changedTouches && e.changedTouches[0];
+        if (_t0 && t && Math.abs(t.clientX - _t0.x) >= 70 && Date.now() - _t0.at < 300) _clearTip();    // a flick is not a reading
+        _t0 = null;
+      }, { passive: true });
+      if (!_tip._wired) {
+        _tip._wired = true;
+        const away = e => { e.preventDefault(); e.stopPropagation(); if (_tip._clear) _tip._clear(); };
+        _tip.addEventListener("touchstart", away, { passive: false });
+        _tip.addEventListener("click", away);
+        document.addEventListener("touchstart", e => {
+          const v = document.getElementById("vis");
+          if (_tip.style.display !== "none" && !(v && v.contains(e.target)) && !_tip.contains(e.target) && _tip._clear) _tip._clear();
+        }, { passive: true });
+      }
+      _tip._clear = _clearTip;      // the view is rebuilt on every draw: the badge clears the one on screen
 
       result.view.addSignalListener("hover_tuple", (name, val) => {
         if (!val || !val.values || !val.values.length) {
@@ -3127,13 +3174,7 @@ function _drawChart() {
         _tip.innerHTML = html;
         _tip.style.display = "block";
 
-        const vw = window.innerWidth, vh = window.innerHeight;
-        const tw = _tip.offsetWidth, th = _tip.offsetHeight;
-        let tx = _mx + 14, ty = _my - 10;
-        if (tx + tw > vw - 8) tx = _mx - tw - 14;
-        if (ty + th > vh - 8) ty = _my - th - 10;
-        _tip.style.left = tx + "px";
-        _tip.style.top  = ty + "px";
+        _place();
       });
 
       // Notify the parent frame of the height (the Squarespace iframe, until the
