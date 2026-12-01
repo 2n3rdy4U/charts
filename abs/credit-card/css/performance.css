@@ -440,3 +440,12 @@ html.ws-pick-top:not(.ctl-pick) .tilepanel #isswrap{flex:1 1 100%;min-width:0}
 html.ws-pick-top:not(.ctl-pick) .tilepanel #issbtn{display:flex;align-items:center;gap:6px;width:100%;max-width:none;min-height:40px;text-align:left;
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 html.ws-pick-top:not(.ctl-pick) .tilepanel #issbtn::before{content:attr(data-kind);flex:none;font-weight:700;color:var(--muted);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+/* A phone pane's gear sheet prints the tabs' short names too, so they keep to one row (2026-12-01, the owner's request). */
+html.ws-pick-top .tilepanel .mtabs{flex-wrap:nowrap;gap:4px}
+html.ws-pick-top .tilepanel .mtabs button{flex:1 1 auto;min-width:0;padding:6px 4px;white-space:nowrap}
+html.ws-pick-top .tilepanel .mtabs button[data-short]{font-size:0}
+html.ws-pick-top .tilepanel .mtabs button[data-short]::after{content:attr(data-short);font-size:12.5px}
+/* On a phone the Deals tab is not greyed while All Issuers leads (2026-12-01, the owner's request): a press on it
+   opens the list to choose an issuer, so it reads as any other tab. (The card page's is truly disabled and stays grey.) */
+html.bb-phone .mtabs button.needs-issuer:not(.on){color:#55617a;opacity:1}
+html.ws-pick-top .tilepanel .mtabs button.needs-issuer:not(.on){color:var(--muted);opacity:1}

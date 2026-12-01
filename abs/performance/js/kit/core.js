@@ -383,8 +383,8 @@ setupTile(); placeControls();
 // (2026-11-28: the full words ran off the screen's right edge). The short name rides on the tab
 // as data-short and the stylesheet prints it on a phone; the tab's text, and so its accessible
 // name, stays the full word.
-const TAB_SHORT={dq_60plus_pct:'DQs', cnl_ratio:'Losses', repo_rate:'Repos', recovery_rate:'Recov.', rv_gl_cum_ratio:'Resid.',
-                 turn_in_ratio:'Turn-in', deals:'Deals', dq:'DQs', co:'C/Os', pr:'Pmt', yld:'Yield', xs:'XS', bal:'Bal.'};
+const TAB_SHORT={dq_60plus_pct:'DQ', cnl_ratio:'Losses', repo_rate:'Repos', recovery_rate:'Recovs', rv_gl_cum_ratio:'Resid.',
+                 turn_in_ratio:'Turn-in', deals:'Deals', dq:'DQ', co:'C/Os', pr:'Pmt', yld:'Yield', xs:'XS', bal:'Bal.'};
 document.querySelectorAll('.mtabs button').forEach(b=>{
   const short=TAB_SHORT[b.dataset.metric||b.dataset.tab];
   if(short){ b.dataset.short=short; if(!b.title) b.title=b.textContent.trim(); }
