@@ -423,3 +423,20 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-land .chart-src{margin-top:2px}
 
 .vintcustom{display:flex;align-items:center;gap:6px;margin-top:6px;width:100%;font-size:12px;color:var(--muted)} .chartrail .vintcustom .ovsel{width:auto}
+/* A phone's Overview pane has two sheets (2026-12-01). The corner button's (html.ctl-pick) is the
+   list and nothing else, laid open in the sheet; the gear's is everything else, and the
+   picker's own button there is a line that leads to the list. */
+html.ctl-pick .tilepanel .mtabs, html.ctl-pick .tilepanel .chartrail, html.ctl-pick .tilepanel .tilefull,
+html.ctl-pick .tilepanel #issbtn{display:none !important}
+html.ctl-pick .tilepanel .selector{margin:0}
+html.ctl-pick .tilepanel #isswrap{flex:1 1 100%;min-width:0}
+html.ctl-pick .tilepanel #isspanel{display:block;position:static;width:auto;min-width:0;max-height:none;margin:0;padding:0;border:0;box-shadow:none;background:none}
+html.ctl-pick .tilepanel #isspanel label{padding:10px 4px;font-size:15px;gap:11px;border-bottom:1px solid var(--line)}
+html.ctl-pick .tilepanel #isspanel label input{width:18px;height:18px;flex:none}
+html.ctl-pick .tilepanel #isspanel .mss-star{font-size:15px;padding:0 6px}
+html.ctl-pick .tilepanel #isspanel .mss-hint{padding:8px 4px;font-size:12.5px}
+html.ccm-embed.ctl-pick #tilectl{background:#fff;border-color:var(--line);color:var(--muted)}
+html.ws-pick-top:not(.ctl-pick) .tilepanel #isswrap{flex:1 1 100%;min-width:0}
+html.ws-pick-top:not(.ctl-pick) .tilepanel #issbtn{display:flex;align-items:center;gap:6px;width:100%;max-width:none;min-height:40px;text-align:left;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html.ws-pick-top:not(.ctl-pick) .tilepanel #issbtn::before{content:attr(data-kind);flex:none;font-weight:700;color:var(--muted);font-size:11px;letter-spacing:.05em;text-transform:uppercase}

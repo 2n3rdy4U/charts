@@ -226,7 +226,31 @@
   // (and those of named pills that ran off the screen's right edge, 2026-11-28). The arrows go
   // round: past the last pane is the first. A sideways swipe on the row or the pane, or a flick
   // on its plot, does the same (swipes(), below). Removing a pane is in the pane's own menu.
-  function step(d) { if (state.n < 2) return; closePanel(); state.cur = (state.cur + d + state.n) % state.n; show(); }
+  // On a phone the step is seen (2026-12-01; the panes used to blink off and on): the pane that is
+  // leaving slides out the way the finger went and the next slides in after it. Both are on the
+  // page for those 0.22 s, the leaving one laid over the grid at the other's place; a second step
+  // in that time ends the first at once. A pane met for the first time slides in while it loads.
+  var slide = null;
+  function step(d) {
+    if (state.n < 2) return;
+    closePanel(); if (slide) slide();
+    var from = els[state.cur].tile;
+    state.cur = (state.cur + d + state.n) % state.n; show();
+    var to = els[state.cur].tile, still = false;
+    try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) {}
+    if (!narrow() || from === to || !from.animate || still) return;
+    var top = to.offsetTop;            // measured before the leaving pane is back on the page and pushes it down
+    from.style.cssText = 'position:absolute;left:0;right:0;top:' + top + 'px';
+    from.hidden = false; grid.classList.add('ws-stepping');
+    var how = { duration: 220, easing: 'cubic-bezier(.3,0,.2,1)' };
+    var a = from.animate([{ transform: 'none' }, { transform: 'translateX(' + (-d * 100) + '%)' }], how);
+    var b = to.animate([{ transform: 'translateX(' + (d * 100) + '%)' }, { transform: 'none' }], how);
+    slide = function () {
+      slide = null; a.onfinish = null; a.cancel(); b.cancel();
+      from.style.cssText = ''; from.hidden = els[state.cur].tile !== from; grid.classList.remove('ws-stepping');
+    };
+    a.onfinish = slide;
+  }
   // On a phone the pane's own menu (what it shows; Remove this pane) is here too (2026-11-30, the
   // owner's request): the pane's name in the row is the menu, the pane's top right corner having
   // gone to the page's picker button. The menu is the tile's own <select>, laid unseen over the

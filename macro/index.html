@@ -1056,6 +1056,14 @@
     .tilepanel-head { display: flex; align-items: center; justify-content: space-between; font-size: 14.5px; font-weight: 700;
                       padding: 0 0 8px; margin: 0 0 8px; border-bottom: 1px solid #e4e6ea; }
     .tilepanel .tp-label { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #5b6270; margin: 12px 0 5px; }
+    .tpjump { display: none; }
+    :root.ws-pick-top:not(.ctl-pick) .tilepanel .tpjump { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; margin: 12px 0 2px; padding: 5px 10px;
+      font: inherit; font-size: 13px; color: #1f2430; text-align: left; background: #fff; border: 1px solid #dfe3ea; border-radius: 6px; cursor: pointer; }
+    .tpjump b { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #5b6270; }
+    .tpjump span { margin-left: auto; color: #5b6270; font-size: 16px; }
+    :root.ws-pick-top:not(.ctl-pick) .tilepanel #series-panel, :root.ws-pick-top:not(.ctl-pick) .tilepanel .tp-label[data-part="series-panel"] { display: none !important; }
+    :root.ctl-pick .tilepanel #chip-strip, :root.ctl-pick .tilepanel #controls, :root.ctl-pick .tilepanel .tp-label, :root.ctl-pick .tilepanel .tilefull { display: none !important; }
+    :root.ccm-embed.ctl-pick #tilectl { background: #fff; border-color: #dfe3ea; color: #5b6270; }
     .tilepanel #chip-strip { padding: 0; border: 0; flex-wrap: wrap; gap: 6px; background: none; min-height: 0; }
     .tilepanel #chip-strip .chip-label { display: none; }
     .tilepanel #chips { flex-wrap: wrap; gap: 6px; }
@@ -3881,7 +3889,7 @@ window.ccmTileBox = function (b) {
     if (b.ph) root.style.setProperty("--ph", Math.round(b.ph) + "px"); else root.style.removeProperty("--ph");   // a sheet's height, when the workspace made room under the chart
     if (b.resized) updateChart();
     const f = _tileAfterOpen; _tileAfterOpen = null; if (f) setTimeout(f, 0);
-  } else if (was) { _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
+  } else if (was) { tileSheetMode(false); _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
 };
 function tileControls(open, then) {
   if (_tileClosing) return;
@@ -3895,6 +3903,19 @@ function tileControls(open, then) {
   window.ccmTileBox(W >= TILE_PANEL_W + 320 ? { x: 0, y: 0, w: W - TILE_PANEL_W, h: H, side: "right", pw: TILE_PANEL_W, resized: true }
                                             : { x: 0, y: 0, w: W, h: H, side: "bottom", pw: W });
 }
+// A phone's Overview pane has two sheets (2026-12-01), as on the kit's pages: the corner button's
+// holds the list of series alone, the gear's everything else. One panel, told which by :root.ctl-pick.
+const tilePickTop = () => document.documentElement.classList.contains("ws-pick-top");
+function tileSheetMode(pick) {
+  const on = !!pick && tilePickTop(); document.documentElement.classList.toggle("ctl-pick", on);
+  const h = document.querySelector("#tilepanel .tilepanel-head span"); if (h) h.textContent = on ? "Series" : "Chart controls";
+  const p = document.getElementById("tilepanel"); if (p) p.scrollTop = 0;
+}
+function openTilePicker() {
+  if (tilePickTop() && TILE_BOX && document.documentElement.classList.contains("ctl-pick")) { tileControls(false); return; }   // the corner button again puts its sheet away
+  tileSheetMode(true);
+  tileControls(true, () => { const q = document.getElementById("series-search"); if (q && !IS_PHONE) q.focus(); });   // a phone's keyboard would cover the list
+}
 function setupTile() {
   const sub = document.getElementById("chart-subtitle"), app = document.getElementById("fred-app");
   if (!sub || !app || document.getElementById("tilebar")) return;
@@ -3905,8 +3926,13 @@ function setupTile() {
   const panel = document.createElement("aside"); panel.id = "tilepanel"; panel.className = "tilepanel"; panel.setAttribute("aria-label", "Chart controls");
   panel.innerHTML = '<div class="tilepanel-head"><span>Chart controls</span><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
   const put = (label, id) => { const n = document.getElementById(id); if (!n) return;
-    const l = document.createElement("div"); l.className = "tp-label"; l.textContent = label; panel.appendChild(l); panel.appendChild(n); };
-  put("In the chart", "chip-strip"); put("Add a series", "series-panel");
+    const l = document.createElement("div"); l.className = "tp-label"; l.dataset.part = id; l.textContent = label; panel.appendChild(l); panel.appendChild(n); };
+  put("In the chart", "chip-strip");
+  // a phone's Overview pane: the gear's sheet has this line in place of the list, and it leads to the list's own sheet
+  const jump = document.createElement("button"); jump.type = "button"; jump.id = "tpjump"; jump.className = "tpjump";
+  jump.innerHTML = "<b>Series</b> Add or remove <span aria-hidden='true'>›</span>"; jump.onclick = () => openTilePicker();
+  panel.appendChild(jump);
+  put("Add a series", "series-panel");
   const tabs = document.getElementById("category-tabs"); if (tabs) tabs.hidden = true;
   const q = panel.querySelector("#series-search");          // the panel is not in the document yet
   if (q) { q.type = "search"; q.setAttribute("aria-label", "Search series");
@@ -3915,7 +3941,9 @@ function setupTile() {
   const full = document.createElement("a"); full.className = "tilefull"; full.id = "tilefull"; full.target = "_top"; full.textContent = "Open the full page ›"; full.href = tileFullHref();
   panel.appendChild(full);
   app.appendChild(panel);
-  document.getElementById("tilectl").onclick = () => tileControls(!TILE_BOX);
+  document.getElementById("tilectl").onclick = () => {
+    if (TILE_BOX && document.documentElement.classList.contains("ctl-pick")) { tileSheetMode(false); return; }   // from the list's sheet the gear turns to its own
+    tileSheetMode(false); tileControls(!TILE_BOX); };
   document.getElementById("tiledone").onclick = () => tileControls(false);
   // A press on the chart itself also closes the panel. Only the plot: a control that redraws
   // itself is gone from the page by the time its press is heard, so "anywhere else" cannot be trusted.
@@ -3936,7 +3964,7 @@ function renderTileChips(datasets) {
     return '<span class="tchip' + (x ? "" : " nox") + '"><i style="background:' + SERIES_COLORS[i % SERIES_COLORS.length] + '"></i>' + esc(d.title) + val + x + "</span>";
   }).join("") + '<button type="button" class="tchip tadd tmore" id="tilemore" hidden></button>';
   box.querySelectorAll(".tx").forEach(b => { b.onclick = () => removeSeries(b.dataset.sid); });
-  document.getElementById("tileadd").onclick = () => tileControls(true, () => { const q = document.getElementById("series-search"); if (q && !IS_PHONE) q.focus(); });   // a phone's keyboard would cover the list
+  document.getElementById("tileadd").onclick = openTilePicker;
   // a tile's chips keep to one row: those that do not fit give way to "+N more", which opens the controls
   const more = document.getElementById("tilemore"), chips = [...box.querySelectorAll(".tchip:not(.tadd)")];
   more.onclick = () => tileControls(true);

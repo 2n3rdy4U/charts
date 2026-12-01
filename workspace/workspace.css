@@ -93,6 +93,7 @@
   #ws-copy-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ws-grid,.ws-grid[data-n]{display:block;padding:8px 0 0;overflow:visible}
   .ws-tile{border-radius:0;border-left:0;border-right:0}
+  .ws-grid.ws-stepping{overflow:hidden}        /* a step between panes: the two slide past each other and neither shows beyond the grid */
   /* #panel-content: the frame's own phone rule gives every iframe in the content area 800px */
   #panel-content .ws-tile iframe{height:var(--one,78vh);min-height:380px;flex:none}
   /* The Overview's own page on a phone (html.ws-page, workspace.js; 2026-11-29). The page is as

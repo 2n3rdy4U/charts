@@ -313,7 +313,7 @@ window.ccmTileBox=function(b){
     if(b.ph) root.style.setProperty('--ph', Math.round(b.ph)+'px'); else root.style.removeProperty('--ph');   // a sheet's height, when the workspace made room for it under the chart
     if(b.resized) renderChart();                 // the chart gave up some width to the panel
     const f=_afterOpen; _afterOpen=null; if(f) setTimeout(f, 0);
-  } else if(was){ if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); }
+  } else if(was){ sheetMode(false); if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); }
 };
 function tileControls(open, then){
   if(_closing) return;
@@ -338,7 +338,7 @@ function setupTile(){
   full.href=tileFullHref();
   panel.appendChild(full);
   page.appendChild(panel);
-  el('tilectl').onclick=()=>tileControls(!TILE_BOX);
+  el('tilectl').onclick=openGear;
   el('tiledone').onclick=()=>tileControls(false);
   { const plot=el('chart'); if(plot) plot.addEventListener('click', ()=>{ if(TILE_BOX) tileControls(false); }); }   // a press on the chart closes it too
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && TILE_BOX) tileControls(false); });
@@ -395,7 +395,30 @@ document.querySelectorAll('.mtabs button').forEach(b=>{
 // series chips (a vintage view) has the subject itself as the button ("Ford (FCAOT) ▾"; the
 // page's window.kitSubject names it).
 const pickLabel=()=>typeof window.KIT_PICK_LABEL==='string'?window.KIT_PICK_LABEL:'Issuers';
-function openPicker(){ tileControls(true, ()=>{ const b=el('issbtn'), p=el('isspanel'); if(b && !(p && p.classList.contains('open'))) b.click(); }); }
+// A phone's Overview pane has two sheets (2026-12-01): the corner button's holds the list alone
+// ("which"), the gear's holds everything else ("how") and a line that leads to the list. One
+// panel, told which it is by html.ctl-pick; anywhere else the one panel holds it all, as before.
+const pickTop=()=>document.documentElement.classList.contains('ws-pick-top');
+function sheetMode(pick){
+  const on=!!pick && pickTop(); document.documentElement.classList.toggle('ctl-pick', on);
+  const h=document.querySelector('#tilepanel .tilepanel-head span'); if(h) h.textContent=on ? pickLabel() : 'Chart controls';
+  const b=el('issbtn'); if(b) b.dataset.kind=pickLabel();
+  if(!on){ const p=el('isspanel'); if(p) p.classList.remove('open'); }
+}
+function openPicker(){
+  if(pickTop() && TILE_BOX && document.documentElement.classList.contains('ctl-pick')){ tileControls(false); return; }   // the corner button again puts its sheet away
+  sheetMode(true);
+  tileControls(true, ()=>{ const b=el('issbtn'), p=el('isspanel'); if(b && !(p && p.classList.contains('open'))) b.click(); });
+}
+function openGear(){
+  if(TILE_BOX && document.documentElement.classList.contains('ctl-pick')){ sheetMode(false); return; }   // from the list's sheet the gear turns to its own
+  sheetMode(false); tileControls(!TILE_BOX);
+}
+// In the gear's sheet the picker's own button is the line that leads to the list.
+document.addEventListener('click', e=>{
+  if(!pickTop() || !TILE_BOX || document.documentElement.classList.contains('ctl-pick') || !e.target.closest('#issbtn')) return;
+  e.stopPropagation(); e.preventDefault(); openPicker();
+}, true);
 // A tile's chips keep to one row: those that do not fit give way to "+N more", which opens the
 // controls. (They used to wrap, and a tile with a second row of chips had its plot lower than
 // its neighbour's.)
