@@ -126,6 +126,7 @@
 .ws-news a.ws-news-go:hover{text-decoration:underline}
 .ws-news-read{display:none}
 html.ccm-subscriber .ws-news-read{display:inline}
+.ws-news-short{display:none}
 html.ccm-subscriber .ws-news-sub{display:none}
 /* A phone: one line. The tag, the headline cut with an ellipsis, the link button; the date and
    the Subscribe link (the header has the button) give way. It used to wrap to four lines. */
@@ -133,6 +134,7 @@ html.ccm-subscriber .ws-news-sub{display:none}
   .ws-news{align-items:center;gap:8px;padding:2px 6px 2px 12px}
   .ws-news-main{gap:8px}
   .ws-news-long,.ws-news-when,.ws-news a.ws-news-go{display:none}
+  .ws-news-short{display:inline}      /* "Article" on a phone (2026-12-01): "Weekly" alone did not say what the line is */
   html.ccm-subscriber .ws-news-read{display:none}
 }
 
