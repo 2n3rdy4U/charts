@@ -277,6 +277,14 @@ const CHART_CFG={aria:false, font:TK.font,
 // html.ccm-embed and .ctl-open). The page's own head script may have classed a small tile
 // as a phone before this file ran, so the classes are cleared here.
 const isEmbed=()=>document.documentElement.classList.contains('ccm-embed');
+// Deals asked of a whole sector (All Issuers, All Trusts leading): the sector's deals, newest first.
+// On the page that is the Issuance page set to the sector; in an Overview pane the pane becomes the
+// Deals list set to it (the workspace hears 'ccm-tile-open'), so the Overview stays on screen.
+function sectorDeals(sector){
+  const q='sector='+encodeURIComponent(sector);
+  if(isEmbed() && window.parent!==window){ try{ window.parent.postMessage({type:'ccm-tile-open', kind:'deals', search:q}, location.origin); return; }catch(e){} }
+  window.top.location.href='/abs/issuance/index.html?'+q;
+}
 if(/[?&]embed=1(&|$)/.test(location.search)){ const c=document.documentElement.classList; c.add('ccm-embed'); c.remove('bb-phone','bb-land'); }
 const isPhone=()=>document.documentElement.classList.contains('bb-phone');
 const isLandscapePhone=()=>document.documentElement.classList.contains('bb-land');
@@ -444,7 +452,7 @@ window.ccmPickClose=closePop;
 document.addEventListener('click', e=>{ if(popOpen() && !e.target.closest('#tilepanel, #tileadd')) closePop(); }, true);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && popOpen()){ closePop(); const t=el('tileadd'); if(t) t.focus(); } });
 window.addEventListener('blur', closePop);
-// the list let down by the page itself (Deals, asked of All Issuers: "choose one") comes as the dropdown too
+// the list let down by the page itself (vintage curves, asked of All Issuers: "pick one") comes as the dropdown too
 { const p=el('isspanel'); if(p) new MutationObserver(()=>{ if(pickDesk() && !popOpen() && p.classList.contains('open')) openPop(); }).observe(p, {attributes:true, attributeFilter:['class']}); }
 function openPicker(){
   if(pickDesk()){ if(popOpen()) closePop(); else openPop(); return; }

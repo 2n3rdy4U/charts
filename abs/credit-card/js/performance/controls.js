@@ -16,14 +16,10 @@ function classAvail(){ return AVAIL.filter(a=>a.asset===assetClass); }
    Single vs multiple is decided by the view, as on the Explorer: Deals and
    vintage curves describe one shelf, so there the picker takes one issuer
    (checking replaces the selection); time series compares several. */
-// The Deals tab tapped while All Issuers is the subject: the picker opens in
-// one-issuer mode and the pick lands on that issuer's Deals (set in
-// askIssuerForDeals, cleared by the pick or by closing the picker).
-let _pendingDeals = false;
 // Vintage curves asked for while All Issuers is the subject (the phone's basis switch): the
 // picker opens in one-issuer mode and the pick lands on that issuer's vintage curves.
 let _pendingVintage = false;
-const issMulti = () => metric !== 'deals' && mode !== 'vintage' && !_pendingDeals && !_pendingVintage;
+const issMulti = () => metric !== 'deals' && mode !== 'vintage' && !_pendingVintage;
 // Going to a one-issuer view keeps the subject and sets the others aside;
 // coming back to time series restores them, so a comparison is not lost by
 // glancing at one shelf's vintages.
@@ -55,8 +51,7 @@ function buildIssPanel(){
   panel.innerHTML = '';
   if(!issMulti()){
     const h=document.createElement('div'); h.className='mss-hint';
-    h.textContent = _pendingDeals     ? 'Deals are listed per issuer \u2014 choose one to see its deals'
-                  : _pendingVintage  ? 'Vintage curves are one issuer at a time \u2014 pick an issuer to see each of its deals by age'
+    h.textContent = _pendingVintage  ? 'Vintage curves are one issuer at a time \u2014 pick an issuer to see each of its deals by age'
                   : metric==='deals' ? 'Deals describes one shelf at a time'
                                      : 'Vintage curves show one issuer — use Time series to compare';
     panel.appendChild(h);
@@ -76,7 +71,6 @@ function buildIssPanel(){
         if(selected.length<2){ cb.checked=true; return; }   // never empty
         selected = selected.filter(x=>x!==a.t);
       }
-      if(_pendingDeals){ _pendingDeals=false; closeAdd(); refresh().then(()=>dealsTab().click()); countView(); return; }
       if(_pendingVintage){ _pendingVintage=false; setMode('vintage'); closeAdd(); if(TILE_BOX) tileControls(false); refresh(); countView(); return; }
       buildIssPanel(); updateIssBtn(); refresh(); countView();
     });
@@ -96,15 +90,13 @@ function buildIssPanel(){
     panel.appendChild(lbl);
   }
 }
-function closeAdd(){ el('isspanel').classList.remove('open'); _pendingDeals=false; _pendingVintage=false; }
+function closeAdd(){ el('isspanel').classList.remove('open'); _pendingVintage=false; }
 const dealsTab=()=>document.querySelector('.mtabs button[data-metric="deals"]');
-// All Issuers has no deals of its own. The tab used to be disabled, with the
-// reason in a tooltip no phone ever shows; now it opens the issuer picker, and
-// the pick opens that issuer's Deals.
-function askIssuerForDeals(){
-  _pendingDeals=true; buildIssPanel(); el('isspanel').classList.add('open');
-  el('isswrap').scrollIntoView({block:'nearest'}); toast('Deals are listed per issuer. Choose one.');
-}
+// All Issuers has no deals of its own: with it leading, Deals means the sector's deals, newest
+// first (kit sectorDeals: the Issuance page set to this sector, or the Overview's Deals pane).
+// With one issuer leading the tab is that issuer's deals, as before. (Until 2026-12-01 the tab
+// asked for an issuer here.)
+const sectorName=()=>assetClass==='lease'?'Auto Lease':'Auto Loan';
 
 async function refresh(){ fitSelectionToView(); await ensure(selected); enforceSingleIssuerViews(); updateIssBtn(); syncTabs(); renderSubject(); renderChart();
 }
@@ -122,10 +114,9 @@ function tellFrameAsset(){
 }
 // Tabs that belong to one asset class (Repossessions: loan; Residuals: lease).
 function syncTabs(){ document.querySelectorAll('.mtabs button[data-asset]').forEach(b=>{ b.hidden=b.dataset.asset!==assetClass; });
-  // Deals describes one shelf; All Issuers has none, so the tab is muted while
-  // it is the subject — still live: a tap asks for an issuer (askIssuerForDeals).
+  // Deals describes one shelf; with All Issuers leading the tab opens the sector's newest deals.
   const dt=dealsTab();
-  if(dt){ const need=isAll(selected[0]); dt.classList.toggle('needs-issuer',need); dt.title=need?'Deals are listed per issuer: choose one':''; }
+  if(dt) dt.title=isAll(selected[0])?`The newest ${sectorName().toLowerCase()} deals and their presale reports`:'';
   // An earlier issuer has loss curves only (and its deals, unless it is a whole-portfolio set of originations).
   const h=isHist(selected[0]), pf=isPort(selected[0]);
   document.querySelectorAll('.mtabs button[data-metric]').forEach(b=>{
@@ -144,7 +135,7 @@ document.querySelectorAll('#assetseg button').forEach(b=>b.onclick=()=>{
 });
 
 document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=e=>{
-  if(b.dataset.metric==='deals' && isAll(selected[0])){ e.stopPropagation(); askIssuerForDeals(); return; }   // the click must not reach the close-on-click-outside handler
+  if(b.dataset.metric==='deals' && isAll(selected[0])){ sectorDeals(sectorName()); return; }   // the sector's deals, not one shelf's
   document.querySelectorAll('.mtabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');metric=b.dataset.metric;
   // Deals describes one shelf, the charts can compare several — the picker
   // changes between radio and checkbox with the lens, so it offers only what

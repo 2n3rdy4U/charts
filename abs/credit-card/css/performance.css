@@ -261,8 +261,6 @@ html.bb-phone.ctl-open #tilectl{background:var(--accent);border-color:var(--acce
   font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:inherit}
 .mtabs button:hover{color:var(--ink)}
 .mtabs button:disabled{opacity:.4;cursor:not-allowed} .mtabs button:disabled:hover{color:var(--muted)}
-/* Deals while All Issuers is the subject: muted but live (a click asks for an issuer). */
-.mtabs button.needs-issuer{color:var(--muted);opacity:.75}
 .multi-sel-panel label.off{opacity:.45;cursor:not-allowed}
 .mtabs button.on{color:#1e40af;border-bottom-color:#1e40af;font-weight:600}
 .chartwrap{display:grid;grid-template-columns:1fr 240px;gap:20px;align-items:stretch;padding:8px 16px 16px}
@@ -385,7 +383,6 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .mtabs{gap:3px;border-bottom:1px solid #cfd6e2;margin-top:6px}
   html.bb-phone .mtabs button{min-height:32px;padding:6px 10px;font-size:12.5px;font-weight:500;color:#55617a;
     background:#e9edf3;border:1px solid #cfd6e2;border-bottom:none;border-radius:7px 7px 0 0;margin-bottom:-1px}
-  html.bb-phone .mtabs button.needs-issuer{color:#8a93a6;background:#f1f4f8}
   html.bb-phone .mtabs button.on{background:#fff;color:#1e40af;font-weight:600;border-color:#cfd6e2;
     box-shadow:inset 0 2px 0 #1e40af}
   /* 2026-11-28: one segmented row holding every tab, under short names (kit: TAB_SHORT). The
@@ -395,7 +392,6 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .mtabs button{min-width:0;min-height:34px;padding:6px 2px;margin:0;font-size:12px;border:0;border-left:1px solid #e4e6ea;
     border-radius:0;background:#fff;box-shadow:none;text-align:center;overflow:hidden}
   html.bb-phone .mtabs button:first-child{border-left:0}
-  html.bb-phone .mtabs button.needs-issuer{background:#fff}
   html.bb-phone .mtabs button.on{background:#e9eefb;color:#1e40af;font-weight:700;box-shadow:none;border-color:#e4e6ea}
   html.bb-phone .mtabs button[data-short]{font-size:0}                      /* the full word stays the tab's text; the short one is printed */
   html.bb-phone .mtabs button[data-short]::after{content:attr(data-short);font-size:12px}
@@ -447,10 +443,6 @@ html.ws-pick-top .tilepanel .mtabs{flex-wrap:nowrap;gap:4px}
 html.ws-pick-top .tilepanel .mtabs button{flex:1 1 auto;min-width:0;padding:6px 4px;white-space:nowrap}
 html.ws-pick-top .tilepanel .mtabs button[data-short]{font-size:0}
 html.ws-pick-top .tilepanel .mtabs button[data-short]::after{content:attr(data-short);font-size:12.5px}
-/* On a phone the Deals tab is not greyed while All Issuers leads (2026-12-01, the owner's request): a press on it
-   opens the list to choose an issuer, so it reads as any other tab. (The card page's is truly disabled and stays grey.) */
-html.bb-phone .mtabs button.needs-issuer:not(.on){color:#55617a;opacity:1}
-html.ws-pick-top .tilepanel .mtabs button.needs-issuer:not(.on){color:var(--muted);opacity:1}
 /* A desktop pane (html.ws-pick-desk, 2026-12-01): the corner button's list is a dropdown under it (html.pick-pop, the
    panel drawn small, holding the list and its search field), and the gear's panel has neither the list nor the
    measure's tabs, which are a menu in the pane's top row (workspace.js). */

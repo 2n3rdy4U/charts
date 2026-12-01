@@ -29,14 +29,15 @@ window.unsel=t=>{ if(selected.length<2)return; selected=selected.filter(x=>x!==t
 window.makeSubject=t=>{ selected=[t,...selected.filter(x=>x!==t)]; buildIssPanel(); refresh(); };
 function syncTabs(){
   document.querySelectorAll('.mtabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===tabOf()));
-  // Deals describes one trust; All Trusts has none, so the tab is greyed out
-  // while it is the subject rather than opening on a message.
+  // Deals describes one trust; with All Trusts leading the tab opens the sector's newest deals
+  // (kit sectorDeals; the tab was greyed out here until 2026-12-01).
   const dt=document.querySelector('.mtabs button[data-tab="deals"]');
-  if(dt){ dt.disabled=isAll(selected[0]); dt.title=dt.disabled?'All Trusts has no series of its own':''; }
+  if(dt) dt.title=isAll(selected[0])?'The newest credit card deals and their presale reports':'';
   syncDqSeg();
 }
 document.querySelectorAll('.mtabs button').forEach(b=>b.onclick=()=>{
   const tab=b.dataset.tab;
+  if(tab==='deals' && isAll(selected[0])){ sectorDeals('Credit Card'); return; }
   if(tab==='deals'){ metric='deals'; syncTabs(); fitSelectionToView(); buildIssPanel(); updateIssBtn(); showLens('deals'); return; }
   // a tab remembers its last bucket / measure
   if(tabOf()!==tab) metric = TAB_DEFAULT[tab];

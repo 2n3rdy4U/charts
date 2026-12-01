@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New deals and presale reports — Consumer Credit Matters</title>
+<title>Deals and presale reports — Consumer Credit Matters</title>
 <meta name="robots" content="noindex">
 <style>
-/* The Overview's "New deals" tile: the newest deals of every sector with their presale reports,
+/* The Overview's "Deals" tile ("New deals" until 2026-12-01): the newest deals of every sector with their presale reports,
    from the list the issuance page writes beside itself (abs/issuance/new_deals.json). A page of its own so the Overview loads it as
    it loads every tile; it has no frame. The feed holds the newest 100: the list opens on the newest
    15, a sector in the key filters to it, and the search field finds an issuer among all 100. */
@@ -46,12 +46,12 @@ html.ws-solo .nd-t{padding-right:118px}
 </style>  <script data-goatcounter="https://consumercreditmatters.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body><div class="nd">
-<div class="nd-t">New deals and presale reports</div>
+<div class="nd-t" id="nd-t">Deals and presale reports</div>
 <div class="nd-c" id="nd-c">The newest SEC-registered deals, each with its report</div>
 <div class="nd-tools"><div class="nd-key" id="nd-key" role="group" aria-label="Show one sector"></div>
 <input class="nd-q" id="nd-q" type="search" placeholder="Search issuer" aria-label="Search issuer or deal" autocomplete="off" spellcheck="false"></div>
 <ul class="nd-list" id="nd-list"><li class="nd-none">Loading…</li></ul>
-<div class="nd-foot"><a href="/abs/issuance/index.html" target="_top">All deals and presale reports ›</a></div>
+<div class="nd-foot"><a id="nd-all" href="/abs/issuance/index.html" target="_top">All deals and presale reports ›</a></div>
 </div>
 <script>
 (function () {
@@ -65,7 +65,17 @@ html.ws-solo .nd-t{padding-right:118px}
   var money = function (v) { return v == null ? '' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + Math.round(v / 1e6) + 'M'; };
   var list = document.getElementById('nd-list');
   fetch('/abs/issuance/new_deals.json').then(function (r) { if (!r.ok) throw new Error('feed'); return r.json(); }).then(function (data) {
-    var all = data.deals || [], SHOWN = 15, sector = '', q = '';
+    // The pane can open on one sector (?sector=Auto Loan: Deals chosen in a sector's pane); its choice is
+    // told to the Overview, whose address follows, as every pane's settings are.
+    var all = data.deals || [], SHOWN = 15, q = '';
+    var sector = (function () { var s = new URLSearchParams(location.search).get('sector') || ''; return COLOR[s] ? s : ''; })();
+    var foot = document.getElementById('nd-all');
+    function tell() {
+      var qs = sector ? '?sector=' + encodeURIComponent(sector) : '';
+      foot.href = '/abs/issuance/index.html' + qs;
+      foot.textContent = (sector ? 'All ' + sector.toLowerCase() + ' deals' : 'All deals') + ' and presale reports ›';
+      try { if (window.parent !== window) window.parent.postMessage({ type: 'ccm-tile-state', path: location.pathname, search: qs }, location.origin); } catch (e) {}
+    }
     if (!all.length) { list.innerHTML = '<li class="nd-none">No deals to show.</li>'; return; }
     var key = document.getElementById('nd-key'), box = document.getElementById('nd-q'), cap = document.getElementById('nd-c');
     var secOf = function (d) { return COLOR[d.sector] ? d.sector : 'Other'; };
@@ -103,10 +113,10 @@ html.ws-solo .nd-t{padding-right:118px}
     }
     key.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
-      sector = sector === b.dataset.s ? '' : b.dataset.s; draw();
+      sector = sector === b.dataset.s ? '' : b.dataset.s; draw(); tell();
     });
     box.addEventListener('input', function () { q = box.value; draw(); });
-    draw();
+    draw(); tell();
   }).catch(function () { list.innerHTML = '<li class="nd-none">The deal list could not be loaded. <a class="nd-a" href="/abs/issuance/index.html" target="_top">Open the Issuance page ›</a></li>'; });
 })();
 </script>

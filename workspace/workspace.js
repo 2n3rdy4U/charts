@@ -27,7 +27,7 @@
     { id: 'lease', label: 'Auto Lease',  kind: 'perf', q: 'ac=lease&sel=ALL-LEASE,NALT,GMALT&m=dq_60plus_pct&view=calendar' },
     { id: 'card',  label: 'Credit Card', kind: 'card', q: 'sel=ALL,CHAIT,COMET,SYNIT' },
     { id: 'macro', label: 'Macro',       kind: 'macro', q: 'cat=Labor+Market&series=UNRATE' },
-    { id: 'deals', label: 'New deals',   kind: 'deals', q: '' }
+    { id: 'deals', label: 'Deals',       kind: 'deals', q: '' }
   ];
   var T = function (kind, q) { return { kind: kind, q: q }; };
   // What the Overview opens on: one of each kind of thing the site has. A small window shows the first two.
@@ -424,6 +424,18 @@
   //    as ".../": both spellings are one page (the macro pane's changes went unheard on the live
   //    site for a few hours on 2026-11-29, where only the short one is seen). ──
   var bare = function (p) { return String(p || '').replace(/(index)?\.html$/, ''); };
+  // A pane asks to become another kind of pane: Deals chosen in a loan, lease or card pane while the
+  // whole sector leads opens the Deals list set to that sector (the kit's sectorDeals).
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-tile-open' || !KINDS[ev.data.kind]) return;
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].frame && els[i].frame.contentWindow === ev.source) {
+        closePanel(); state.tiles[i] = T(ev.data.kind, clean(ev.data.search).split(';').join('&'));
+        els[i].sel.value = typeOf(state.tiles[i]); load(i); show(); writeAddress();
+        return;
+      }
+    }
+  });
   window.addEventListener('message', function (ev) {
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-tile-state') return;
     for (var i = 0; i < els.length; i++) {
