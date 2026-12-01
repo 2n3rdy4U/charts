@@ -68,6 +68,13 @@
 .ws-step:active,.ws-more:active{background:#e9eefb}
 .ws-where{min-width:132px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ws-where b{font-weight:600;color:#1a202e}
+/* A phone: the name is the pane's menu. The tile's <select> lies over it, unseen (16px, so iOS does not zoom the page to it). */
+.ws-where-menu{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:0;min-height:44px;padding:0 6px;border-radius:8px}
+.ws-where-menu > span{white-space:pre}
+.ws-where-menu .ws-caret{margin-left:6px;color:#0034a5;flex:none}
+.ws-where-menu .ws-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;padding:0;border:0;cursor:pointer}
+.ws-where-menu:active{background:#e9eefb}
+.ws-where-menu:focus-within{outline:2px solid #0034a5;outline-offset:-4px}
 .ws-more{position:absolute;right:6px;top:0;color:#5b6270}
 .ws-step:focus-visible,.ws-more:focus-visible{outline:2px solid #0034a5;outline-offset:-4px}
 /* A phone, or a window too narrow for two charts abreast: one tile at a time, a switcher above it. */
@@ -81,7 +88,7 @@
   .ws.ws-nonews .ws-bar{display:flex;padding:4px 12px}
   .ws-name{display:none}
   .ws-dots{display:none}                     /* one chart on screen: nothing to close or enlarge */
-  .ws-tile .ws-tile-top{position:absolute;top:5px;right:8px;height:auto;padding:0;background:none}
+  .ws-tile .ws-tile-top{display:none}        /* its menu is in the switcher's row (.ws-where-menu); the corner is the page's picker button */
   #ws-copy{flex:none;margin-left:auto;padding:6px 8px;border-color:transparent;background:none;color:#0034a5}
   #ws-copy-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .ws-grid,.ws-grid[data-n]{display:block;padding:8px 0 0;overflow:visible}

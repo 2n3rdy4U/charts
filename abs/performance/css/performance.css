@@ -134,6 +134,15 @@ html.ccm-embed #assetseg, html.ccm-embed .sellabel, html.ccm-embed .cc-share-btn
    tile and the New deals tile keep the same rows (generate_fred_dashboard.py, deals.html). */
 html.ccm-embed .chart-title{font-size:14.5px;margin:0;padding:0;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.ccm-embed.ws-solo .chart-title{padding-right:118px}
+/* A phone's Overview pane (html.ws-pick-top, set by workspace.js; 2026-11-30, the owner's request): the
+   picker's button is at the pane's top right, where the pane's own menu was (that menu is now the
+   pane's name in the switcher's row). The title leaves it the room it takes (--pick-w, kit: renderTileChips). */
+html.ccm-embed.ws-pick-top #tileadd{position:absolute;top:5px;right:8px;z-index:3;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 10px;font-size:13px}
+html.ccm-embed.ws-pick-top .chart-title,html.ccm-embed.ws-pick-top .chart-cap{padding-right:var(--pick-w,118px)}
+/* one issuer: the button names it in the chips' row, but at the corner the title beside it already does, so it says what it picks */
+.tpick .tp-kind{display:none}
+html.ccm-embed.ws-pick-top .tpick .tp-name{display:none}
+html.ccm-embed.ws-pick-top .tpick .tp-kind{display:inline}
 html.ccm-embed .chart-cap{font-size:12px;padding:0;margin:0 0 5px;height:17px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.ccm-embed #chart{min-height:0}
 html.ccm-embed .chart-src{margin-top:2px;font-size:11px}

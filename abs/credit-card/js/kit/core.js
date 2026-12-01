@@ -408,20 +408,24 @@ function fitChips(){
     chips[chips.length-n].hidden=true; more.hidden=false; more.textContent='+'+n+' more';
   }
 }
+// A phone's Overview pane has the picker's button at its top right (html.ws-pick-top): the title
+// leaves it the room it takes, whatever its label (an issuer's name can be long).
+function pickRoom(){ const b=el('tileadd'); if(b) document.documentElement.style.setProperty('--pick-w', (b.offsetWidth+14)+'px'); }
+try{ new MutationObserver(pickRoom).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); }catch(e){}     // the Overview sets the class after the page has drawn
 function renderTileChips(list){
   const box=el('tilechips'); if(!box) return;
   const solo=!(list||[]).length && typeof window.kitSubject==='function' ? (window.kitSubject()||'') : '';
   const drop=(list||[]).length>1 && typeof window.unsel==='function';     // the last series stays
   // The picker leads the row (2026-11-28): which issuers is the first thing a reader reaches for,
   // so it is the first thing in the row, a filled button, and the series' chips follow it.
-  const pick=solo ? `<button type="button" class="tchip tadd tpick tsolo" id="tileadd" title="Choose another">${esc(solo)} \u25be</button>`
+  const pick=solo ? `<button type="button" class="tchip tadd tpick tsolo" id="tileadd" title="Choose another"><span class="tp-name">${esc(solo)}</span><span class="tp-kind">${esc(pickLabel())}</span> \u25be</button>`
                   : `<button type="button" class="tchip tadd tpick" id="tileadd">${esc(pickLabel())} \u25be</button>`;
   box.innerHTML=pick+(list||[]).map(s=>`<span class="tchip${drop&&s.tk?'':' nox'}"><i style="background:${s.color}"></i>${esc(s.short||s.name)}${s.val?` <b>${esc(s.val)}</b>`:''}${drop&&s.tk?`<button type="button" class="tx" data-tk="${esc(s.tk)}" aria-label="Remove ${esc(s.short||s.name)}" title="Remove">×</button>`:''}</span>`).join('')
     +'<button type="button" class="tchip tadd tmore" id="tilemore" hidden></button>';
   box.querySelectorAll('.tx').forEach(b=>b.onclick=()=>window.unsel(b.dataset.tk));
   el('tileadd').onclick=openPicker;
   el('tilemore').onclick=()=>tileControls(true);
-  fitChips();
+  pickRoom(); fitChips();
 }
 function applyViewMode(){   // returns true when the layout changed
   const w = innerWidth, h = innerHeight;

@@ -126,7 +126,7 @@
       var top = document.createElement('div'); top.className = 'ws-tile-top';
       head.appendChild(sel); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els.push({ tile: tile, sel: sel, grow: grow, shut: shut, frame: null, loaded: '' });
+      els.push({ tile: tile, sel: sel, head: head, grow: grow, shut: shut, frame: null, loaded: '' });
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -141,7 +141,9 @@
     var out = document.createElement('option'); out.className = 'ws-opt-x'; out.value = REMOVE; out.textContent = 'Remove this pane';
     e.sel.appendChild(rule); e.sel.appendChild(out);
   }
-  function solo(e) { try { e.frame.contentDocument.documentElement.classList.toggle('ws-solo', state.n < 2 || narrow()); } catch (x) {} }   // no dots: the title takes the corner
+  // no dots: the title takes the corner. On a phone the corner is the page's own picker button
+  // (Issuers, Trusts, Series: ws-pick-top, 2026-11-30) and this page's menu is in the switcher's row.
+  function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', state.n < 2 || narrow()); c.toggle('ws-pick-top', narrow()); } catch (x) {} }
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
@@ -225,7 +227,13 @@
   // round: past the last pane is the first. A sideways swipe on the row or the pane, or a flick
   // on its plot, does the same (swipes(), below). Removing a pane is in the pane's own menu.
   function step(d) { if (state.n < 2) return; closePanel(); state.cur = (state.cur + d + state.n) % state.n; show(); }
+  // On a phone the pane's own menu (what it shows; Remove this pane) is here too (2026-11-30, the
+  // owner's request): the pane's name in the row is the menu, the pane's top right corner having
+  // gone to the page's picker button. The menu is the tile's own <select>, laid unseen over the
+  // name, so a touch on the name opens the phone's own list; it goes back to its tile when the
+  // row is redrawn or the window widens.
   function drawTabs() {
+    els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.appendChild(e.sel); });
     tabs.innerHTML = '';
     var mk = function (cls, label, html, fn) {
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
@@ -237,6 +245,12 @@
     var where = document.createElement('span'); where.className = 'ws-where'; where.id = 'ws-where'; where.setAttribute('aria-live', 'polite');
     where.innerHTML = '<b></b>' + (state.n > 1 ? '<span> · ' + (state.cur + 1) + ' of ' + state.n + '</span>' : '');
     where.firstChild.textContent = name(state.cur); tabs.appendChild(where);
+    if (narrow() && els[state.cur]) {
+      where.classList.add('ws-where-menu');
+      where.insertAdjacentHTML('beforeend', '<svg class="ws-caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5L6 8l3.500-3.500" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      els[state.cur].sel.setAttribute('aria-label', 'This pane shows');
+      where.appendChild(els[state.cur].sel);
+    }
     if (state.n > 1) mk('ws-step ws-next', 'Next pane: ' + name(state.cur + 1), arrow(1), function () { step(1); });
     if (state.n < MAX) mk('ws-more', 'Add a pane', '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
                           function () { closePanel(); state.n++; state.cur = state.n - 1; show(); writeAddress(); });
