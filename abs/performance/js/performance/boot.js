@@ -10,6 +10,7 @@ function serializeState(){
   if(output!=='chart')p.set('out',output);
   if(range&&range!=='all')p.set('range',range);
   if(mode==='vintage'&&vint!=='10')p.set('vint',vint);
+  if(focusOn())p.set('deal',dealFocus);
   if(macroId)p.set('macro',macroId);
   if(pools!=='all')p.set('pools',pools);
   if(transform!=='rate')p.set('transform',transform);   // the Explorer's own name and values
@@ -38,6 +39,7 @@ function applyState(){   // restore a shared view from ?params on load
   const o=q.get('out'); if(o==='table'||o==='seasonal'||o==='chart')output=o;
   const r=q.get('range'); if(r)range=r;
   const vt=q.get('vint'); if(vt&&/^(5|10|all|\d{4}-\d{4})$/.test(vt))vint=vt;
+  const df=q.get('deal'); if(df&&/^[A-Za-z0-9-]{1,16}$/.test(df))dealFocus=df;
   const mc=q.get('macro'); if(mc)macroId=mc;
   if(q.get('pools')==='seasoned')pools='seasoned';
   const xf=q.get('transform'); if(xf==='yoy-delta'||xf==='yoy-pct')transform=xf;

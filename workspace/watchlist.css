@@ -5,7 +5,10 @@
 .wl-h h2{margin:0;font-size:14.5px;font-weight:700;line-height:20px}
 .wl-n{font-size:12px;color:#5b6270}
 .wl-sp1{flex:1}
-.wl-manage{font-size:12.5px;font-weight:600;color:#0034a5;text-decoration:none}
+.wl-manage,.wl-btn{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
+.wl-manage{margin-left:14px}
+.wl-btn:hover{text-decoration:underline}
+.wl-btn[hidden]{display:none}
 .wl-manage:hover{text-decoration:underline}
 .wl-body{flex:1;min-height:0;overflow-y:auto;border-top:1px solid #e4e6ea;-webkit-overflow-scrolling:touch}
 .wl-wait,.wl-first{margin:0;padding:10px 14px;font-size:12.5px;color:#5b6270;line-height:1.45}
@@ -40,8 +43,7 @@
 /* a phone's pane: larger type and touch rows; the pane's menu lies over the heading's right end (html.ws-solo) */
 html.wl-pane, html.wl-pane body{margin:0;height:100%;background:#fff}
 html.wl-pane .wl{height:100vh}
-html.ws-solo .wl-h{padding-right:132px}
-html.ws-solo .wl-manage{display:none}
+html.wl-pane .wl-manage{display:none}       /* a phone reaches My Portfolio by its tab */
 @media (max-width:900px){
   html.wl-pane .wl-h{padding:10px 12px 8px}
   html.wl-pane .wl-h h2{font-size:16px}
@@ -50,4 +52,57 @@ html.ws-solo .wl-manage{display:none}
   html.wl-pane .wl-v{font-size:16px}
   html.wl-pane .wl-meta{font-size:12px} html.wl-pane .wl-c{font-size:12.5px;min-width:62px}
   html.wl-pane .wl-gh{padding:11px 12px 5px}
+}
+
+/* ── stage 3: the one search, Edit, what was just done ── */
+.wl{position:relative}
+.wl-find{position:relative;display:flex;align-items:center;gap:8px;margin:0 14px 10px;padding:0 11px;height:38px;border:1px solid #cfd5df;border-radius:8px;background:#fff;flex:none}
+.wl-find:focus-within{border-color:#0034a5;box-shadow:0 0 0 3px #e9eefb}
+.wl-find > svg{width:15px;height:15px;fill:none;stroke:#8a93a3;stroke-width:2.2;stroke-linecap:round;flex:none}
+.wl-find input{-webkit-appearance:none;appearance:none;flex:1;min-width:0;border:0;outline:0;background:none;font:13.5px Inter,system-ui,sans-serif;color:#1a202e;padding:0;margin:0}
+.wl-find input::-webkit-search-decoration,.wl-find input::-webkit-search-cancel-button{-webkit-appearance:none}
+.wl-res{position:absolute;left:-1px;right:-1px;top:42px;z-index:30;background:#fff;border:1px solid #cfd5df;border-radius:10px;box-shadow:0 14px 34px rgba(17,24,39,.18);padding:4px 0;max-height:min(440px,60vh);overflow-y:auto}
+.wl-res[hidden]{display:none}
+.wl-rh{display:flex;justify-content:space-between;padding:8px 14px 3px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6270}
+.wl-rh span{font-weight:600;letter-spacing:.02em;text-transform:none;color:#9aa3b2}
+.wl-it{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:13.5px;cursor:pointer}
+.wl-it.cur{background:#f1f4fb}
+.wl-it b{font-weight:700;flex:none}
+.wl-it i{font-style:normal;color:#5b6270;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-it mark{background:#fff2b8;color:inherit;border-radius:2px}
+.wl-add{flex:none;font-size:12.5px;font-weight:600;color:#0034a5;border:1px solid #c7d3f0;background:#fff;border-radius:6px;padding:4px 10px}
+.wl-have{flex:none;font-size:12px;color:#5b6270}
+.wl-none{padding:14px;font-size:13px;color:#5b6270}
+.wl-none b{color:#1a202e}
+.wl-foot{margin:0;padding:12px 14px 16px}
+.wl-restore{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:0;cursor:pointer}
+.wl-empty{padding:34px 22px;text-align:center;color:#5b6270;font-size:13.5px;line-height:1.5}
+.wl-empty h3{margin:0 0 6px;font-size:16px;color:#1a202e}
+.wl-empty p{margin:0}
+.wl-empty .wl-restore{margin-top:14px;font-size:13px;background:#fff;border:1px solid #c7d3f0;border-radius:7px;padding:8px 14px}
+.wl-editing .wl-r{position:relative;padding-left:40px;padding-right:46px;cursor:default}
+.wl-editing .wl-r:hover{background:none}
+.wl-grip,.wl-x{position:absolute;top:50%;border:0;background:none;padding:0;cursor:pointer}
+.wl-grip{left:6px;margin-top:-17px;width:30px;height:34px;cursor:grab;touch-action:none;border-radius:6px}
+.wl-grip::before{content:"";position:absolute;left:10px;top:9px;width:10px;height:16px;background:radial-gradient(circle,#8a93a3 1.3px,transparent 1.6px) 0 0/5px 5.4px}
+.wl-grip:focus-visible,.wl-x:focus-visible,.wl-btn:focus-visible,.wl-restore:focus-visible{outline:2px solid #0034a5;outline-offset:1px}
+.wl-x{right:8px;margin-top:-15px;width:30px;height:30px;border-radius:15px;color:#5b6270;font-size:19px;line-height:1}
+.wl-x:hover{background:#fdecea;color:#a3261c}
+.wl-r.wl-drag{background:#fff;box-shadow:0 8px 22px rgba(17,24,39,.18);z-index:5;border-radius:6px}
+.wl-r.wl-drag .wl-grip{cursor:grabbing}
+.wl-r.wl-just{animation:wl-just 2.2s ease-out 1}
+@keyframes wl-just{0%,35%{background:#e9eefb}100%{background:transparent}}
+.wl-toast{position:absolute;left:14px;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#1a202e;color:#fff;border-radius:9px;padding:11px 14px 11px 16px;font-size:13.5px;box-shadow:0 10px 30px rgba(17,24,39,.3)}
+.wl-toast[hidden]{display:none}
+.wl-toast span{min-width:0}
+.wl-toast button{flex:none;font:700 13.5px Inter,system-ui,sans-serif;color:#9db8ff;background:none;border:0;padding:4px 2px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){ .wl-r.wl-just{animation:none} }
+@media (max-width:900px){
+  html.wl-pane .wl-find{margin:0 12px 10px;height:42px}
+  html.wl-pane .wl-find input{font-size:16px}          /* 16px: a phone does not zoom the page to the field */
+  html.wl-pane .wl-it{padding:11px 14px;font-size:15px}
+  html.wl-pane .wl-btn{font-size:14px;padding:6px 2px}
+  html.wl-pane .wl-editing .wl-r{padding-left:44px;padding-right:50px}
+  html.wl-pane .wl-x{width:36px;height:36px;margin-top:-18px;border-radius:18px;font-size:22px}
+  html.wl-pane .wl-grip{width:36px;height:40px;margin-top:-20px} html.wl-pane .wl-grip::before{left:13px;top:12px}
 }

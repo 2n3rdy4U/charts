@@ -25,7 +25,13 @@ const issMulti = () => metric !== 'deals' && mode !== 'vintage' && !_pendingVint
 // glancing at one shelf's vintages.
 let _setAside = null;
 function fitSelectionToView(){
-  if(!issMulti() && selected.length>1){ _setAside = selected.slice(1); selected = [selected[0]]; }
+  if(!issMulti() && selected.length>1){
+    // The view takes one issuer. The market line is not one (it has delinquency alone), so with All Issuers
+    // leading a comparison the first real issuer is the subject: Losses pressed on "All, Santander" used to
+    // keep All and say it has no losses (2026-12-02, the watchlist's issuer rows open on that comparison).
+    const subj = isAll(selected[0]) ? (selected.find(t=>!isAll(t)) || selected[0]) : selected[0];
+    _setAside = selected.filter(t=>t!==subj); selected = [subj];
+  }
   else if(issMulti() && _setAside && selected.length===1){
     selected = [selected[0], ..._setAside.filter(t=>t!==selected[0] && AVAIL.some(a=>a.t===t && a.asset===assetClass))];
     _setAside = null;

@@ -29,8 +29,14 @@ let recWin='12', recView='time';
 // 'YYYY-YYYY'. With 25 years of deals on a shelf, which vintages is the first question; the deal-age row
 // (`range`) then caps the age axis.
 let vint='10';
+// One deal against its shelf (2026-12-02, the watchlist's deal row): ?deal=<series> in vintage curves draws that
+// deal bold in the brand's blue and the shelf's other deals as thin grey context. It lasts while the page shows
+// that issuer's vintage curves; any other issuer or view drops it.
+let dealFocus='';
+const focusOn=()=>!!dealFocus && mode==='vintage' && selected.length===1;
 const vintYears=()=>[...new Set(((SHELVES[selected[0]]||{}).deals||[]).map(d=>+(d.series||'').slice(0,4)).filter(y=>y>1990))].sort((a,b)=>a-b);
 function vintOK(series){
+  if(focusOn() && series===dealFocus) return true;      // the deal in focus is drawn whatever the range of years
   const y=+(series||'').slice(0,4); if(!y||vint==='all') return true;
   const m=/^(\d{4})-(\d{4})$/.exec(vint); if(m) return y>=+m[1] && y<=+m[2];
   const ys=vintYears(); return !ys.length || y>ys[ys.length-1]-(+vint);
@@ -182,6 +188,7 @@ function titleFor(){
   if(isRecov())                return recView==='time' ? `${one?who:AUTO()} — Recovery Rate, ${recWin} Months After Default`
                                     : `${one?who:AUTO()} — Recovery Rate by ${recView==='ltv'?'Loan-to-Value':'New vs Used Vehicle'}`;
   if(mode==='vintage'){
+    if(focusOn())              return `${selected[0]} ${dealFocus} ${metric==='cnl_ratio'?'Cumulative Net Loss':'by Deal Age'}`;
     if(metric==='cnl_ratio')   return `${who} Vintage Loss Curves`;
     if(isResid())              return `${who} Vintage Residual Value Gain (Loss)`;
     if(isTurn())               return `${who} Turn-in Rate by Deal Age`;
@@ -201,6 +208,7 @@ function subtitleFor(){
   let parts;
   if(macroId)                          parts=[metricAxis()[0], poolTxt];
   else if(mode==='vintage' && isDQ())  parts=[DPD()];
+  else if(focusOn())                   parts=['By deal age', 'Grey: the issuer\'s other deals'];
   else if(mode==='vintage')            parts=[(SHELVES[selected[0]]||{}).portfolio?'By origination year (all of the lender\'s loans)':'By series (individual deals)'];
   else if(isRecov())                   parts=recView==='time'
                                          ? ['Loans defaulting in the four quarters to each date', 'Net of repossession and sale costs']

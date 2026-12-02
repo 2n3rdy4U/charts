@@ -183,6 +183,24 @@ function renderChart(){
     const rows=[{field:"series",type:"nominal",title:T.series},
       isLoss?{field:"x",type:"quantitative",title:T.x}:{field:"xl",type:"nominal",title:T.x},
       {field:"y",type:"quantitative",title:T.y,format:".2%"}];
+    // One deal in focus (?deal=): its curve bold, with its newest value at its end; the shelf's other deals thin and
+    // grey behind it, unnamed (the caption says what they are, the tooltip still names each).
+    const FOC=focusOn() && S.some(s=>s.series===dealFocus) ? dealFocus : '';
+    if(FOC){
+      const mine=data.filter(d=>d.series===FOC), rest=data.filter(d=>d.series!==FOC), end=mine[mine.length-1];
+      const CF={condition:{test:`datum.series === '${FOC}'`, value:TK.brand||"#0034a5"}, value:"#aeb5c2"};
+      const fsize=isEmbed() ? {width:Math.max(120,(box.clientWidth||0)-TILE_FRAME.left-78), height:tileVintageFrame(box).height, padding:{left:TILE_FRAME.left,right:78,top:TILE_FRAME.top,bottom:TILE_FRAME.bottom}, autosize:"none"}
+                            : {width:"container", height:chartHeight(1,legendCols())};
+      return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", ...fsize, background:null,
+        layer:[
+          {data:{values:rest}, mark:{type:"line",interpolate:"monotone",strokeWidth:1.1,color:"#c3c9d4"}, encoding:{x:X, y:Y, detail:{field:"series"}}},
+          {data:{values:mine}, mark:{type:"line",interpolate:"monotone",strokeWidth:3,color:TK.brand||"#0034a5"}, encoding:{x:X, y:Y}},
+          {data:{values:[end]}, mark:{type:"point",filled:true,size:70,stroke:"#fff",strokeWidth:2,opacity:1,color:TK.brand||"#0034a5"}, encoding:{x:X, y:Y}},
+          {data:{values:[end]}, mark:{type:"text",align:"left",baseline:"bottom",dx:9,dy:1,fontSize:15,fontWeight:700,color:TK.brand||"#0034a5"}, encoding:{x:X, y:Y, text:{field:"y",type:"quantitative",format:".2%"}}},
+          {data:{values:[end]}, transform:[{calculate:"'month ' + datum.x", as:"lab"}], mark:{type:"text",align:"left",baseline:"top",dx:9,dy:4,fontSize:11.5,color:INK.soft}, encoding:{x:X, y:Y, text:{field:"lab"}}},
+          ...hoverLayers(data.filter(d=>isLoss||d.xl), X, Y, {color:CF, rows}, "hover")
+        ], config:CHART_CFG });
+    }
     const size=isEmbed() ? tileVintageFrame(box)      // a pane: the fixed frame, so the x-axis meets its neighbours'
       : {width:"container", height:chartHeight(MANY?new Set(S.map(x=>x.grp)).size:new Set(S.map(x=>x.series)).size,legendCols())};
     return embed(box,{ $schema:"https://vega.github.io/schema/vega-lite/v5.json", ...size, background:null,

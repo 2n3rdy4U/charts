@@ -187,6 +187,7 @@
       // below); choosing here presses the tab there. A pane with no tabs (Macro, Deals) has no menu.
       var meas = document.createElement('select'); meas.className = 'ws-sel ws-meas'; meas.hidden = true; meas.setAttribute('aria-label', 'Chart ' + (i + 1) + ' measure');
       meas.addEventListener('change', function () {
+        if (i === DET) detActed = true;      // the row's measure, chosen from the tile's own menu
         try { var b = els[i].frame.contentDocument.querySelector('.mtabs button[data-k="' + meas.value + '"]'); if (b) b.click(); } catch (x) {}
         setTimeout(function () { measure(els[i]); }, 60);
       });
@@ -234,7 +235,8 @@
     if (i === DET && e.frame) { e.frame.remove(); e.frame = null; }
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
+      e.frame.addEventListener('load', function () { if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
+        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
@@ -519,7 +521,11 @@
         var q = clean(ev.data.search).split(';').join('&');
         if (state.tiles[i].kind === kind && clean(state.tiles[i].q) === clean(q)) return;   // the page restating what it was given: a bare address stays bare
         state.tiles[i] = T(kind, q);
-        if (i === DET) { els[i].loaded = srcOf(state.tiles[i]); return; }   // the detail's own settings: not the reader's arrangement, not in the address
+        if (i === DET) {      // the row's own chart: not the reader's arrangement, not in the address. Kept with the row once the reader has touched it.
+          els[i].loaded = srcOf(state.tiles[i]);
+          if (detail && detActed && kind === detail.pane.kind) { keepView(detail.key, clean(q) === clean(detail.pane.q) ? null : q); drawDetail(); }
+          return;
+        }
         els[i].sel.value = typeOf(state.tiles[i]);
         writeAddress(); drawTabs();
         return;
@@ -604,10 +610,20 @@
   if (ADD) view = 'grid';          // a chart just added is a pane: the panes are what the reader should see (this visit)
   build(); show();
   // ── a row's chart (stage 2) ──
-  var EVENTS = null;
+  var EVENTS = null, detActed = false, WLIST = 'ccm.watchlist.v1';
+  // A row's chart as the reader left it (stage 3): the measure, the basis, the bucket, the pools, the display.
+  // Kept in the list's own store beside the rows (watchlist.js), for this browser; "Default view" forgets it.
+  function views() { try { var j = JSON.parse(localStorage.getItem(WLIST) || 'null'); return (j && j.views) || {}; } catch (e) { return {}; } }
+  function keepView(key, q) {
+    try { var j = JSON.parse(localStorage.getItem(WLIST) || 'null') || { rows: null, starred: [], views: {} }; j.views = j.views || {};
+          if (q) j.views[key] = q; else delete j.views[key]; localStorage.setItem(WLIST, JSON.stringify(j)); } catch (e) {}
+  }
   function openRow(row, how) {       // how.auto: the list choosing its first row as it draws, not the reader
     if (!row || !row.pane || !KINDS[row.pane.kind]) return;
-    detail = row; state.tiles[DET] = T(row.pane.kind, row.pane.q);
+    // the list drawing again (a star pressed, a row added) names the row that is already open: its chart is left as it is
+    if (how && how.auto && detail && detail.key === row.key && state.tiles[DET]) { detail = row; return; }
+    var kept = views()[row.key];
+    detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, kept || row.pane.q);
     if (!els[DET]) mkTile(DET);
     if (narrow()) {
       if (how && how.auto) return;
@@ -626,7 +642,10 @@
   function drawDetail() {
     var dh = $('wl-dh'), dev = $('wl-ev'); if (!dh || !dev) return;
     var on = listMode() && !!detail; dh.hidden = !on; if (!on) { dev.hidden = true; return; }
-    dh.innerHTML = '<div class="wl-dn"><span class="wl-dk"></span><h2></h2></div><span class="ws-sp"></span><a class="wl-dgo" target="_top">Open its page \u203a</a>';
+    dh.innerHTML = '<div class="wl-dn"><span class="wl-dk"></span><h2></h2></div><span class="ws-sp"></span>' +
+      (views()[detail.key] ? '<button type="button" class="wl-dvr" id="wl-dvr" title="Go back to the chart this row starts with">Your view \u00b7 <b>Default view</b></button>' : '') +
+      '<a class="wl-dgo" target="_top">Open its page \u203a</a>';
+    var vr = $('wl-dvr'); if (vr) vr.addEventListener('click', function () { var row = detail; keepView(row.key, null); openRow(row); });
     dh.querySelector('.wl-dk').textContent = detail.kindLabel || ''; dh.querySelector('h2').textContent = detail.title;
     dh.querySelector('a').href = detail.url || '#';
     var key = detail.key, tick = detail.ticker, kind = detail.kind;

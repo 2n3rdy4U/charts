@@ -61,7 +61,7 @@
     var ac = it.ac || 'loan', T = it.ticker, all = ac === 'lease' ? 'ALL-LEASE' : 'ALL', pane, what;
     if (kind === 'benchmark') { pane = ac === 'card' ? { kind: 'card', q: 'sel=ALL' } : { kind: 'perf', q: 'ac=' + ac + '&sel=' + all + '&m=dq_60plus_pct&view=calendar' }; what = 'Sector'; }
     else if (kind === 'issuer') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + all + ',' + T + '&m=dq_60plus_pct&view=calendar' }; what = 'Issuer'; }
-    else if (kind === 'deal') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + T + '&m=cnl_ratio&view=vintage' }; what = 'Deal'; }
+    else if (kind === 'deal') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + T + '&m=cnl_ratio&view=vintage' + (it.series ? '&deal=' + encodeURIComponent(it.series) : '') }; what = 'Deal'; }   // the deal bold against its shelf
     else { pane = { kind: 'card', q: 'sel=ALL,' + T + '&m=charge_off_rate' }; what = 'Card trust'; }
     var sector = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' }[ac] || '';
     return { key: it.key, kind: kind, ticker: T, pane: pane, kindLabel: what + (sector ? ' \u00b7 ' + sector : ''),
@@ -90,11 +90,39 @@
   }
 
   var ROW = 'ccm.overview.row';      // the row a desktop last had open
+  // The reader's own list (stage 3). Until the reader changes something the list is made up as it was at
+  // stage 1 (the benchmarks, what is starred or a starter set, two macro rates) and nothing is kept. The first
+  // add, removal or move makes it theirs: `rows` is then every row's key, in the reader's order. `starred` is
+  // what the star's store held when the list was last drawn, so a star pressed elsewhere adds its row and a
+  // star taken off elsewhere removes it. `views` is each row's chart as the reader left it (workspace.js).
+  // Watching is the list's; a star is still what an email alert hangs on, and its caps are the star's own:
+  // a row added past them is on the list and not starred.
+  var LIST = 'ccm.watchlist.v1';
+  function readList() { try { var j = JSON.parse(localStorage.getItem(LIST) || 'null'); if (j && typeof j === 'object') return { rows: Array.isArray(j.rows) ? j.rows : null, starred: Array.isArray(j.starred) ? j.starred : [], views: j.views && typeof j.views === 'object' ? j.views : {} }; } catch (e) {} return { rows: null, starred: [], views: {} }; }
+  function writeList(l) { try { localStorage.setItem(LIST, JSON.stringify(l)); return true; } catch (e) { return false; } }
+  var MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  var KIND = { benchmark: 'Sector', issuer: 'Issuer', deal: 'Deal', trust: 'Card trust', macro: 'Macro series' };
+  var SECTOR = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' };
+
   function mount(el, opts) {
     opts = opts || {};
     if (!el || el._wl) return; el._wl = true;
-    var shown = {}, picked = null;
+    var shown = {}, order = [], picked = null, editing = false, feed = null, cat = null, by = {}, series = {};
     try { picked = localStorage.getItem(ROW); } catch (e) {}
+    el.classList.add('wl');
+    el.innerHTML = '<div class="wl-h"><h2>Watchlist</h2><span class="wl-n" id="wl-n"></span><span class="wl-sp1"></span>' +
+      '<button type="button" class="wl-btn" id="wl-edit" aria-pressed="false">Edit</button><a class="wl-manage" href="/abs/my-portfolio/" target="_top">Alerts &amp; account</a></div>' +
+      '<div class="wl-find" id="wl-find" role="combobox" aria-expanded="false" aria-haspopup="listbox">' + MAG +
+        '<input id="wl-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Add an issuer, deal, trust or series" aria-label="Add an issuer, deal, trust or series" aria-controls="wl-res">' +
+        '<div class="wl-res" id="wl-res" role="listbox" hidden></div></div>' +
+      '<div class="wl-body" role="table" aria-label="Watchlist"><div class="wl-wait">Loading the watchlist…</div></div>' +
+      '<div class="wl-toast" id="wl-toast" role="status" aria-live="polite" hidden></div>';
+    var body = el.querySelector('.wl-body'), q = el.querySelector('#wl-q'), res = el.querySelector('#wl-res'), find = el.querySelector('#wl-find'), toastEl = el.querySelector('#wl-toast');
+    var W = function () { return window.CCMWatch; };
+    var wkeys = function () { var w = W(), out = []; try { if (w && w.list) out = w.list().map(function (x) { return x.key; }).filter(function (k) { return by[k]; }); } catch (e) {} return out; };
+    var isStar = function (k) { var it = by[k]; return !!it && (it.kind === 'issuer' || it.kind === 'deal' || it.kind === 'trust'); };
+    var starItem = function (it) { return { key: it.key, kind: it.kind, ac: it.ac || '', ticker: it.ticker || '', name: it.name || it.key, series: it.series || null, url: it.url || '' }; };
+
     function mark() { Array.prototype.forEach.call(el.querySelectorAll('.wl-r'), function (a) { var on = !!opts.select && a.getAttribute('data-key') === picked; a.classList.toggle('sel', on); if (opts.select) a.setAttribute('aria-current', on ? 'true' : 'false'); }); }
     function open(key, auto) {
       var r = shown[key]; if (!r || !opts.onOpen) return false;
@@ -104,44 +132,207 @@
       opts.onOpen({ key: r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }, { auto: !!auto });
       return true;
     }
-    el.addEventListener('click', function (ev) {
-      var a = ev.target.closest ? ev.target.closest('.wl-r') : null;
-      if (!a || !opts.onOpen || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;   // a new tab is still the row's own page
-      if (open(a.getAttribute('data-key'))) ev.preventDefault();
-    });
-    el.classList.add('wl');
-    el.innerHTML = '<div class="wl-h"><h2>Watchlist</h2><span class="wl-n" id="wl-n"></span><span class="wl-sp1"></span><a class="wl-manage" href="/abs/my-portfolio/" target="_top">Manage ›</a></div>' +
-      '<div class="wl-body" role="table" aria-label="Watchlist"><div class="wl-wait">Loading the watchlist…</div></div>';
-    var body = el.querySelector('.wl-body');
-    function draw(feed, series) {
-      var W = window.CCMWatch;       // the star's store; its script may load after this one, so it is looked up at each draw
-      var by = {}; (feed.items || []).forEach(function (it) { by[it.key] = it; });
-      var mine = [], starter = false;
-      try { if (W && W.list) mine = W.list().map(function (w) { return w.key; }).filter(function (k) { return by[k]; }); } catch (e) {}
-      if (!mine.length) { mine = STARTER.filter(function (k) { return by[k]; }); starter = true; }
-      var rows = (feed.benchmarks || []).map(function (b) { return fromItem(b, feed.metrics || {}, null); });
-      mine.forEach(function (k) { var rule = null; try { rule = W && W.rule ? W.rule(k) : null; } catch (e) {} rows.push(fromItem(by[k], feed.metrics || {}, rule)); });
-      series.forEach(function (s) { if (s) rows.push(s); });
+
+    // which rows, in which order
+    function keysNow() {
+      var l = readList(), w = wkeys();
+      if (!l.rows) {
+        var mine = w.length ? w : STARTER.filter(function (k) { return by[k]; });
+        return { keys: (feed.benchmarks || []).map(function (b) { return b.key; }).concat(mine, MACRO.map(function (id) { return 'macro:' + id; })), own: false, starter: !w.length };
+      }
+      var rows = l.rows.filter(function (k) { return !(l.starred.indexOf(k) > -1 && w.indexOf(k) < 0); });       // unstarred elsewhere
+      w.forEach(function (k) { if (rows.indexOf(k) < 0 && l.starred.indexOf(k) < 0) rows.push(k); });               // starred elsewhere
+      if (rows.join('|') !== l.rows.join('|') || w.join('|') !== l.starred.join('|')) { l.rows = rows; l.starred = w; writeList(l); }
+      return { keys: rows, own: true, starter: false };
+    }
+    function own() { var l = readList(); if (!l.rows) { l.rows = order.slice(); l.starred = wkeys(); writeList(l); } return l; }
+
+    function draw() {
+      var k = keysNow(), need = k.keys.filter(function (x) { return x.indexOf('macro:') === 0 && series[x] === undefined; });
+      if (need.length) {      // a macro row reads its own series file: its value is the macro page's
+        return Promise.all(need.map(function (x) { var id = x.slice(6); return load('/macro/series/' + id + '.json').then(function (j) { series[x] = fromSeries(id, j); }).catch(function () { series[x] = null; }); })).then(draw);
+      }
+      var rows = [];
+      k.keys.forEach(function (key) {
+        if (key.indexOf('macro:') === 0) { if (series[key]) rows.push(series[key]); return; }
+        var it = by[key]; if (!it) return;
+        var rule = null; try { rule = it.kind !== 'benchmark' && W() && W().rule ? W().rule(key) : null; } catch (e) {}
+        rows.push(fromItem(it, feed.metrics || {}, rule));
+      });
       var html = '';
-      if (starter) html += '<p class="wl-first">A starter list. Follow an issuer or watch a deal and it appears here in its place.</p>';
+      if (k.starter) html += '<p class="wl-first">A starter list. Add or remove anything to make it yours.</p>';
       GROUPS.forEach(function (g) {
         var rs = rows.filter(function (r) { return r.kind === g[0]; }); if (!rs.length) return;
-        html += '<div class="wl-g" role="rowgroup"><div class="wl-gh"><span>' + g[1] + '</span><span class="wl-gn">' + rs.length + '</span></div>' + rs.map(rowHtml).join('') + '</div>';
+        html += '<div class="wl-g" role="rowgroup" data-g="' + g[0] + '"><div class="wl-gh"><span>' + g[1] + '</span><span class="wl-gn">' + rs.length + '</span></div>' + rs.map(rowHtml).join('') + '</div>';
       });
+      if (!rows.length) html = '<div class="wl-empty"><h3>Your watchlist is empty</h3><p>Search above to add an issuer, a deal, a card trust or a macro series.</p><button type="button" class="wl-restore">Restore the starter list</button></div>';
+      else if (k.own) html += '<p class="wl-foot"><button type="button" class="wl-restore">Restore the starter list</button></p>';
       body.innerHTML = html;
-      shown = {}; rows.forEach(function (r) { shown[r.key] = r; });
+      shown = {}; order = []; rows.forEach(function (r) { shown[r.key] = r; });
+      Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) { order.push(a.getAttribute('data-key')); });   // as drawn: by group, then the reader's order
+      if (editing) dress();
       // a desktop always has a row open: the one it had last, else the first
-      if (opts.select && rows.length) { if (!shown[picked]) picked = rows[0].key; open(picked, true); }
+      if (opts.select && rows.length) { if (!shown[picked]) picked = order[0]; open(picked, true); }
       el.querySelector('#wl-n').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
-      el.classList.toggle('wl-starter', starter);
+      el.querySelector('#wl-edit').hidden = !rows.length;
+      return Promise.resolve();
     }
-    var feedP = load(FEED), serP = Promise.all(MACRO.map(function (id) { return load('/macro/series/' + id + '.json').then(function (j) { return fromSeries(id, j); }).catch(function () { return null; }); }));
-    var go = function () { return Promise.all([feedP, serP]).then(function (r) { draw(r[0], r[1]); }); };
+    function go() {
+      return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); })).then(draw);
+    }
+
+    // ── a line at the foot: what was just done, and the way to undo it ──
+    var toastT = null;
+    function toast(text, undo) {
+      toastEl.innerHTML = '<span></span>' + (undo ? '<button type="button">Undo</button>' : ''); toastEl.firstChild.textContent = text; toastEl.hidden = false;
+      if (undo) toastEl.querySelector('button').addEventListener('click', function () { toastEl.hidden = true; undo(); });
+      clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, undo ? 6000 : 3200);
+    }
+    var nameOf = function (key) { var r = shown[key]; return r ? r.title : key; };
+
+    // ── adding, removing, moving ──
+    function add(key) {
+      if (order.indexOf(key) > -1) { toast(nameOf(key) + ' is already on your list.'); return; }
+      var l = own(), starred = false, full = false;
+      if (isStar(key) && W() && W().available) { try { starred = W().has(key) || W().add(starItem(by[key])); full = !starred; } catch (e) {} }
+      l.rows.push(key); l.starred = wkeys(); writeList(l);
+      draw().then(function () {
+        var a = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+        if (a) { a.classList.add('wl-just'); try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(function () { a.classList.remove('wl-just'); }, 2400); }
+        var m = readList(); if (m.rows) { m.rows = order.slice(); writeList(m); }      // kept as it is shown: by group, then the reader's order
+        if (opts.select) open(key);
+        toast('Added ' + nameOf(key) + (full ? '. Your email alerts are full, so it is on the list only.' : '.'), function () { remove(key, true); });
+      });
+    }
+    function remove(key, quiet) {
+      var l = own(), at = l.rows.indexOf(key); if (at < 0) return;
+      var name = nameOf(key), was = false, it = by[key];
+      var rule = null;       // the star's rule goes with the star, and comes back with an Undo
+      try { was = !!(W() && W().has && W().has(key)); if (was) { rule = W().rule ? W().rule(key) : null; W().remove(key); } } catch (e) {}
+      l.rows.splice(at, 1); l.starred = wkeys(); writeList(l);
+      draw().then(function () {
+        if (quiet) return;
+        toast('Removed ' + name, function () {
+          var m = readList(); if (!m.rows) return; if (m.rows.indexOf(key) < 0) m.rows.splice(Math.min(at, m.rows.length), 0, key);
+          try { if (was && it && W()) { W().add(starItem(it)); if (rule && W().setRule) W().setRule(key, rule); } } catch (e) {}
+          m.starred = wkeys(); writeList(m); draw();
+        });
+      });
+    }
+    function saveOrder() {      // the rows as they now stand on the page
+      var l = own(), dom = []; Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) { dom.push(a.getAttribute('data-key')); });
+      l.rows = dom.concat(l.rows.filter(function (k) { return dom.indexOf(k) < 0; })); writeList(l); order = dom;
+      Array.prototype.forEach.call(body.querySelectorAll('.wl-g'), function (g) { g.querySelector('.wl-gn').textContent = g.querySelectorAll('.wl-r').length; });
+    }
+    function move(a, d) {       // one place up or down within its group
+      var sib = d < 0 ? a.previousElementSibling : a.nextElementSibling; if (!sib || !sib.classList.contains('wl-r')) return false;
+      if (d < 0) a.parentNode.insertBefore(a, sib); else a.parentNode.insertBefore(sib, a);
+      saveOrder(); return true;
+    }
+
+    // ── Edit: a handle to move a row and a cross to remove it ──
+    function dress() {
+      Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) {
+        if (a.querySelector('.wl-grip')) return;
+        var name = nameOf(a.getAttribute('data-key'));
+        var g = document.createElement('button'); g.type = 'button'; g.className = 'wl-grip'; g.setAttribute('aria-label', 'Move ' + name + ': drag, or press the up and down arrows');
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-x'; x.setAttribute('aria-label', 'Remove ' + name); x.textContent = '×';
+        a.appendChild(g); a.appendChild(x);
+      });
+    }
+    function setEdit(on) {
+      editing = !!on; el.classList.toggle('wl-editing', editing);
+      var b = el.querySelector('#wl-edit'); b.textContent = editing ? 'Done' : 'Edit'; b.setAttribute('aria-pressed', String(editing));
+      if (editing) dress(); else Array.prototype.forEach.call(body.querySelectorAll('.wl-grip, .wl-x'), function (n) { n.remove(); });
+    }
+    el.querySelector('#wl-edit').addEventListener('click', function () { setEdit(!editing); });
+    // a drag by the handle: the row follows the pointer among the rows of its own group
+    var drag = null;
+    body.addEventListener('pointerdown', function (ev) {
+      var g = ev.target.closest ? ev.target.closest('.wl-grip') : null; if (!g) return;
+      var a = g.closest('.wl-r'); drag = { a: a, id: ev.pointerId, moved: false }; a.classList.add('wl-drag');
+      try { g.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault();
+    });
+    body.addEventListener('pointermove', function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var sibs = Array.prototype.filter.call(drag.a.parentNode.children, function (n) { return n.classList.contains('wl-r') && n !== drag.a; });
+      for (var i = 0; i < sibs.length; i++) {
+        var r = sibs[i].getBoundingClientRect(), mid = r.top + r.height / 2, before = !!(drag.a.compareDocumentPosition(sibs[i]) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (before && ev.clientY > mid) { drag.a.parentNode.insertBefore(sibs[i], drag.a); drag.moved = true; }
+        else if (!before && ev.clientY < mid) { drag.a.parentNode.insertBefore(drag.a, sibs[i]); drag.moved = true; }
+      }
+    });
+    body.addEventListener('dragstart', function (ev) { if (editing) ev.preventDefault(); });      // a row is a link, and a link drags as one: not while it is being moved
+    var drop = function (ev) { if (!drag || (ev && ev.pointerId !== drag.id)) return; drag.a.classList.remove('wl-drag'); if (drag.moved) saveOrder(); drag = null; };
+    body.addEventListener('pointerup', drop); body.addEventListener('pointercancel', drop);
+    body.addEventListener('keydown', function (ev) {
+      var g = ev.target.closest ? ev.target.closest('.wl-grip') : null; if (!g || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+      ev.preventDefault(); if (move(g.closest('.wl-r'), ev.key === 'ArrowUp' ? -1 : 1)) g.focus();
+    });
+    el.addEventListener('click', function (ev) {
+      var t = ev.target, c = function (sel) { return t.closest ? t.closest(sel) : null; };
+      if (c('.wl-restore')) { var l = readList(); l.rows = null; l.starred = []; writeList(l); setEdit(false); draw().then(function () { toast('The starter list is back.'); }); return; }
+      if (c('.wl-x')) { ev.preventDefault(); remove(c('.wl-r').getAttribute('data-key')); return; }
+      if (c('.wl-grip')) { ev.preventDefault(); return; }
+      var a = c('.wl-r'); if (!a) return;
+      if (editing) { ev.preventDefault(); return; }             // in Edit a row is something to move or remove, not to open
+      if (!opts.onOpen || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;   // a new tab is still the row's own page
+      if (open(a.getAttribute('data-key'))) ev.preventDefault();
+    });
+
+    // ── the one search: every kind at once ──
+    var hits = [], cur = -1;
+    function catalogue() {      // the macro series' names, fetched when the field is first used
+      if (cat) return Promise.resolve(cat);
+      return load('/macro/series/index.json').then(function (j) { cat = j.series || {}; return cat; }).catch(function () { cat = {}; return cat; });
+    }
+    function closeRes() { res.hidden = true; res.innerHTML = ''; hits = []; cur = -1; find.setAttribute('aria-expanded', 'false'); }
+    function search() {
+      var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length || !feed) { closeRes(); return; }
+      var m = function (text) { text = text.toLowerCase(); return words.every(function (w) { return text.indexOf(w) > -1; }); };
+      var out = { benchmark: [], issuer: [], deal: [], trust: [], macro: [] };
+      (feed.benchmarks || []).forEach(function (b) { if (m(b.name)) out.benchmark.push({ key: b.key, a: b.name, b: 'Sector benchmark' }); });
+      (feed.items || []).forEach(function (it) {
+        var sec = SECTOR[it.ac] || '';
+        if (it.kind === 'issuer' && m(it.ticker + ' ' + it.name)) out.issuer.push({ key: it.key, a: it.ticker, b: String(it.issuer || it.name).replace(/\s*\([A-Z0-9-]+\)\s*$/, '') + ' · ' + sec });
+        else if (it.kind === 'trust' && m(it.ticker + ' ' + it.name)) out.trust.push({ key: it.key, a: it.ticker, b: it.name });
+        else if (it.kind === 'deal' && m(it.ticker + ' ' + (it.series || '') + ' ' + (it.name || ''))) out.deal.push({ key: it.key, a: it.ticker + ' ' + (it.series || ''), b: it.name || '', d: it.close || it.filed || '' });
+      });
+      out.deal.sort(function (x, y) { return y.d < x.d ? -1 : y.d > x.d ? 1 : 0; });          // the newest deals first
+      Object.keys(cat || {}).forEach(function (id) { var c = cat[id]; if (m(id + ' ' + (c.title || '') + ' ' + (c.short_label || '') + ' ' + (c.category || ''))) out.macro.push({ key: 'macro:' + id, a: c.short_label || c.title || id, b: (c.title || '') + ' · ' + (c.category || '') }); });
+      var MAXN = { benchmark: 3, issuer: 5, deal: 5, trust: 4, macro: 5 }, html = ''; hits = [];
+      var esc2 = function (t) { var h = esc(t); words.forEach(function (w) { h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return h; };
+      GROUPS.forEach(function (g) {
+        var list = out[g[0]]; if (!list.length) return;
+        html += '<div class="wl-rh">' + g[1] + (list.length > MAXN[g[0]] ? '<span>' + MAXN[g[0]] + ' of ' + list.length + '</span>' : '') + '</div>';
+        list.slice(0, MAXN[g[0]]).forEach(function (h) {
+          var have = order.indexOf(h.key) > -1; hits.push(h);
+          html += '<div class="wl-it" role="option" data-i="' + (hits.length - 1) + '" data-key="' + esc(h.key) + '"><b>' + esc2(h.a) + '</b><i>' + esc2(h.b) + '</i>' + (have ? '<span class="wl-have">✓ On your list</span>' : '<span class="wl-add">+ Add</span>') + '</div>';
+        });
+      });
+      res.innerHTML = html || '<div class="wl-none">Nothing on the site matches <b>' + esc(q.value.trim()) + '</b>. Try a ticker, an issuer or a series name.</div>';
+      res.hidden = false; find.setAttribute('aria-expanded', 'true'); cur = -1; point(hits.length ? 0 : -1);
+    }
+    function point(i) { cur = i; Array.prototype.forEach.call(res.querySelectorAll('.wl-it'), function (n) { n.classList.toggle('cur', +n.getAttribute('data-i') === cur); n.setAttribute('aria-selected', String(+n.getAttribute('data-i') === cur)); if (+n.getAttribute('data-i') === cur) { try { n.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }); }
+    function choose(i) { var h = hits[i]; if (!h) return; var key = h.key; q.value = ''; closeRes(); if (order.indexOf(key) > -1) { toast(h.a + ' is already on your list.'); if (opts.select) open(key); return; } add(key); }
+    q.addEventListener('focus', function () { catalogue().then(function () { if (q.value.trim()) search(); }); });
+    q.addEventListener('input', function () { catalogue().then(search); });
+    q.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); if (hits.length) point((cur + 1) % hits.length); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (hits.length) point((cur - 1 + hits.length) % hits.length); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); if (cur > -1) choose(cur); }
+      else if (ev.key === 'Escape') { if (!res.hidden || q.value) { ev.preventDefault(); ev.stopPropagation(); q.value = ''; closeRes(); } }
+    });
+    res.addEventListener('mousedown', function (ev) { ev.preventDefault(); });          // the field keeps the focus
+    res.addEventListener('click', function (ev) { var n = ev.target.closest ? ev.target.closest('.wl-it') : null; if (n) choose(+n.getAttribute('data-i')); });
+    document.addEventListener('click', function (ev) { if (!find.contains(ev.target)) closeRes(); });
+
     go().catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. <a href="/abs/my-portfolio/" target="_top">Open My Portfolio ›</a></p>'; });
     // a star pressed anywhere (this page, a pane, another tab) redraws the list
-    document.addEventListener('ccm-watch-change', function () { go().catch(function () {}); });
-    window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('ccm.watch') === 0) go().catch(function () {}); });
-    if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch) go().catch(function () {}); });
+    document.addEventListener('ccm-watch-change', function () { if (feed) draw(); });
+    window.addEventListener('storage', function (e) { if (feed && e.key && (e.key.indexOf('ccm.watch') === 0)) draw(); });
+    if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch && feed) draw(); });
   }
   window.CCMWatchlist = { mount: mount };
   // the pane's page: inside the Overview a touched row is the Overview's to open; on its own, a row is a link
