@@ -78,12 +78,36 @@
   function writeAddress(tidy) {
     var a = address();
     if (!HOME) { try { history.replaceState(null, '', a); } catch (e) {} }     // the home page's address stays "/"
-    if (!tidy && BARE) { try { localStorage.setItem(MEM, a.split('?')[1]); } catch (e) {} }
+    if (!tidy && BARE) { try { localStorage.setItem(MEM, a.split('?')[1]); if (acted) localStorage.setItem(MINE, '1'); } catch (e) {} mine(); }
+  }
+  // "Your layout · Reset" in the bar once the reader has changed the Overview (2026-12-01). A change counts when the
+  // reader has pressed or typed something this visit (a pane restating its own settings as it loads is not one), or
+  // when the remembered arrangement has other panes or another count than the page starts with.
+  var MINE = 'ccm.overview.mine', acted = false;
+  var act = function () { acted = true; hintOff(); };
+  function kinds(ts) { return ts.map(function (t) { return t ? typeOf(t) : ''; }).join(','); }
+  function mine() {
+    var el = $('ws-mine'); if (!el) return;
+    var on = false;
+    try { var m = recall(); on = (BARE || OWN) && (localStorage.getItem(MINE) === '1' || (m.tiles.length > 0 && kinds(m.tiles) !== kinds(DEFAULT)) || (m.n > 0 && m.n !== (!narrow() && window.innerWidth < 1100 ? 2 : 4))); } catch (e) {}
+    el.hidden = !on;
+  }
+  // One line, on a first visit only, that says a pane can be changed; it goes at the first press, after a while, or at "Got it".
+  var HINT = 'ccm.overview.hint', hintEl = null;
+  function hintOff() { if (!hintEl) return; var h = hintEl; hintEl = null; h.classList.remove('show'); setTimeout(function () { h.remove(); }, 400); }
+  function hint() {
+    try { if (!BARE || localStorage.getItem(HINT) || localStorage.getItem(MEM)) return; localStorage.setItem(HINT, '1'); } catch (e) { return; }
+    hintEl = document.createElement('div'); hintEl.className = 'ws-hint'; hintEl.id = 'ws-hint'; hintEl.setAttribute('role', 'status');
+    hintEl.innerHTML = '<span>Each pane is yours to change: choose its market, measure and issuers.</span><button type="button">Got it</button>';
+    document.body.appendChild(hintEl);
+    var h = hintEl; setTimeout(function () { h.classList.add('show'); }, 60); setTimeout(function () { if (hintEl === h) hintOff(); }, 14000);
   }
 
   // ── state: what the address says, else the four-chart set (two abreast on a small window; a phone
   //    shows one at a time, so its switcher carries all four) ──
   var given = parse(location.search), BARE = !given.n && !given.tiles.length;
+  // an address that names the reader's own remembered arrangement (a reload of it) is still theirs
+  var OWN = false; try { OWN = !BARE && location.search.replace(/^\?/, '') === (localStorage.getItem(MEM) || ''); } catch (e) {}
   if (BARE) given = recall();
   var state = { n: given.n || (!narrow() && window.innerWidth < 1100 ? 2 : 4), tiles: [], cur: 0, max: -1 };
   for (var i = 0; i < MAX; i++) state.tiles[i] = given.tiles[i] || DEFAULT[i];
@@ -174,7 +198,7 @@
     e.sel.value = typeOf(t);
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
+      e.frame.addEventListener('load', function () { try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
@@ -497,6 +521,12 @@
     state.cur = added;
   }
   build(); show();
+  document.addEventListener('pointerdown', act, true); document.addEventListener('keydown', act, true);
+  if ($('ws-reset')) $('ws-reset').addEventListener('click', function () {
+    try { localStorage.removeItem(MEM); localStorage.removeItem(MINE); } catch (e) {}
+    location.replace(HOME ? '/' : '/workspace/');
+  });
+  mine(); setTimeout(hint, HOME ? 3200 : 1200);      // after the home page's opening has played
   if (ADD) {
     try { localStorage.setItem(MEM, address().split('?')[1]); } catch (e) {}
     try { history.replaceState(null, '', HOME ? '/' : '/workspace/'); } catch (e) {}

@@ -167,7 +167,7 @@ html.ccm-embed .tilechips{flex-wrap:nowrap;overflow:hidden}      /* one row: wha
 .tchip.tadd{cursor:pointer;flex:none}
 /* the picker's button, named for what it picks ("Issuers ▾", or the one issuer of a vintage view) */
 /* the picker is the first thing a reader reaches for (which issuers?): a filled button, not one more chip */
-.tchip.tpick{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:600}
+.tchip.tpick{border-color:#0034a5;background:#0034a5;color:#fff;font-weight:600}   /* the brand blue on every page (it was each page's accent: three blues, 2026-12-01) */
 .tchip.tpick:hover{background:#00287f;border-color:#00287f}
 .tchip.tmore{color:var(--muted)}
 .tchip.tmore:hover{color:var(--ink);border-color:#c3cad6}

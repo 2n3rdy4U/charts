@@ -67,6 +67,8 @@ a.nd-row:focus-visible{outline:2px solid #0034a5;outline-offset:-2px}
   var SECTORS = [['Auto Loan', '#0034a5'], ['Auto Lease', '#d9622b'], ['Credit Card', '#149a6c'], ['Dealer Floorplan', '#c98a00'],
                  ['Student Loan', '#c9548a'], ['Personal Loan', '#3f8f2f'], ['Other', '#9aa0aa']];
   var COLOR = {}; SECTORS.forEach(function (s) { COLOR[s[0]] = s[1]; });
+  // the key prints short names so its pills keep to one row on a phone (2026-12-01); the full name is the pill's title
+  var SHORT = { 'Credit Card': 'Cards', 'Dealer Floorplan': 'Floorplan', 'Student Loan': 'Student', 'Personal Loan': 'Personal' };
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var day = function (iso) { var p = String(iso).split('-'); return MON[+p[1] - 1] + ' ' + (+p[2]); };
@@ -103,7 +105,7 @@ a.nd-row:focus-visible{outline:2px solid #0034a5;outline-offset:-2px}
     // offered: it is in the 100 the filter reaches.
     var have = {}; all.forEach(function (d) { have[secOf(d)] = 1; });
     key.innerHTML = SECTORS.filter(function (s) { return have[s[0]]; }).map(function (s) {
-      return '<button type="button" data-s="' + esc(s[0]) + '" aria-pressed="false"><i style="background:' + s[1] + '"></i>' + esc(s[0]) + '</button>'; }).join('');
+      return '<button type="button" data-s="' + esc(s[0]) + '" aria-pressed="false" title="' + esc(s[0]) + '" aria-label="' + esc(s[0]) + '"><i style="background:' + s[1] + '"></i>' + esc(SHORT[s[0]] || s[0]) + '</button>'; }).join('');
     function draw() {
       var words = q.toLowerCase().split(/\s+/).filter(Boolean), narrowed = !!(sector || words.length);
       var rows = all.filter(function (d) {

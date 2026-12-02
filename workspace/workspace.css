@@ -85,6 +85,8 @@
   /* no bar of its own: the page is named by the pill above it, and the link button rides on
      the newest-issue line (workspace.js placeCopy). With no issue line the bar stays, for the button. */
   .ws-bar{display:none}
+  html.ws-page .ws-hint{left:12px;right:12px;max-width:none;justify-content:space-between;transform:translateY(12px);bottom:calc(52px + var(--ccm-tabbar, 56px))}      /* the screen's width, above the switcher's row */
+  html.ws-page .ws-hint.show{transform:none}
   .ws.ws-nonews .ws-bar{display:flex;padding:4px 12px}
   .ws-name{display:none}
   .ws-dots{display:none}                     /* one chart on screen: nothing to close or enlarge */
@@ -149,6 +151,20 @@ html.ccm-subscriber .ws-news-sub{display:none}
   transition:opacity .25s ease, transform .25s ease;box-shadow:0 6px 20px rgba(16,24,40,.25)}
 .ws-note.show{opacity:1;transform:translate(-50%, 0)}
 @media (prefers-reduced-motion: reduce){ .ws-note{transition:none} }
+/* The Overview is the reader's to arrange (2026-12-01, the owner's wish that this show without clutter): once they
+   have changed it, the bar says "Your layout · Reset"; a first visit gets one line, once, that says panes can be
+   changed. The line floats over the page's foot, so nothing moves when it comes or goes. */
+.ws-mine{font-size:12px;color:#5b6270;white-space:nowrap}
+.ws-mine button{font:inherit;font-weight:600;color:#0034a5;background:none;border:0;padding:0;cursor:pointer}
+.ws-mine button:hover{text-decoration:underline}
+.ws-mine button:focus-visible{outline:2px solid #0034a5;outline-offset:2px}
+.ws-hint{position:fixed;left:50%;bottom:calc(24px + var(--ccm-tabbar, 0px));transform:translate(-50%, 12px);display:flex;align-items:center;gap:10px;
+  max-width:calc(100vw - 24px);box-sizing:border-box;background:#1a202e;color:#fff;font:500 13px/1.35 Inter,system-ui,sans-serif;padding:8px 8px 8px 14px;
+  border-radius:8px;opacity:0;z-index:399;transition:opacity .3s ease, transform .3s ease;box-shadow:0 6px 20px rgba(16,24,40,.25)}
+.ws-hint.show{opacity:1;transform:translate(-50%, 0)}
+.ws-hint button{flex:none;font:600 12.5px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.16);border:0;border-radius:6px;padding:5px 10px;cursor:pointer}
+.ws-hint button:hover{background:rgba(255,255,255,.28)}
+@media (prefers-reduced-motion: reduce){ .ws-hint{transition:none} }
 /* A desktop pane with a picker (2026-12-01): the row's line is shared. The dots and the two menus are at its left; the
    page inside draws its gear and picker button at the right of the same line, so the frame comes up under the row. */
 .ws-tile.ws-over .ws-tile-top{position:absolute;top:0;left:0;right:0;background:none;pointer-events:none}   /* laid over the frame's first line: the frame starts at the pane's top */

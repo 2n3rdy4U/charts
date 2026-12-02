@@ -14,7 +14,7 @@
     {
       "id": "abs-my-portfolio",
       "label": "My Portfolio",
-      "short_label": "Portfolio",
+      "short_label": "My Portfolio",
       "description": "The deals you watch and the issuers you follow.",
       "icon": "star",
       "badge": null,

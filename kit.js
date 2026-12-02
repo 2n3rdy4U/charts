@@ -91,7 +91,7 @@
       'abs-my-portfolio': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3.2l2.7 5.6 6.2.8-4.5 4.3 1.2 6.1L12 17.1 6.4 20l1.2-6.1L3.1 9.6l6.2-.8z"/>',
       'newsletter': '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="17" x2="16" y2="17" stroke-linecap="round" stroke-width="1.8"/>'
     };
-    var ORDER = ['workspace', 'abs-data', 'abs-my-portfolio', 'newsletter'], SHORT = { newsletter: 'Weekly' };
+    var ORDER = ['workspace', 'abs-data', 'abs-my-portfolio', 'newsletter'], SHORT = { newsletter: 'Weekly', 'abs-my-portfolio': 'My Portfolio' };
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var svg = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">' + inner + '</svg>'; };
     var MARKS = svg('mnav-mark mnav-tick', '<polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/>') + svg('mnav-mark mnav-go', '<polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/>');
