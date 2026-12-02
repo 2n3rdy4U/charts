@@ -194,6 +194,9 @@ let _rz, _rzW=window.innerWidth; addEventListener('resize',()=>{ clearTimeout(_r
   const changed = applyViewMode();
   if(isPhone() && !changed && window.innerWidth===_rzW) return;
   _rzW=window.innerWidth;
+  // a pane resized while its issuer's data is still on the way (the Overview's List / Grid switch pressed as the page
+  // opens, 2026-12-02): there is nothing to draw yet, and the data's arrival draws at the new size
+  if(!SHELVES[selected[0]]) return;
   if(!el('perfPanel').hidden) renderChart();
 }, 180); });
 el('macrosel').onchange=e=>{ if(multiIssuer()){ e.target.value=''; toast('Macro overlay is for one issuer at a time — select a single issuer to use it.'); return; }

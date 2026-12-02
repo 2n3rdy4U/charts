@@ -52,6 +52,7 @@ let _rz, _rzW=window.innerWidth; addEventListener('resize',()=>{ clearTimeout(_r
   const changed = applyViewMode();
   if(isPhone() && !changed && window.innerWidth===_rzW) return;
   _rzW=window.innerWidth;
+  if(!SHELVES[selected[0]]) return;       // resized before the trust's data has come (as the performance page, 2026-12-02): its arrival draws
   if(!el('perfPanel').hidden) renderChart();
 }, 180); });
 el('macrosel').onchange=e=>{ if(multiIssuer()){ e.target.value=''; toast('Macro overlay is for one trust at a time — select a single trust to use it.'); return; }
