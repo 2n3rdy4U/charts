@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" class="wl-pane"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchlist — Consumer Credit Matters</title>
+<meta name="robots" content="noindex">
+<!-- The Overview's "Watchlist" pane (docs/watchlist-design.md, stage 1): the list as a page of its own, so the
+     Overview loads it as it loads every pane. It has no frame. The star's store is this origin's, so the
+     pane shows the same portfolio the rest of the site does. -->
+<style>@font-face{font-family:Inter;src:url(/fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
+<link rel="stylesheet" href="/workspace/watchlist.css?v=6a99c9ad">
+  <script data-goatcounter="https://consumercreditmatters.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head><body>
+<div id="wl-page"></div>
+<script src="/watch/watch.js?v=36c206be"></script>
+<script src="/workspace/watchlist.js?v=eda044da"></script>
+<script>
+// the Overview keeps a pane's settings in its address; this pane has none, but says it has loaded
+try { if (window.parent !== window) window.parent.postMessage({ type: 'ccm-tile-state', path: location.pathname, search: '' }, location.origin); } catch (e) {}
+</script>
+</body></html>

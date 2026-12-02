@@ -19,7 +19,8 @@
     perf: { path: '/abs/performance/index.html' },
     card: { path: '/abs/credit-card/index.html' },
     macro: { path: '/macro/tile.html' },      // the pane's page: the catalogue inline, each series fetched as drawn (2026-11-29)
-    deals: { path: '/workspace/deals.html' }      // a list, not a chart: the newest deals and their presale reports
+    deals: { path: '/workspace/deals.html' },     // a list, not a chart: the newest deals and their presale reports
+    watch: { path: '/workspace/watchlist.html' }  // the watchlist as a pane (a phone's first; docs/watchlist-design.md, stage 1)
   };
   // What the tile's menu offers; each starts from a view worth opening.
   var TYPES = [
@@ -27,7 +28,8 @@
     { id: 'lease', label: 'Auto Lease',  kind: 'perf', q: 'ac=lease&sel=ALL-LEASE,NALT,GMALT&m=dq_60plus_pct&view=calendar' },
     { id: 'card',  label: 'Credit Card', kind: 'card', q: 'sel=ALL,CHAIT,COMET,SYNIT' },
     { id: 'macro', label: 'Macro',       kind: 'macro', q: 'cat=Labor+Market&series=UNRATE' },
-    { id: 'deals', label: 'Deals',       kind: 'deals', q: '' }
+    { id: 'deals', label: 'Deals',       kind: 'deals', q: '' },
+    { id: 'watch', label: 'Watchlist',   kind: 'watch', q: '' }
   ];
   var T = function (kind, q) { return { kind: kind, q: q }; };
   // What the Overview opens on: one of each kind of thing the site has. A small window shows the first two.
@@ -108,11 +110,30 @@
   var given = parse(location.search), BARE = !given.n && !given.tiles.length;
   // an address that names the reader's own remembered arrangement (a reload of it) is still theirs
   var OWN = false; try { OWN = !BARE && location.search.replace(/^\?/, '') === (localStorage.getItem(MEM) || ''); } catch (e) {}
+  // The watchlist (docs/watchlist-design.md, stage 1). The Overview has two views: List, the watchlist
+  // with the panes beside it in one column, and Grid, the panes alone as before. List is what a reader
+  // meets; the choice is kept (ccm.overview.view), and ?view=grid|list in an address sets it. A phone has
+  // one pane at a time, so there the list is a pane: the first of the four it opens on (the Deals list
+  // gives way; it is still in every pane's menu). In Grid a phone opens on the four charts as before.
+  // A shared link (an address that names its charts) opens in Grid whatever is kept.
+  var VIEW = 'ccm.overview.view';
+  var view = (function () {
+    var m = /(?:^|[?&])view=(list|grid)(?:&|$)/.exec(location.search), v = m && m[1];
+    try { if (v) localStorage.setItem(VIEW, v); else v = localStorage.getItem(VIEW); } catch (e) {}
+    if (m) {       // the choice is kept; the address goes back to what it was without it (the home page's stays "/")
+      try { var q = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^view=/.test(x); }).join('&');
+            history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
+    }
+    // an address that names its charts and is not the reader's own (a shared link) shows the sender's charts: Grid, for this visit
+    if (!m && !BARE && !OWN) return 'grid';
+    return v === 'grid' ? 'grid' : 'list';
+  })();
+  if (view === 'list' && narrow()) DEFAULT = [T('watch', ''), DEFAULT[0], DEFAULT[1], DEFAULT[2]];
   if (BARE) given = recall();
   var state = { n: given.n || (!narrow() && window.innerWidth < 1100 ? 2 : 4), tiles: [], cur: 0, max: -1 };
   for (var i = 0; i < MAX; i++) state.tiles[i] = given.tiles[i] || DEFAULT[i];
 
-  var typeOf = function (t) { return t.kind === 'macro' ? 'macro' : t.kind === 'deals' ? 'deals' : t.kind === 'card' ? 'card' : (/(^|&)ac=lease(&|$)/.test(t.q) ? 'lease' : 'loan'); };
+  var typeOf = function (t) { return t.kind === 'macro' ? 'macro' : t.kind === 'deals' ? 'deals' : t.kind === 'watch' ? 'watch' : t.kind === 'card' ? 'card' : (/(^|&)ac=lease(&|$)/.test(t.q) ? 'lease' : 'loan'); };
   var labelOf = function (t) { return TYPES.filter(function (x) { return x.id === typeOf(t); })[0].label; };
   var srcOf = function (t) { return KINDS[t.kind].path + '?' + (t.q ? t.q + '&' : '') + 'embed=1'; };
 
@@ -503,7 +524,8 @@
   // "Add to Overview" from a chart page (roadmap 3.8): /workspace/?add=<kind;k=v;...>, the same
   // form as a pane in the address. It joins the reader's own arrangement (remembered, else the
   // default): shown already, it is only brought forward; with room, it becomes the next pane;
-  // with four, it takes the last pane's place and says which. The arrangement is remembered and
+  // with four, the reader is asked which pane it replaces (2026-12-02; it took the last pane's place
+  // unasked) and Cancel leaves the Overview as it was. The arrangement is remembered and
   // the address goes back to the bare /workspace/, so a reload does not add it again.
   var ADD = (function () {
     var m = /(?:^|[?&])add=([^&]*)/.exec(location.search); if (!m) return null;
@@ -511,16 +533,60 @@
     var bits = v.split(';'), kind = bits.shift();
     return KINDS[kind] ? T(kind, bits.join('&')) : null;
   })();
-  var added = -1, addNote = '';
+  var added = -1, addNote = '', addAsk = false;
   if (ADD) {
     var same = function (t) { return t && t.kind === ADD.kind && clean(t.q) === clean(ADD.q); };
     for (var j = 0; j < state.n; j++) if (same(state.tiles[j])) added = j;
     if (added >= 0) addNote = 'Already on the Overview';
     else if (state.n < MAX) { state.tiles.splice(state.n, 0, ADD); state.tiles.length = MAX; added = state.n; state.n++; addNote = 'Added to the Overview'; }
-    else { added = MAX - 1; addNote = 'Replaced ' + labelOf(state.tiles[added]); state.tiles[added] = ADD; }
-    state.cur = added;
+    else addAsk = true;
+    if (added >= 0) state.cur = added;
+  }
+  function addDone() {
+    try { localStorage.setItem(MEM, address().split('?')[1]); localStorage.setItem(MINE, '1'); } catch (e) {}
+    var e0 = els[added];
+    if (e0) { e0.tile.classList.add('ws-added'); setTimeout(function () { e0.tile.classList.remove('ws-added'); }, 2400);
+              if (!narrow()) e0.tile.scrollIntoView({ block: 'nearest' }); }
+    note(addNote); mine();
+  }
+  // Four panes already: which one gives way. A small sheet over the Overview, one button a pane.
+  function askWhich() {
+    var back = document.createElement('div'); back.className = 'ws-ask-back'; back.id = 'ws-ask';
+    var box = document.createElement('div'); box.className = 'ws-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'ws-ask-t');
+    box.innerHTML = '<h2 id="ws-ask-t">Add this ' + labelOf(ADD) + ' chart to your Overview</h2><p>Your Overview has four panes. Which one should it replace?</p>';
+    var list = document.createElement('div'); list.className = 'ws-ask-list';
+    state.tiles.slice(0, MAX).forEach(function (t, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ws-ask-pane';
+      b.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="l"></span>'; b.lastChild.textContent = labelOf(t);
+      b.addEventListener('click', function () {
+        addNote = 'Replaced ' + labelOf(state.tiles[i]); state.tiles[i] = ADD; added = i; state.cur = i;
+        back.remove(); build(); show(); addDone();
+      });
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'ws-ask-no'; no.textContent = 'Cancel';
+    var shut = function () { back.remove(); };
+    no.addEventListener('click', shut); back.addEventListener('click', function (ev) { if (ev.target === back) shut(); });
+    back.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') shut(); });
+    box.appendChild(no); back.appendChild(box); document.body.appendChild(back);
+    list.firstChild.focus();
   }
   build(); show();
+  // the two views: the watchlist beside the panes, or the panes alone
+  var wl = $('wl'), seg = $('ws-view');
+  function setView(v, keep) {
+    view = v === 'grid' ? 'grid' : 'list';
+    if (keep) { try { localStorage.setItem(VIEW, view); } catch (e) {} }
+    var on = view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist;
+    $('ws').classList.toggle('ws-listview', on);
+    if (wl) { wl.hidden = !on; if (on) window.CCMWatchlist.mount(wl); }
+    if (seg) seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === view)); });
+    els.forEach(function (e) { if (e.frame) measure(e); });
+  }
+  if (seg) seg.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (b) { setView(b.dataset.v, true); window.dispatchEvent(new Event('resize')); } });
+  setView(view);
+  window.addEventListener('resize', function () { setView(view); });
   document.addEventListener('pointerdown', act, true); document.addEventListener('keydown', act, true);
   if ($('ws-reset')) $('ws-reset').addEventListener('click', function () {
     try { localStorage.removeItem(MEM); localStorage.removeItem(MINE); } catch (e) {}
@@ -528,12 +594,8 @@
   });
   mine(); setTimeout(hint, HOME ? 3200 : 1200);      // after the home page's opening has played
   if (ADD) {
-    try { localStorage.setItem(MEM, address().split('?')[1]); } catch (e) {}
     try { history.replaceState(null, '', HOME ? '/' : '/workspace/'); } catch (e) {}
-    var e0 = els[added];
-    if (e0) { e0.tile.classList.add('ws-added'); setTimeout(function () { e0.tile.classList.remove('ws-added'); }, 2400);
-              if (!narrow()) e0.tile.scrollIntoView({ block: 'nearest' }); }
-    note(addNote);
+    if (addAsk) askWhich(); else addDone();
   } else if (!BARE) writeAddress(true);   // tidy an address that came with gaps; a bare /workspace/ stays bare
   }
 })();
