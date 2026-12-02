@@ -583,6 +583,12 @@ const bottomReserve=()=>isEmbed()?46:BOTTOM_RESERVE;   // a tile keeps one line 
 // left to fit its content, the plot moved with the width of a label or the height of a number.
 // The macro tile uses the same numbers (generate_fred_dashboard.py, TILE_FRAME).
 const TILE_FRAME={left:42, right:104, plain:16, top:12, bottom:28};
+// A pane shown alone (a phone, a narrow window: the Overview's one-pane view, workspace.js narrowQ)
+// has no neighbour to line up with, so its right-hand space is what its end labels need and no
+// more (2026-12-02: a phone's single-series pane gave 104px to a 60px label).
+const paneAlone=()=>{ try{ return isEmbed() && window.parent!==window &&
+  window.parent.matchMedia('(max-width: 900px), (orientation: landscape) and (max-height: 500px)').matches; }catch(e){ return false; } };
+const endLabelRoom=(texts)=>Math.min(TILE_FRAME.right, Math.max(40, ...texts.map(([t,px])=>String(t||'').length*px))+20);
 // A pane's vintage curves take the same frame (2026-11-29): no axis title under the plot and the
 // legend in the right-hand space, so their x-axis meets a time series' beside them.
 function tileVintageFrame(box){
@@ -764,7 +770,12 @@ function calendarChart(box,S,o){
       {color:C, rows:[{field:"series",type:"nominal",title:T.series},{field:"xl",type:"nominal",title:T.x},{field:yf,type:"quantitative",title:T.y,format:o.valueFormat||".2%"}, ...(o.extraRows||[])]}, "hover"+sd))};
   };
   const groups=[side('left'),side('right')].filter(Boolean);
-  const tf=TILE_FRAME, padR=labPx?tf.right:tf.plain;
+  const tf=TILE_FRAME, alone=paneAlone();
+  // alone: one series needs its value (16px bold) and its period (11.5px); several need their longest name and value
+  const fitR=!labPx ? tf.plain : !alone ? tf.right
+    : solo ? endLabelRoom(grps.map(g=>lastOf(g)).filter(Boolean).flatMap(p=>[[fmtNum(p[1],labF),9.6],[p[2]||'',6.3]]))
+    : Math.min(tf.right, labPx);
+  const padR=fitR;
   const size=isEmbed() && !dual
     ? {width:Math.max(120, (box.clientWidth||0)-tf.left-padR), height:Math.max(80, chartHeight(o.nEntries,6)+30-tf.top-tf.bottom),
        padding:{left:tf.left, right:padR, top:tf.top, bottom:tf.bottom}, autosize:"none"}
@@ -782,6 +793,28 @@ function calendarChart(box,S,o){
          multi() → bool, hint() → text or '', get() → selected, set(arr),
          onChange('pick' | 'subject')}
    `ended` (a year) marks an entry no longer reporting: 'to 2005' at the row's right, ' (to 2005)' on the button. */
+// "Follow" at the end of a picker row (2026-12-02): an issuer or a card trust goes into My Portfolio from
+// the list a pane's reader already opens, so nothing is added to the pane itself. The control is the
+// site's own star (watch.js upgrades the marker: the cap, the toast, the header's count), drawn here as
+// one quiet word because a selected row already carries a star of its own (the subject).
+// What can be followed is the portfolio feed's word (watch.json), fetched once when a list first opens.
+let _followFeed=null;
+function followFeed(){
+  if(!_followFeed) _followFeed=fetch('/abs/performance/data/watch.json').then(r=>r.ok?r.json():{items:[]})
+    .then(d=>{ const m={}; (d.items||[]).forEach(it=>{ if(it.kind==='issuer'||it.kind==='trust') m[it.key]=it; }); return m; }).catch(()=>({}));
+  return _followFeed;
+}
+function followMark(lbl, key){
+  if(!window.CCMWatch) return;
+  followFeed().then(m=>{
+    const it=m[key]; if(!it || !lbl.isConnected || lbl.querySelector('.mss-follow')) return;
+    const w=document.createElement('span'); w.className='mss-follow';
+    const s=document.createElement('span');
+    Object.entries({'data-watch':it.key,'data-watch-kind':it.kind,'data-watch-ac':it.ac||'','data-watch-ticker':it.ticker||'',
+      'data-watch-name':it.name||it.key,'data-watch-series':'','data-watch-url':it.url||'','data-watch-label':''}).forEach(([k,v])=>s.setAttribute(k,v));
+    w.appendChild(s); lbl.appendChild(w);
+  });
+}
 function kitPicker(cfg){
   const btn=el(cfg.btn), panel=el(cfg.panel);
   const text=a=>a.label+(a.retired?' (retired)':'');
@@ -830,6 +863,7 @@ function kitPicker(cfg){
         lbl.appendChild(st);
       }
       panel.appendChild(lbl);
+      if(cfg.followKey && !a.off) followMark(lbl, cfg.followKey(a));
     }
   }
   const close=()=>panel.classList.remove('open');

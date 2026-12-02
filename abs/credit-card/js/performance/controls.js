@@ -88,6 +88,7 @@ function buildIssPanel(){
       lbl.appendChild(st);
     }
     panel.appendChild(lbl);
+    if(!isAll(a.t)) followMark(lbl, 'shelf:'+a.t);     // "Follow": the issuer into My Portfolio (the kit; only what the feed lists)
   }
 }
 function closeAdd(){ el('isspanel').classList.remove('open'); _pendingVintage=false; }

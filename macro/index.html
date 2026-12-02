@@ -2641,6 +2641,16 @@ function buildSpec(datasets) {
   let _labPx = _solo ? 78 : _direct ? Math.min(_tight ? 130 : 230, Math.max(...datasets.map(d => (d.title.length + 7) * (_tight ? 6.4 : 7.1))) + 14) : 0;
   if (_labPx && _plotPx - _labPx < 190) { _direct = false; _solo = false; _labPx = 0; }
   _lastDirect = _direct;
+  // A pane shown alone (a phone: the Overview's one-pane view) lines up with nothing, so its right-hand
+  // space is what its end labels need, not the frame's 104px (2026-12-02; the kit does the same, paneAlone).
+  let _alone = false;
+  try { _alone = IS_TILE && window.parent !== window && window.parent.matchMedia("(max-width: 900px), (orientation: landscape) and (max-height: 500px)").matches; } catch (e) {}
+  let _padR = !_direct ? TILE_FRAME.plain : TILE_FRAME.right;
+  if (_alone && _direct) {
+    const _ends = datasets.map(d => ({ d, r: d.data[d.data.length - 1] })).filter(e => e.r);
+    _padR = _solo ? Math.min(TILE_FRAME.right, Math.max(40, ..._ends.flatMap(e => [_fmtVal(e.d)(e.r.value).length * 9.6, 8 * 6.3])) + 20)
+                  : Math.min(TILE_FRAME.right, _labPx);
+  }
   const _axisPx = _plotPx - _labPx;
 
   // ── The x-axis. The tick step comes from the pixels the plot has (about 44px a year label,
@@ -3058,10 +3068,10 @@ function buildSpec(datasets) {
     // A tile's plot sits in a fixed frame, the kit's (web/js/kit/core.js TILE_FRAME): Vega is given
     // the plot's own size and the margins around it, so this tile's axes fall where its neighbours' do.
     // Two scales need a second axis and keep the fitted layout.
-    width: _tileFixed ? Math.max(120, (document.getElementById("vis").clientWidth || 0) - TILE_FRAME.left - (_direct ? TILE_FRAME.right : TILE_FRAME.plain)) : "container",
+    width: _tileFixed ? Math.max(120, (document.getElementById("vis").clientWidth || 0) - TILE_FRAME.left - _padR) : "container",
     height: _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || 320),
     autosize: _tileFixed ? "none" : { type: "fit-x", contains: "padding" },
-    padding: _tileFixed ? { left: TILE_FRAME.left, right: _direct ? TILE_FRAME.right : TILE_FRAME.plain, top: TILE_FRAME.top, bottom: TILE_FRAME.bottom }
+    padding: _tileFixed ? { left: TILE_FRAME.left, right: _padR, top: TILE_FRAME.top, bottom: TILE_FRAME.bottom }
                         : { left: 4, right: _direct ? 8 : hasDual ? 8 : 14, top: 12, bottom: IS_TILE ? 2 : 8 },
     config: {
       font: HOUSE.font,

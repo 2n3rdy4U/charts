@@ -11,7 +11,7 @@ function fitSelectionToView(){
     _setAside = null;
   }
 }
-const PICK = kitPicker({btn:'issbtn', panel:'isspanel', wrap:'isswrap', placeholder:'Select trusts ▾',
+const PICK = kitPicker({btn:'issbtn', panel:'isspanel', wrap:'isswrap', followKey:a=>'trust:'+a.t, placeholder:'Select trusts ▾',
   options:()=>AVAIL.slice().sort((x,y)=>isAll(x.t)?-1:isAll(y.t)?1:x.label.localeCompare(y.label))   // one list; a trust no longer reporting carries `ended`
                 .map(a=>({...a, off:!issMulti()&&(isAll(a.t)||!!a.ended),
                           offTitle:isAll(a.t)?'All Trusts has no series of its own':'No longer reporting; no SEC-registered series on file'})),
