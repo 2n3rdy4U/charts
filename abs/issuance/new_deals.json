@@ -1,6 +1,17 @@
 {
  "deals": [
   {
+   "close": null,
+   "date": "2026-12-02",
+   "name": "Exeter Automobile Receivables Trust 2026-5",
+   "sector": "Auto Loan",
+   "series": "2026-5",
+   "size": 967080000.0,
+   "status": "announced",
+   "ticker": "EART",
+   "url": "/abs/issuance/presale/exeter-automobile-receivables-trust-2026-5.html"
+  },
+  {
    "close": "2026-11-24",
    "date": "2026-11-23",
    "name": "Carvana Auto Receivables Trust 2026-P4",
@@ -1088,18 +1099,7 @@
    "status": "priced",
    "ticker": "COMET",
    "url": "/abs/issuance/presale/capital-one-multi-asset-execution-trust-2025-3.html"
-  },
-  {
-   "close": "2025-10-22",
-   "date": "2025-10-20",
-   "name": "Mercedes-Benz Auto Lease Trust 2025-B",
-   "sector": "Auto Lease",
-   "series": "2025-B",
-   "size": 1327500000.0,
-   "status": "priced",
-   "ticker": "MBALT",
-   "url": "/abs/issuance/presale/mercedes-benz-auto-lease-trust-2025-b.html"
   }
  ],
- "through": "2026-11-23"
+ "through": "2026-12-02"
 }
