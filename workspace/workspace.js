@@ -63,7 +63,7 @@
   }
   function address() {
     var parts = ['n=' + state.n];
-    state.tiles.forEach(function (t, i) { if (t) parts.push('t' + (i + 1) + '=' + t.kind + (t.q ? ';' + clean(t.q) : '')); });
+    state.tiles.forEach(function (t, i) { if (t && i < MAX) parts.push('t' + (i + 1) + '=' + t.kind + (t.q ? ';' + clean(t.q) : '')); });
     return '/workspace/?' + parts.join('&');     // the Overview's own address, wherever it is shown
   }
   // The browser remembers the reader's last arrangement (2026-11-28) and a bare address opens on
@@ -138,11 +138,23 @@
   var srcOf = function (t) { return KINDS[t.kind].path + '?' + (t.q ? t.q + '&' : '') + 'embed=1'; };
 
   // ── tiles ──
+  // A watchlist row opens its chart in a tile of its own (docs/watchlist-design.md, stage 2): the fifth
+  // tile, never one of the reader's four and never in the address. On a desktop in List view it is the
+  // only tile shown, beside the list, and the four panes are not loaded at all. On a phone it takes the
+  // screen when a row is touched, with the way back where the switcher was.
+  var DET = MAX, detail = null, phoneDetail = false;
+  var wl = $('wl'), seg = $('ws-view');
+  var listMode = function () { return view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist; };
+  var detMode = function () { return narrow() ? phoneDetail && !!detail : listMode(); };
   var els = [];
   function build() {
     grid.innerHTML = ''; els = [];
-    for (var i = 0; i < MAX; i++) (function (i) {
-      var tile = document.createElement('section'); tile.className = 'ws-tile'; tile.setAttribute('aria-label', 'Chart ' + (i + 1));
+    for (var i = 0; i < MAX; i++) mkTile(i);
+  }
+  // one tile; the fifth (DET), which a watchlist row opens in, is made when a row first opens
+  function mkTile(i) {
+    (function (i) {
+      var tile = document.createElement('section'); tile.className = 'ws-tile' + (i === DET ? ' ws-det' : ''); tile.setAttribute('aria-label', 'Chart ' + (i + 1));
       var head = document.createElement('div'); head.className = 'ws-tile-head';
       var sel = document.createElement('select'); sel.className = 'ws-sel'; sel.setAttribute('aria-label', 'Chart ' + (i + 1) + ' shows');
       TYPES.forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.label; sel.appendChild(o); });
@@ -180,7 +192,7 @@
       });
       head.appendChild(sel); head.appendChild(meas); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els.push({ tile: tile, sel: sel, meas: meas, head: head, grow: grow, shut: shut, frame: null, loaded: '' });
+      els[i] = { tile: tile, sel: sel, meas: meas, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -217,6 +229,9 @@
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
+    // A row's chart gets a frame of its own each time: a frame sent to a new address adds a step to the
+    // browser's history, and the phone's Back would then step the chart back instead of returning to the list.
+    if (i === DET && e.frame) { e.frame.remove(); e.frame = null; }
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
       e.frame.addEventListener('load', function () { try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
@@ -226,18 +241,21 @@
     e.loaded = srcOf(t); e.frame.src = e.loaded;
   }
   function show() {
-    var one = narrow();
+    var one = narrow(), det = detMode();
+    if (one && phoneDetail && !det) phoneDetail = false;
     if (state.max >= state.n || one) state.max = -1;
     var alone = state.max >= 0;
-    grid.setAttribute('data-n', String(alone ? 1 : state.n));
+    grid.setAttribute('data-n', String(alone || det ? 1 : state.n));
+    $('ws').classList.toggle('ws-detailing', det);
     if (state.cur >= state.n) state.cur = 0;
     els.forEach(function (e, i) {
-      var on = one ? i === state.cur : alone ? i === state.max : i < state.n;
+      var on = i === DET ? det && !!state.tiles[DET] : det ? false : one ? i === state.cur : alone ? i === state.max : i < state.n;
       e.grow.hidden = state.n < 2 || one; e.shut.hidden = state.n < 2; e.tile.classList.toggle('ws-nodots', state.n < 2); solo(e); menu(e);
       e.grow.classList.toggle('on', alone); e.grow.title = alone ? 'Show all ' + state.n + ' charts' : 'Show this chart alone'; e.grow.setAttribute('aria-label', e.grow.title);
       e.tile.hidden = !on;
-      if (on && !e.frame) load(i);
+      if (on && (!e.frame || (i === DET && e.loaded !== srcOf(state.tiles[DET])))) load(i);
     });
+    drawDetail();
     $('ws-n').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.n === state.n)); });
     placeCopy(); drawTabs(); fitOne();
   }
@@ -287,7 +305,7 @@
     closePanel(); state.max = -1;
     state.tiles.push(state.tiles.splice(i, 1)[0]); state.n--;
     if (state.cur >= state.n) state.cur = state.n - 1;
-    els.forEach(function (e, j) { if (e.frame && e.loaded !== srcOf(state.tiles[j])) load(j); });
+    els.forEach(function (e, j) { if (j < MAX && e.frame && e.loaded !== srcOf(state.tiles[j])) load(j); });
     show(); writeAddress();
   }
   // A phone's switcher, under the chart (2026-11-29): an arrow each side of the pane's name and
@@ -302,7 +320,7 @@
   // in that time ends the first at once. A pane met for the first time slides in while it loads.
   var slide = null;
   function step(d) {
-    if (state.n < 2) return;
+    if (state.n < 2 || detMode()) return;
     closePanel(); if (slide) slide();
     var from = els[state.cur].tile;
     state.cur = (state.cur + d + state.n) % state.n; show();
@@ -329,6 +347,16 @@
   function drawTabs() {
     els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.insertBefore(e.sel, e.head.firstChild); });
     tabs.innerHTML = '';
+    tabs.classList.toggle('ws-tabs-back', narrow() && detMode());
+    if (narrow() && detMode()) {      // a row's chart on a phone: the way back, where the switcher was
+      var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'ws-back'; bk.id = 'ws-back';
+      bk.innerHTML = '<svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Watchlist</span>';
+      bk.addEventListener('click', closeRow);
+      var nm = document.createElement('span'); nm.className = 'ws-where'; nm.id = 'ws-where'; nm.innerHTML = '<b></b>'; nm.firstChild.textContent = detail.title;
+      var go = document.createElement('a'); go.className = 'ws-full'; go.href = detail.url || '#'; go.textContent = 'Page \u203a'; go.setAttribute('aria-label', 'Open ' + detail.title + ' on its own page');
+      tabs.appendChild(bk); tabs.appendChild(nm); tabs.appendChild(go);
+      return;
+    }
     var mk = function (cls, label, html, fn) {
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
       b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); tabs.appendChild(b); return b;
@@ -491,6 +519,7 @@
         var q = clean(ev.data.search).split(';').join('&');
         if (state.tiles[i].kind === kind && clean(state.tiles[i].q) === clean(q)) return;   // the page restating what it was given: a bare address stays bare
         state.tiles[i] = T(kind, q);
+        if (i === DET) { els[i].loaded = srcOf(state.tiles[i]); return; }   // the detail's own settings: not the reader's arrangement, not in the address
         els[i].sel.value = typeOf(state.tiles[i]);
         writeAddress(); drawTabs();
         return;
@@ -572,19 +601,66 @@
     box.appendChild(no); back.appendChild(box); document.body.appendChild(back);
     list.firstChild.focus();
   }
+  if (ADD) view = 'grid';          // a chart just added is a pane: the panes are what the reader should see (this visit)
   build(); show();
-  // the two views: the watchlist beside the panes, or the panes alone
-  var wl = $('wl'), seg = $('ws-view');
+  // ── a row's chart (stage 2) ──
+  var EVENTS = null;
+  function openRow(row, how) {       // how.auto: the list choosing its first row as it draws, not the reader
+    if (!row || !row.pane || !KINDS[row.pane.kind]) return;
+    detail = row; state.tiles[DET] = T(row.pane.kind, row.pane.q);
+    if (!els[DET]) mkTile(DET);
+    if (narrow()) {
+      if (how && how.auto) return;
+      closePanel(); phoneDetail = true;
+      try { history.pushState({ wlRow: row.key }, ''); } catch (e) {}      // the system's Back, and the app's edge swipe, come back to the list
+    }
+    show();
+  }
+  function closeRow() { if (history.state && history.state.wlRow) { history.back(); return; } phoneDetail = false; closePanel(); show(); }
+  window.addEventListener('popstate', function () { if (phoneDetail) { phoneDetail = false; closePanel(); show(); } });
+  window.addEventListener('message', function (ev) {       // the watchlist as a phone's pane says which row was touched
+    if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-wl-open' || !ev.data.row) return;
+    openRow(ev.data.row);
+  });
+  // a desktop's heading over the chart (what the row is, and its own page) and what was filed lately under it
+  function drawDetail() {
+    var dh = $('wl-dh'), dev = $('wl-ev'); if (!dh || !dev) return;
+    var on = listMode() && !!detail; dh.hidden = !on; if (!on) { dev.hidden = true; return; }
+    dh.innerHTML = '<div class="wl-dn"><span class="wl-dk"></span><h2></h2></div><span class="ws-sp"></span><a class="wl-dgo" target="_top">Open its page \u203a</a>';
+    dh.querySelector('.wl-dk').textContent = detail.kindLabel || ''; dh.querySelector('h2').textContent = detail.title;
+    dh.querySelector('a').href = detail.url || '#';
+    var key = detail.key, tick = detail.ticker, kind = detail.kind;
+    if (kind === 'benchmark' || kind === 'macro') { dev.hidden = true; return; }
+    var fill = function (ev) {
+      if (!detail || detail.key !== key) return;
+      var rows = (ev.events || []).filter(function (e) { return kind === 'issuer' ? e.ticker === tick : e.key === key; }).slice(0, 6);
+      dev.hidden = !rows.length; if (!rows.length) return;
+      var MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+      dev.innerHTML = '<h3>Recent</h3><ul></ul>';
+      rows.forEach(function (e) {
+        var li = document.createElement('li'), d = document.createElement('span'), t = document.createElement('span');
+        d.className = 'wl-ed'; d.textContent = MON[+e.date.slice(5, 7) - 1] + ' ' + (+e.date.slice(8, 10));
+        t.className = 'wl-et'; t.innerHTML = '<b></b> <span></span><small></small>';
+        t.querySelector('b').textContent = (e.ticker || '') + (e.series ? ' ' + e.series : ''); t.querySelector('span').textContent = e.title || ''; t.querySelector('small').textContent = e.detail || '';
+        li.appendChild(d); li.appendChild(t); dev.querySelector('ul').appendChild(li);
+      });
+    };
+    if (EVENTS) fill(EVENTS);
+    else fetch('/abs/performance/data/events.json').then(function (r) { return r.ok ? r.json() : { events: [] }; }).then(function (j) { EVENTS = j; fill(j); }).catch(function () { dev.hidden = true; });
+  }
+  // the two views: the watchlist with a row's chart beside it, or the panes alone
   function setView(v, keep) {
+    var was = listMode();
     view = v === 'grid' ? 'grid' : 'list';
     if (keep) { try { localStorage.setItem(VIEW, view); } catch (e) {} }
-    var on = view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist;
+    var on = listMode();
     $('ws').classList.toggle('ws-listview', on);
-    if (wl) { wl.hidden = !on; if (on) window.CCMWatchlist.mount(wl); }
+    if (wl) { wl.hidden = !on; if (on) window.CCMWatchlist.mount(wl, { onOpen: openRow, select: true }); }
     if (seg) seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === view)); });
+    if (on !== was) { closePanel(); show(); }
     els.forEach(function (e) { if (e.frame) measure(e); });
   }
-  if (seg) seg.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (b) { setView(b.dataset.v, true); window.dispatchEvent(new Event('resize')); } });
+  if (seg) seg.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (b) setView(b.dataset.v, true); });
   setView(view);
   window.addEventListener('resize', function () { setView(view); });
   document.addEventListener('pointerdown', act, true); document.addEventListener('keydown', act, true);

@@ -2,7 +2,9 @@
  * One row for each thing the reader follows: the latest figure, the change since the prior
  * report, a 13-period trend and a status. Read-only at this stage: the rows are the sector
  * benchmarks, what is in the reader's portfolio (the star's store, watch.js) or a starter
- * set when it is empty, and two macro series. A row is a link to its own page.
+ * set when it is empty, and two macro series. A row opens its chart in the Overview (stage 2:
+ * beside the list on a desktop, over the pane on a phone); its link is its own page, which is
+ * where it goes when there is no Overview around it or the reader asks for a new tab.
  * Drawn from one file, /abs/performance/data/watch.json (a macro row from its series file).
  * Used twice: beside the panes on a desktop (workspace.js mounts it) and as a pane's page
  * on a phone (/workspace/watchlist.html). Plain script, no build step. */
@@ -55,7 +57,16 @@
     }
     if (!st && it.st) st = it.st.k === 'deal' ? { k: 'deal', t: 'New deal' } : { k: 'rep', t: 'New report' };
     if (!st && kind === 'deal' && it.state === 'pending') st = { k: 'deal', t: 'Announced' };
-    return { key: it.key, kind: kind, tick: tick, name: name, url: it.url, lab: def.label || '', val: x ? fmt(x.v, f) : '—',
+    // the row's chart: a pane's page and settings, as the Overview's address writes them
+    var ac = it.ac || 'loan', T = it.ticker, all = ac === 'lease' ? 'ALL-LEASE' : 'ALL', pane, what;
+    if (kind === 'benchmark') { pane = ac === 'card' ? { kind: 'card', q: 'sel=ALL' } : { kind: 'perf', q: 'ac=' + ac + '&sel=' + all + '&m=dq_60plus_pct&view=calendar' }; what = 'Sector'; }
+    else if (kind === 'issuer') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + all + ',' + T + '&m=dq_60plus_pct&view=calendar' }; what = 'Issuer'; }
+    else if (kind === 'deal') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + T + '&m=cnl_ratio&view=vintage' }; what = 'Deal'; }
+    else { pane = { kind: 'card', q: 'sel=ALL,' + T + '&m=charge_off_rate' }; what = 'Card trust'; }
+    var sector = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' }[ac] || '';
+    return { key: it.key, kind: kind, ticker: T, pane: pane, kindLabel: what + (sector ? ' \u00b7 ' + sector : ''),
+             title: kind === 'deal' ? tick : kind === 'benchmark' ? it.name : (name ? name + ' (' + T + ')' : T),
+             tick: tick, name: name, url: it.url, lab: def.label || '', val: x ? fmt(x.v, f) : '—',
              chg: x ? change(x.v, x.p, f) : '', sp: x ? x.s : null, asof: x ? per(x.d) : '', st: st };
   }
   function fromSeries(id, j) {
@@ -64,7 +75,9 @@
     var rate = /rate|percent|%/i.test((j.value_label || '') + ' ' + (j.title || '')) && Math.abs(v) < 100;
     var d = p == null ? null : v - p, s = d > 0 ? '+' : d < 0 ? MINUS : '';
     var chg = d == null ? '' : Math.abs(d) < 1e-9 ? 'unch.' : rate ? s + Math.abs(d).toFixed(dec) + ' pp' : s + Math.abs(d / p * 100).toFixed(1) + '%';
-    return { key: 'macro:' + id, kind: 'macro', tick: j.short_label || j.title || id, name: '', lab: j.freq === 'q' || /quarter/i.test(j.freq || '') ? 'Quarterly' : 'Monthly',
+    var cat = encodeURIComponent(j.category || '').replace(/%20/g, '+');
+    return { key: 'macro:' + id, kind: 'macro', ticker: id, pane: { kind: 'macro', q: 'cat=' + cat + '&series=' + encodeURIComponent(id) }, kindLabel: 'Macro series',
+             title: j.title || j.short_label || id, tick: j.short_label || j.title || id, name: '', lab: j.freq === 'q' || /quarter/i.test(j.freq || '') ? 'Quarterly' : 'Monthly',
              url: '/macro/index.html?cat=' + encodeURIComponent(j.category || '').replace(/%20/g, '+') + '&series=' + encodeURIComponent(id),
              val: rate ? (+v).toFixed(dec) + '%' : fmt(v, 'num', Math.abs(v) >= 1000 ? 0 : dec), chg: chg, sp: lin.slice(-13).map(function (r) { return r[1]; }), asof: per(lin[n - 1][0]), st: null };
   }
@@ -76,8 +89,26 @@
       '<span class="wl-tr">' + spark(r.sp) + '<span class="wl-c">' + esc(r.chg) + '</span></span></a>';
   }
 
-  function mount(el) {
+  var ROW = 'ccm.overview.row';      // the row a desktop last had open
+  function mount(el, opts) {
+    opts = opts || {};
     if (!el || el._wl) return; el._wl = true;
+    var shown = {}, picked = null;
+    try { picked = localStorage.getItem(ROW); } catch (e) {}
+    function mark() { Array.prototype.forEach.call(el.querySelectorAll('.wl-r'), function (a) { var on = !!opts.select && a.getAttribute('data-key') === picked; a.classList.toggle('sel', on); if (opts.select) a.setAttribute('aria-current', on ? 'true' : 'false'); }); }
+    function open(key, auto) {
+      var r = shown[key]; if (!r || !opts.onOpen) return false;
+      picked = key; if (opts.select && !auto) { try { localStorage.setItem(ROW, key); } catch (e) {} }
+      mark();
+      // only what the Overview needs, and nothing a message cannot carry
+      opts.onOpen({ key: r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }, { auto: !!auto });
+      return true;
+    }
+    el.addEventListener('click', function (ev) {
+      var a = ev.target.closest ? ev.target.closest('.wl-r') : null;
+      if (!a || !opts.onOpen || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;   // a new tab is still the row's own page
+      if (open(a.getAttribute('data-key'))) ev.preventDefault();
+    });
     el.classList.add('wl');
     el.innerHTML = '<div class="wl-h"><h2>Watchlist</h2><span class="wl-n" id="wl-n"></span><span class="wl-sp1"></span><a class="wl-manage" href="/abs/my-portfolio/" target="_top">Manage ›</a></div>' +
       '<div class="wl-body" role="table" aria-label="Watchlist"><div class="wl-wait">Loading the watchlist…</div></div>';
@@ -98,6 +129,9 @@
         html += '<div class="wl-g" role="rowgroup"><div class="wl-gh"><span>' + g[1] + '</span><span class="wl-gn">' + rs.length + '</span></div>' + rs.map(rowHtml).join('') + '</div>';
       });
       body.innerHTML = html;
+      shown = {}; rows.forEach(function (r) { shown[r.key] = r; });
+      // a desktop always has a row open: the one it had last, else the first
+      if (opts.select && rows.length) { if (!shown[picked]) picked = rows[0].key; open(picked, true); }
       el.querySelector('#wl-n').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       el.classList.toggle('wl-starter', starter);
     }
@@ -110,5 +144,7 @@
     if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch) go().catch(function () {}); });
   }
   window.CCMWatchlist = { mount: mount };
-  var auto = document.getElementById('wl-page'); if (auto) mount(auto);
+  // the pane's page: inside the Overview a touched row is the Overview's to open; on its own, a row is a link
+  var auto = document.getElementById('wl-page');
+  if (auto) mount(auto, window.parent !== window ? { onOpen: function (row) { try { window.parent.postMessage({ type: 'ccm-wl-open', row: row }, location.origin); } catch (e) {} } } : {});
 })();
