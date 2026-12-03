@@ -662,6 +662,10 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   #header .header-disclaimer { display: none; }
   #header .header-right .header-account span { display: none; }
   #header .header-right .header-account { width: 40px; height: 40px; justify-content: center; padding: 0; border-radius: 20px; }
+  /* signed in: the reader's initial in a filled disc, so the button says "you" and not "sign in" */
+  #header .header-right .header-account.in[data-ini] { background: #e8edf9; border-color: #e8edf9; color: #0e1a30; }
+  #header .header-right .header-account.in[data-ini] svg { display: none; }
+  #header .header-right .header-account.in[data-ini]::before { content: attr(data-ini); font: 700 16px/1 var(--font-sans, Inter, system-ui, sans-serif); }
   #header .header-right .btn-primary {
     padding: 7px 12px;
     font-size: 12px;

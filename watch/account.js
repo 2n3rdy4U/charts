@@ -69,8 +69,21 @@
     window.addEventListener("resize", function () { if (el && !el.hidden) place(); });
   }
   var anchor = null;
+  // A phone's keyboard covers the foot of the screen without moving it: the layout viewport stays, the visual one
+  // shrinks. The sheet rides above the keyboard and is no taller than what is left, and the field in hand is in view.
+  function lift() {
+    if (!el) return;
+    var vv = window.visualViewport;
+    if (el.hidden || !phone() || !vv) { el.style.bottom = el.style.maxHeight = ""; return; }
+    var gap = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    el.style.bottom = gap ? gap + "px" : "";
+    el.style.maxHeight = gap ? Math.max(180, Math.round(vv.height - 10)) + "px" : "";
+    var f = document.activeElement;
+    if (gap && f && el.contains(f) && f.scrollIntoView && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)) try { f.scrollIntoView({ block: "nearest" }); } catch (e) {}
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", lift); window.visualViewport.addEventListener("scroll", lift); }
   function place() {
-    el.classList.toggle("ac-foot", phone());
+    el.classList.toggle("ac-foot", phone()); lift();
     el.style.left = el.style.top = el.style.right = ""; el.classList.remove("ac-side", "ac-under", "ac-mid");
     if (phone()) return;
     var w = el.offsetWidth, h = el.offsetHeight;
@@ -96,6 +109,7 @@
     if (!el || el.hidden) return;
     flushRule();
     el.hidden = scrim.hidden = true; el.innerHTML = ""; document.documentElement.classList.remove("ac-open"); clearInterval(auth.again); view = null;
+    lift();
     // the focus goes back where it came from: the caller says where (a bell the list has since redrawn), else what held it
     var done = onClose; onClose = null; if (done) try { done(); } catch (e) {}
     else if (opener && opener.focus && document.contains(opener)) try { opener.focus({ preventScroll: true }); } catch (e) {}
@@ -264,14 +278,14 @@
   }
   // Signed in: what the browser held is on the account, and the alert the reader asked for is on.
   function landed(res) {
-    var w = W(), p = null, said = "";
+    var w = W(), p = null, said = "", me = w.account && String(w.account.first_name || "").trim(), hi = "You're signed in" + (me ? ", " + me : "") + ".";
     try { p = JSON.parse(localStorage.getItem(PEND) || "null"); localStorage.removeItem(PEND); } catch (e) {}
     if (p && p.item && Date.now() - (p.at || 0) < 864e5) {
       var ok = w.has(p.item.key) ? (w.setEmail(p.item.key, true), true) : w.add(p.item, { email: true });
-      said = ok ? "You're signed in. Email is on for " + nameOf(p.item) + "." : "You're signed in. Your account is full, so " + nameOf(p.item) + " was not added.";
+      said = ok ? hi + " Email is on for " + nameOf(p.item) + "." : hi + " Your account is full, so " + nameOf(p.item) + " was not added.";
     }
     var l = (res && res.left) || {}, left = (l.deals || 0) + (l.issuers || 0);
-    if (!said) said = "You're signed in. Tap a bell on your watchlist to get email.";
+    if (!said) said = hi + " Tap a bell on your watchlist to get email.";
     if (left) said += " " + left + " from this browser didn't fit on the account and " + (left === 1 ? "is" : "are") + " still saved here.";
     toast(said); paintButton();
     document.dispatchEvent(new CustomEvent("ccm-watch-change", { detail: { account: true } }));
@@ -410,9 +424,15 @@
     btn.hidden = !accounts || !w || !w.available;
     var a = w && w.account, lab = btn.querySelector("span");
     if (!btn.firstChild || !btn.querySelector("svg")) btn.innerHTML = PERSON + "<span></span>", lab = btn.querySelector("span");
-    lab.textContent = a ? "Account" : "Sign in";
-    btn.setAttribute("aria-label", a ? "Your account" : "Sign in for email alerts");
+    // signed in, the button is the reader's own: the first name beside the figure, and on a phone (no room for a
+    // word) the initial in a filled disc where the bare figure was
+    var first = a ? String(a.first_name || "").trim() : "";
+    lab.textContent = a ? first || "Account" : "Sign in";
+    if (first) btn.setAttribute("data-ini", first.charAt(0).toUpperCase()); else btn.removeAttribute("data-ini");
+    btn.setAttribute("aria-label", a ? "Your account" + (first ? ", " + first : "") : "Sign in for email alerts");
     btn.classList.toggle("in", !!a);
+    // a reader who has just signed in is known from here on: the header's Subscribe goes now, not at the next page (the frame's early script marks later loads)
+    if (a) document.documentElement.classList.add("ccm-subscriber");
   }
   function flash() { try { var m = sessionStorage.getItem(FLASH); if (m) { sessionStorage.removeItem(FLASH); toast(m); } } catch (e) {} }
   function init() {
