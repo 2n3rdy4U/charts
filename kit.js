@@ -284,36 +284,21 @@
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) { last = 0; check(); } });
   })();
 
-  // ── A side strip beside the page (a folding phone, folded; 2026-12-03, a trial) ──
-  // Folded, such a phone keeps a strip down the right edge for its clock and status marks, and
-  // the rest of that strip is empty. IF the phone hands the strip to the page as a right-hand
-  // safe-area inset, the tab bar goes there as a column and the foot of the screen is the
-  // page's again (style.css: html.ccm-strip). If the strip is the phone's own, the inset reads
-  // 0 and nothing here changes anything. Only the home-screen app, upright, never a tile.
-  // "#diag" on any page's address shows what the phone reports, to settle which it is.
+  // ── Back, in the home-screen app (2026-12-03) ──
+  // A browser has a back button; the home-screen app has none, so a reader two pages in had only
+  // the tab bar. In the app, on any page but the home page, the header starts with a back arrow
+  // that goes where the browser's would. Not drawn in a browser (it has its own), on the home
+  // page, in a tile, or when there is nowhere to go back to.
   (function () {
-    var root = document.documentElement, probe = null, box = null;
-    function inset(side) {
-      if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;width:0;height:0'; (document.body || root).appendChild(probe); }
-      probe.style.paddingLeft = 'env(safe-area-inset-' + side + ', 0px)';
-      return Math.round(parseFloat(getComputedStyle(probe).paddingLeft) || 0);
-    }
-    function app() { try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } }
-    function set() {
-      var forced = 0; try { forced = parseInt(sessionStorage.getItem('ccm.strip.test') || '0', 10) || 0; } catch (e) {}
-      var r = forced || inset('right'), top = false; try { top = window === window.top; } catch (e) {}
-      var on = top && !root.classList.contains('ccm-embed') && (forced || app()) && window.innerHeight > window.innerWidth && r >= 60;
-      root.classList.toggle('ccm-strip', !!on);
-      if (on) root.style.setProperty('--ccm-strip', r + 'px'); else root.style.removeProperty('--ccm-strip');
-      if (location.hash === '#diag') {
-        if (!box) { box = document.createElement('pre'); box.style.cssText = 'position:fixed;left:8px;top:90px;z-index:99999;margin:0;padding:10px 12px;background:#fff;color:#111;border:2px solid #0034A5;border-radius:8px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-width:80vw'; document.body.appendChild(box); }
-        var vv = window.visualViewport || {};
-        box.textContent = 'app: ' + app() + '\nwindow: ' + window.innerWidth + ' x ' + window.innerHeight + '\nscreen: ' + screen.width + ' x ' + screen.height
-          + '\nvisual: ' + Math.round(vv.width || 0) + ' x ' + Math.round(vv.height || 0) + '\ninsets  top ' + inset('top') + '  right ' + inset('right') + '  bottom ' + inset('bottom') + '  left ' + inset('left')
-          + '\nstrip: ' + (on ? 'on, ' + r + 'px' : 'off');
-      }
-    }
-    function start() { set(); window.addEventListener('resize', set); window.addEventListener('orientationchange', function () { setTimeout(set, 300); }); window.addEventListener('hashchange', set); }
-    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+    var app = false; try { app = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+    var top = false; try { top = window === window.top; } catch (e) {}
+    var home = /^\/(index\.html|workspace\/(index\.html)?)?$/.test(location.pathname);
+    var header = document.getElementById('header'), brand = header && header.querySelector('.brand');
+    if (!app || !top || home || !brand || window.history.length < 2 || document.getElementById('ccm-back')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'ccm-back'; b.setAttribute('aria-label', 'Back');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15,5 8,12 15,19"/></svg>';
+    b.addEventListener('click', function () { window.history.back(); });
+    header.insertBefore(b, brand);
   })();
 })();
