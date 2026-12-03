@@ -4,22 +4,11 @@
       "id": "workspace",
       "label": "Overview",
       "short_label": "Overview",
-      "description": "Up to four charts on one screen, each with its own issuers and settings. Your arrangement is the site's front page.",
+      "description": "Your watchlist: the issuers, deals, card trusts and macro series you follow, each with its chart. The site's front page.",
       "icon": "grid",
       "badge": null,
       "type": "panel",
       "url": "workspace/index.html",
-      "home": false
-    },
-    {
-      "id": "abs-my-portfolio",
-      "label": "My Portfolio",
-      "short_label": "My Portfolio",
-      "description": "The deals you watch and the issuers you follow.",
-      "icon": "star",
-      "badge": null,
-      "type": "panel",
-      "url": "abs/my-portfolio/index.html",
       "home": false
     },
     {
@@ -90,6 +79,17 @@
       "type": "link",
       "url": "/newsletter/",
       "group": "Insights"
+    },
+    {
+      "id": "library",
+      "label": "Library",
+      "short_label": "Library",
+      "description": "Every briefing from every issue, with its exhibit, searchable in full text.",
+      "icon": "library",
+      "type": "link",
+      "url": "/newsletter/library/",
+      "group": "Insights",
+      "home": false
     },
     {
       "id": "podcast",

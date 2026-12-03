@@ -72,3 +72,19 @@ Promise.all([fetch('data/shelves.json?t='+Date.now()).then(r=>r.json()), loadFil
   buildIssPanel();
   return refresh();
 }).then(()=>{ if(metric==='deals'){ showLens('deals'); syncBasisBar(); } countView(); });
+
+/* ---------- the Overview's threshold (stage 4, 2026-12-02) ----------
+   A deal's row in the Overview may carry a threshold (an email when a figure crosses a value). The Overview
+   tells this page the rule; while the chart is that deal's own curve of that figure (?deal=, by deal age) the
+   kit draws a line at the value, and a drag of its handle is told back. Nothing is kept here. */
+let refRule=null;
+const REF_METRIC={cnl:'cnl_ratio', dq60:'dq_60plus_pct', dq30:'dq_30plus_pct'};
+function drawRef(){
+  const box=el('chart'); if(!box) return;
+  const on=refRule && focusOn() && REF_METRIC[refRule.metric]===metric && output==='chart' && isFinite(+refRule.value);
+  refLine(box, on ? {value:+refRule.value/100, step:0.0005, text:v=>'Your threshold \u00b7 '+(v*100).toFixed(2)+'%',
+    onSet:v=>{ refRule={...refRule, value:+(v*100).toFixed(2)};
+      try{ window.parent.postMessage({type:'ccm-refline-set', value:refRule.value}, location.origin); }catch(e){} }} : null);
+}
+window.addEventListener('message',e=>{ if(e.origin!==location.origin || !e.data || e.data.type!=='ccm-refline') return; refRule=e.data.rule||null; drawRef(); });
+document.addEventListener('ccm-chart-drawn',drawRef);

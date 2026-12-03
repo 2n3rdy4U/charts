@@ -233,3 +233,35 @@ html.ccm-subscriber .ws-news-sub{display:none}
    page inside draws its gear and picker button at the right of the same line, so the frame comes up under the row. */
 .ws-tile.ws-over .ws-tile-top{position:absolute;top:0;left:0;right:0;background:none;pointer-events:none}   /* laid over the frame's first line: the frame starts at the pane's top */
 .ws-tile.ws-over .ws-tile-top > *{pointer-events:auto}
+
+/* ── stage 4 (2026-12-02): the measure as pills in a row's chart, the bell and the enlarge sign on a Grid tile,
+      a deal's threshold over its chart ── */
+.ws-pills{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#eef0f4}
+.ws-pills[hidden]{display:none}
+.ws-pills button{font:600 12px/16px Inter,system-ui,sans-serif;color:#4b5563;background:none;border:0;border-radius:6px;padding:3px 11px;cursor:pointer;white-space:nowrap}
+.ws-pills button:hover{color:#1a202e}
+.ws-pills button[aria-pressed=true]{background:#fff;color:#0034a5;box-shadow:0 1px 2px rgba(17,24,39,.14)}
+.ws-pills button:disabled{opacity:.45;cursor:default}
+.ws-pills button:focus-visible{outline:2px solid #0034a5;outline-offset:1px}
+.ws-tile.ws-haspills .ws-meas{display:none}
+.ws-tile.ws-det.ws-haspills .ws-tile-top{height:28px;padding-top:3px}
+.ws-bell{width:24px;height:24px;margin-left:-4px}
+.ws-bell[hidden]{display:none}
+.ws-bell svg{width:15px;height:15px}
+.ws-exp{display:none}
+.ws-rows .ws-grow span{display:none}
+.ws-rows .ws-grow .ws-exp{display:block;opacity:1;width:14px;height:14px;fill:none;stroke:#5b6270;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ws-rows .ws-grow{width:24px;height:24px;border-radius:6px}
+.ws-rows .ws-grow:hover{background:#eef0f4}
+.ws-rows .ws-grow:hover .ws-exp,.ws-rows .ws-grow.on .ws-exp{stroke:#0034a5}
+.wl-th{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;flex:none;margin:8px 16px 0;padding:7px 12px;border:1px solid #f0cfca;border-radius:8px;background:#fdf6f5;font:12.5px Inter,system-ui,sans-serif;color:#1a202e}
+.wl-th[hidden]{display:none}
+.wl-thl{flex:none;width:22px;height:0;border-top:2px dashed #a3261c}
+.wl-th b{font-weight:600}
+.wl-th em{font-style:normal;color:#5b6270}
+.wl-thf{display:inline-flex;align-items:center;gap:5px}
+.wl-thf input{width:66px;height:28px;box-sizing:border-box;border:1px solid #cfd5df;border-radius:7px;background:#fff;padding:0 8px;text-align:right;font:500 13px Inter,system-ui,sans-serif;color:#1a202e;font-variant-numeric:tabular-nums;margin:0}
+.wl-thf input:focus{border-color:#0034a5;box-shadow:0 0 0 3px #e9eefb;outline:0}
+.wl-thx{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:0;cursor:pointer}
+.wl-thx:hover{text-decoration:underline}
+@media (max-width:900px){ .wl-th{display:none} }

@@ -612,12 +612,55 @@ function fitChart(box,spec){
   const avail=(isEmbed()?tileBottom():window.innerHeight)-box.getBoundingClientRect().top-bottomReserve();
   const over=svg.getBoundingClientRect().height-avail;
   if(over>4 && spec.height-over>=(isEmbed()?80:200)){
-    return vegaEmbed(box,{...spec,height:Math.round(spec.height-over)},VEGA_OPTS).then(()=>describeChart(box)).catch(()=>{});
+    return vegaEmbed(box,{...spec,height:Math.round(spec.height-over)},VEGA_OPTS).then(r=>{ box._view=r&&r.view; describeChart(box); }).catch(()=>{});
   }
 }
+// The drawn chart's view is kept on its box (its scales place a reference line, below), and the box says when it is drawn.
 function embed(box,spec){ if(typeof vegaEmbed==='undefined'){ box.innerHTML='<div class="chartph">loading chart library…</div>'; return; }
-  return vegaEmbed(box,spec,VEGA_OPTS).then(()=>{ describeChart(box); return fitChart(box,spec); })
+  box._view=null;
+  return vegaEmbed(box,spec,VEGA_OPTS).then(r=>{ box._view=r&&r.view; describeChart(box); return fitChart(box,spec); })
+    .then(()=>{ box.dispatchEvent(new CustomEvent('ccm-chart-drawn',{bubbles:true})); })
     .catch(e=>{box.innerHTML='<div class="chartph">chart error: '+esc(e.message)+'</div>';}); }
+/* ---------- a reference line across the plot (2026-12-02: the Overview's threshold on a deal's chart) ----------
+   A dashed line at a value of the y scale, named at its right end, with a handle to drag (or the up and down
+   arrows). Drawn over the chart, not in it, so a redraw of the chart does not have to know of it: the page
+   asks again when its box says "ccm-chart-drawn". o: {value, step, text(v), onSet(v)}; null takes the line away. */
+function refLine(box,o){
+  const old=box.querySelector(':scope > .refline'); if(old) old.remove();
+  const view=box._view, svg=box.querySelector('svg'); if(!o||!view||!svg) return;
+  let ys; try{ ys=view.scale('y'); }catch(e){ return; }
+  if(!ys||!ys.invert) return;
+  if(!document.getElementById('refline-css')){ const st=document.createElement('style'); st.id='refline-css'; st.textContent=
+    '.refline{position:absolute;height:0;border-top:2px dashed #a3261c;z-index:3;pointer-events:none}'
+    +'.refline span{position:absolute;right:20px;bottom:5px;font:600 12px Inter,system-ui,sans-serif;color:#a3261c;background:rgba(255,255,255,.92);padding:1px 6px;border-radius:4px;white-space:nowrap}'
+    +'.refline.low span{bottom:auto;top:5px}'
+    +'.refline button{position:absolute;right:-9px;top:-11px;width:20px;height:20px;padding:0;border-radius:10px;background:#fff;border:2px solid #a3261c;box-shadow:0 1px 4px rgba(0,0,0,.2);cursor:ns-resize;pointer-events:auto;touch-action:none}'
+    +'.refline button::before{content:"";position:absolute;left:4px;top:4px;width:8px;height:8px;background:radial-gradient(circle,#a3261c 1.1px,transparent 1.4px) 0 0/4px 4px}'
+    +'.refline button:focus-visible{outline:2px solid #0034a5;outline-offset:2px}';
+    document.head.appendChild(st); }
+  if(getComputedStyle(box).position==='static') box.style.position='relative';
+  const org=view.origin(), pad=view.padding()||{}, b=box.getBoundingClientRect(), r=svg.getBoundingClientRect();   // the plot's corner: the view's padding, then its origin
+  const left=r.left-b.left+(pad.left||0)+org[0], top=r.top-b.top+(pad.top||0)+org[1], w=view.width(), h=view.height(), step=o.step||0.0005;
+  const line=document.createElement('div'); line.className='refline'; line.style.left=left+'px'; line.style.width=w+'px';
+  const lab=document.createElement('span'), grip=document.createElement('button'); grip.type='button';
+  line.appendChild(lab); line.appendChild(grip); box.appendChild(line);
+  let v=o.value;
+  const place=()=>{ const y=ys(v), off=y<0||y>h, at=Math.max(0,Math.min(h,y));
+    line.style.top=(top+at-1)+'px'; line.classList.toggle('low',at<22);
+    lab.textContent=o.text(v)+(off?(y<0?' (above this chart)':' (below this chart)'):'');
+    grip.setAttribute('aria-label',o.text(v)+'. Drag, or press the up and down arrows, to change it'); };
+  place();
+  const snap=x=>Math.round(x/step)*step;
+  let id=null;
+  grip.addEventListener('pointerdown',e=>{ id=e.pointerId; try{ grip.setPointerCapture(id); }catch(x){} e.preventDefault(); });
+  grip.addEventListener('pointermove',e=>{ if(e.pointerId!==id) return;
+    const y=Math.max(0,Math.min(h,e.clientY-box.getBoundingClientRect().top-top)); v=snap(ys.invert(y)); place(); });
+  const drop=e=>{ if(e.pointerId!==id) return; id=null; if(o.onSet) o.onSet(v); };
+  grip.addEventListener('pointerup',drop); grip.addEventListener('pointercancel',drop);
+  let kt=null;
+  grip.addEventListener('keydown',e=>{ if(e.key!=='ArrowUp'&&e.key!=='ArrowDown') return; e.preventDefault();
+    v=snap(v+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1)); place(); clearTimeout(kt); kt=setTimeout(()=>{ if(o.onSet) o.onSet(v); },500); });
+}
 function hideChips(){ const g=el('seriesgroup'); if(g)g.style.display='none'; const b=el('serieschips'); if(b)b.innerHTML=''; renderTileChips([]); }
 function renderSeriesChips(list, showAxis){   // each chart series: [swatch] name [≡|▋] [L|R]  (live-dashboard chip model)
   const bar=el('serieschips'), g=el('seriesgroup'); if(!bar) return;

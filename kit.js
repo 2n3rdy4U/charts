@@ -176,28 +176,6 @@
   // ── Welcome page: year in the legal line ──
   var y = document.getElementById('ccm-year'); if (y) y.textContent = String(new Date().getFullYear());
 
-  // ── Welcome page: the My Portfolio row says what this browser or account holds.
-  //    watch.js (deferred, after this file) defines CCMWatch before DOMContentLoaded. ──
-  var note = document.getElementById('home-portfolio-note');
-  function portfolioNote() {
-    var W = window.CCMWatch; if (!note || !W || !W.available) return;
-    var d = 0, i = 0;
-    W.list().forEach(function (w) { if (w.kind === 'issuer') i++; else d++; });
-    if (!d && !i) { note.textContent = W.account ? 'Signed in · nothing watched yet' : 'The deals you watch and the issuers you follow'; return; }
-    var parts = [];
-    if (d) parts.push(d + (d === 1 ? ' deal' : ' deals'));
-    if (i) parts.push(i + (i === 1 ? ' issuer' : ' issuers'));
-    note.textContent = (W.account ? 'Signed in · ' : '') + parts.join(', ');
-  }
-  // The header's star is drawn for a reader who has a portfolio (the frame's early script sets
-  // html.ccm-has-portfolio from storage before the first paint; this keeps it in step).
-  function hasPortfolio() {
-    var W = window.CCMWatch; if (!W || !W.available) return;
-    document.documentElement.classList.toggle('ccm-has-portfolio', !!(W.account || W.list().length));
-  }
-  document.addEventListener('DOMContentLoaded', hasPortfolio);
-  document.addEventListener('ccm-watch-change', hasPortfolio);
-  document.addEventListener('ccm-watch-session', hasPortfolio);
   // The home page's logo assembles once a visit: the mark is set once it has been seen.
   if (document.getElementById('welcome')) { try { sessionStorage.setItem('ccm.intro.v1', '1'); } catch (e) {} }
 
@@ -232,11 +210,6 @@
     timer = setTimeout(land, 2300);          // 1.3s to assemble, the words by 1.5s, under a second to read, 0.7s to land: about 3s in all
     o.addEventListener('click', land); document.addEventListener('keydown', land);
   })();
-  if (note) {
-    document.addEventListener('DOMContentLoaded', portfolioNote);
-    document.addEventListener('ccm-watch-change', portfolioNote);
-    document.addEventListener('ccm-watch-session', portfolioNote);
-  }
 
   // ── A phone's browser: one tip, on the second visit, that the site can sit on the home screen
   //    (2026-11-29). Opened from there it has the whole screen, with none of the browser's bars

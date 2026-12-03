@@ -4,14 +4,17 @@
 <meta name="robots" content="noindex">
 <!-- The Overview's "Watchlist" pane (docs/watchlist-design.md, stage 1): the list as a page of its own, so the
      Overview loads it as it loads every pane. It has no frame. The star's store is this origin's, so the
-     pane shows the same portfolio the rest of the site does. -->
+     pane shows the same watchlist the rest of the site does. A bell's sheet is drawn by the Overview around it
+     (its account.js), and by this page's own when it is opened alone. -->
 <style>@font-face{font-family:Inter;src:url(/fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>
-<link rel="stylesheet" href="/workspace/watchlist.css?v=dac8f63c">
+<link rel="stylesheet" href="/workspace/watchlist.css?v=43d7a914">
+<link rel="stylesheet" href="/watch/account.css?v=f31f91b4">
   <script data-goatcounter="https://consumercreditmatters.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head><body>
 <div id="wl-page"></div>
-<script src="/watch/watch.js?v=36c206be"></script>
-<script src="/workspace/watchlist.js?v=0d5014d6"></script>
+<script src="/watch/watch.js?v=bd1a4b42"></script>
+<script src="/watch/account.js?v=d2943b02"></script>
+<script src="/workspace/watchlist.js?v=223f9842"></script>
 <script>
 // the Overview keeps a pane's settings in its address; this pane has none, but says it has loaded
 try { if (window.parent !== window) window.parent.postMessage({ type: 'ccm-tile-state', path: location.pathname, search: '' }, location.origin); } catch (e) {}

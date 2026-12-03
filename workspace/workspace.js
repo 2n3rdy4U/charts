@@ -183,6 +183,8 @@
       };
       var shut = dot('ws-shut', 'Close this chart', X, function () { closeTile(i); });
       var grow = dot('ws-grow', 'Show this chart alone', OUT, function () { closePanel(); state.max = state.max === i ? -1 : i; show(); });
+      // a row's tile has no red dot to pair with (a row is removed in the list, with Edit): its green one is drawn as a plain enlarge sign (workspace.css, .ws-rows)
+      grow.insertAdjacentHTML('beforeend', '<svg class="ws-exp" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>');
       var dots = document.createElement('div'); dots.className = 'ws-dots'; dots.appendChild(shut); dots.appendChild(grow);
       // The tile's own top row (2026-11-28): the dots at its left, the menu beside them (2026-12-01:
       // the pane's right corner is the page's picker button, as on a phone; it was the menu's), the page
@@ -201,9 +203,19 @@
         setTimeout(function () { measure(els[i]); }, 60);
       });
       var name = document.createElement('span'); name.className = 'ws-rowname';      // the row this tile draws (Grid of rows): where the pane menu was
-      head.appendChild(name); head.appendChild(sel); head.appendChild(meas); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
+      // the row's bell beside its name (stage 4): the same bell, and the same sheet, as the row's in the list
+      var bell = document.createElement('button'); bell.type = 'button'; bell.className = 'ac-bell ws-bell'; bell.hidden = true;
+      bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
+      bell.addEventListener('click', function () { var r = tileRow[i]; if (r && wlApi) wlApi.bell(r.key, bell); });
+      // the detail's measure as a row of pills (stage 4): every choice in view, as on the chart's own page and a phone
+      var pills = null;
+      if (i === DET) {
+        pills = document.createElement('div'); pills.className = 'ws-pills'; pills.hidden = true; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Measure');
+        pills.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (!b || b.disabled) return; meas.value = b.dataset.k; meas.dispatchEvent(new Event('change')); });
+      }
+      head.appendChild(name); head.appendChild(bell); head.appendChild(sel); head.appendChild(meas); if (pills) head.appendChild(pills); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els[i] = { tile: tile, sel: sel, meas: meas, name: name, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
+      els[i] = { tile: tile, sel: sel, meas: meas, pills: pills, bell: bell, name: name, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -223,9 +235,10 @@
   function measure(e) {
     var m = e.meas, tabs = [];
     try { tabs = [].slice.call(e.frame.contentDocument.querySelectorAll('.mtabs button')).filter(function (b) { return !b.hidden; }); } catch (x) {}
-    m.hidden = !tabs.length; if (!tabs.length) return;
+    m.hidden = !tabs.length; if (e.pills) e.pills.hidden = !tabs.length || narrow(); e.tile.classList.toggle('ws-haspills', !!e.pills && !e.pills.hidden);
+    if (!tabs.length) return;
     var sig = tabs.map(function (b) { return (b.dataset.metric || b.dataset.tab) + (b.disabled ? '!' : '') + (b.classList.contains('on') ? '*' : ''); }).join(',');
-    if (m.dataset.sig === sig) { var on = tabs.filter(function (b) { return b.classList.contains('on'); })[0]; if (on) m.value = on.dataset.k; return; }   // a choice that did not take (Deals, with no issuer yet) reads as what is drawn
+    if (m.dataset.sig === sig) { var on = tabs.filter(function (b) { return b.classList.contains('on'); })[0]; if (on) m.value = on.dataset.k; pillsOf(e); return; }   // a choice that did not take (Deals, with no issuer yet) reads as what is drawn
     m.dataset.sig = sig; m.innerHTML = '';
     tabs.forEach(function (b) {
       var k = b.dataset.metric || b.dataset.tab; b.dataset.k = k;
@@ -233,6 +246,16 @@
       if (b.classList.contains('on')) o.selected = true;
       m.appendChild(o);
     });
+    pillsOf(e);
+  }
+  function pillsOf(e) {
+    if (!e.pills) return;
+    var have = [].slice.call(e.pills.children), opts = [].slice.call(e.meas.options);
+    if (have.length !== opts.length || have.some(function (b, n) { return b.dataset.k !== opts[n].value || b.disabled !== opts[n].disabled; })) {
+      e.pills.innerHTML = '';
+      opts.forEach(function (o) { var b = document.createElement('button'); b.type = 'button'; b.dataset.k = o.value; b.textContent = o.title || o.textContent; b.disabled = o.disabled; e.pills.appendChild(b); });
+    }
+    [].forEach.call(e.pills.children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === e.meas.value)); });
   }
   function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', narrow()); c.toggle('ws-pick-top', narrow()); c.toggle('ws-pick-desk', !narrow());
     // a desktop pane with a picker: its button and gear are on the top row's own line, at the pane's right corner, so the page comes up under the row
@@ -247,7 +270,7 @@
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
       e.frame.addEventListener('load', function () { if (i < MAX) { try { var markT = function () { tileActed[i] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
         if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
-        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
+        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
@@ -311,6 +334,12 @@
   }
   // The rows on this page of the Grid become the tiles: each tile draws its row's chart, in the view the row was
   // left in. Nothing is loaded here; show() loads a tile that is on the screen and whose address has changed.
+  var wlApi = null;      // the list's word on a row's bell and threshold (watchlist.js)
+  function paintBell(e, r) {
+    var can = !!(wlApi && r && wlApi.canBell(r.key)); e.bell.hidden = !can; if (!can) return;
+    var on = wlApi.bellOn(r.key); e.bell.classList.toggle('on', on); e.bell.setAttribute('aria-pressed', String(on));
+    e.bell.setAttribute('aria-label', (on ? 'Email is on for ' : 'Get email about ') + r.title); e.bell.title = on ? 'Email is on \u00b7 change' : 'Get email about this';
+  }
   function fillGrid() {
     var pages = Math.max(1, Math.ceil(gridRows.length / MAX)); if (gp >= pages) gp = pages - 1; if (gp < 0) gp = 0;
     var slice = gridRows.slice(gp * MAX, gp * MAX + MAX), v = views();
@@ -320,6 +349,7 @@
       var q = v[r.key] || r.pane.q, t = state.tiles[i];
       if (!was || was.key !== r.key || !t || t.kind !== r.pane.kind) { state.tiles[i] = T(r.pane.kind, q); tileActed[i] = false; }
       els[i].name.textContent = r.title; els[i].tile.setAttribute('aria-label', r.title);
+      paintBell(els[i], r);
     }
     $('ws').classList.toggle('ws-norows', !gridRows.length);
     var pg = $('ws-pg');
@@ -677,7 +707,7 @@
     // the list drawing again (a star pressed, a row added) names the row that is already open: its chart is left as it is
     if (how && how.auto && detail && detail.key === row.key && state.tiles[DET]) { detail = row; return; }
     var kept = views()[row.key];
-    detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, kept || row.pane.q);
+    detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, (how && how.q) || kept || row.pane.q);
     if (how && how.auto && !listMode()) return;      // the list's own choice of a row while Grid is shown: remembered, not drawn
     if (!els[DET]) mkTile(DET);
     if (narrow()) {
@@ -696,7 +726,7 @@
   // a desktop's heading over the chart (what the row is, and its own page) and what was filed lately under it
   function drawDetail() {
     var dh = $('wl-dh'), dev = $('wl-ev'); if (!dh || !dev) return;
-    var on = listMode() && !!detail; dh.hidden = !on; if (!on) { dev.hidden = true; return; }
+    var on = listMode() && !!detail; dh.hidden = !on; drawThreshold(); if (!on) { dev.hidden = true; return; }
     dh.innerHTML = '<div class="wl-dn"><span class="wl-dk"></span><h2></h2></div><span class="ws-sp"></span>' +
       (views()[detail.key] ? '<button type="button" class="wl-dvr" id="wl-dvr" title="Go back to the chart this row starts with">Your view \u00b7 <b>Default view</b></button>' : '') +
       '<a class="wl-dgo" target="_top">Open its page \u203a</a>';
@@ -722,6 +752,53 @@
     if (EVENTS) fill(EVENTS);
     else fetch('/abs/performance/data/events.json').then(function (r) { return r.ok ? r.json() : { events: [] }; }).then(function (j) { EVENTS = j; fill(j); }).catch(function () { dev.hidden = true; });
   }
+  // ── a deal's threshold on its chart (stage 4). The row's rule is the star's store's (watch.js); here it is a strip
+  //    over the chart, with the value to type, and a line the chart's own page draws at it, with a handle to drag
+  //    (the kit's reference line: the page is told the rule, and says when the handle has been let go). ──
+  var LONG = { dq30: '30+ day delinquency', dq60: '60+ day delinquency', cnl: 'cumulative net loss', factor: 'pool factor', gl: 'total gain/loss' };
+  var CHARTM = { cnl: 'cnl_ratio', dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct' };
+  var thT = null;
+  function ruleNow() { return listMode() && detail && detail.kind === 'deal' && wlApi ? wlApi.rule(detail.key) : null; }
+  function tellLine() { var e = els[DET]; if (!e || !e.frame) return; try { e.frame.contentWindow.postMessage({ type: 'ccm-refline', rule: ruleNow() }, location.origin); } catch (x) {} }
+  function drawThreshold() {
+    var dh = $('wl-dh'); if (!dh) return;
+    var th = $('wl-th'), rule = ruleNow();
+    if (!th) { th = document.createElement('div'); th.className = 'wl-th'; th.id = 'wl-th'; th.hidden = true; dh.parentNode.insertBefore(th, dh.nextSibling); }
+    var was = !th.hidden; th.hidden = !rule;
+    if (rule) {
+      var key = detail.key, fac = rule.fmt === 'fac', it = wlApi.item(key), cur = it && it.m && it.m[rule.metric], now = cur && cur.v != null ? (fac ? (+cur.v).toFixed(3) : (cur.v * 100).toFixed(2) + '%') : '';
+      var sig = key + '|' + rule.metric + '|' + rule.op + '|' + rule.value;
+      if (th.dataset.sig !== sig && document.activeElement !== th.querySelector('input')) {
+        th.dataset.sig = sig;
+        th.innerHTML = '<i class="wl-thl" aria-hidden="true"></i><label for="wl-thv"><b>Threshold</b> \u00b7 email me when ' + (LONG[rule.metric] || rule.metric) + ' is ' + (rule.op === 'below' ? 'below' : 'above') + '</label>' +
+          '<span class="wl-thf"><input id="wl-thv" type="number" step="any" inputmode="decimal"><span>' + (fac ? '' : '%') + '</span></span>' +
+          (now ? '<em>Now ' + now + '</em>' : '') + (CHARTM[rule.metric] ? '' : '<em>Not drawn on a chart</em>') + '<span class="ws-sp"></span><button type="button" class="wl-thx">Remove</button>';
+        var inp = th.querySelector('input'); inp.value = fac ? rule.value : (+rule.value).toFixed(2);
+        var save = function () { clearTimeout(thT); var v = parseFloat(inp.value), r = wlApi.rule(key); if (isNaN(v) || !r || +r.value === v) return; th.dataset.sig = key + '|' + r.metric + '|' + r.op + '|' + v; wlApi.setRule(key, Object.assign({}, r, { value: v })); tellLine(); };
+        inp.addEventListener('input', function () { clearTimeout(thT); thT = setTimeout(save, 700); }); inp.addEventListener('change', save);
+        th.querySelector('.wl-thx').addEventListener('click', function () { wlApi.setRule(key, null); drawThreshold(); });
+      }
+    } else th.dataset.sig = '';
+    if (was !== !th.hidden) { fitOne(); window.dispatchEvent(new Event('resize')); }
+    tellLine();
+  }
+  // the chart's handle was let go at a value: that is the rule now
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-refline-set' || !els[DET] || !els[DET].frame || els[DET].frame.contentWindow !== ev.source) return;
+    var r = ruleNow(), v = +ev.data.value; if (!r || !isFinite(v)) return;
+    wlApi.setRule(detail.key, Object.assign({}, r, { value: v })); drawThreshold();
+  });
+  // "Show it on the chart", from the row's sheet: the row opens on the deal's own curve of the figure the rule is on
+  function showLine(key) {
+    var row = gridRows.filter(function (r) { return r.key === key; })[0], r = wlApi && wlApi.rule(key); if (!row || !r) return;
+    if (view !== 'list') setView('list', true);
+    var q = row.pane.q, m = CHARTM[r.metric];
+    if (m) { var p = new URLSearchParams(q); p.set('m', m); p.set('view', 'vintage'); q = decodeURIComponent(p.toString()); }
+    openRow(row, { q: q });
+  }
+  function alertsChanged() { for (var i = 0; i < MAX; i++) if (els[i] && tileRow[i]) paintBell(els[i], tileRow[i]); drawThreshold(); }
+  document.addEventListener('ccm-watch-change', alertsChanged); document.addEventListener('ccm-watch-session', alertsChanged);
+
   // the two views: the watchlist with a row's chart beside it, or the panes alone
   function setView(v, keep) {
     var was = listMode();
@@ -730,7 +807,8 @@
     var on = listMode();
     $('ws').classList.toggle('ws-listview', on);
     // the list is mounted whenever the rows are the Overview, shown or not: Grid draws from it
-    if (wl) { wl.hidden = !on; if (ROWS && !narrow() && window.CCMWatchlist) window.CCMWatchlist.mount(wl, { onOpen: openRow, select: true, onRows: function (rows) { gridRows = rows; if (!detMode()) show(); } }); }
+    if (wl) { wl.hidden = !on; if (ROWS && !narrow() && window.CCMWatchlist) wlApi = window.CCMWatchlist.mount(wl, { onOpen: openRow, select: true, onRows: function (rows) { gridRows = rows; if (!detMode()) show(); },
+                                             onBells: alertsChanged, onLine: showLine }) || wlApi; }
     if (seg) seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === view)); });
     if (on !== was) { closePanel(); show(); }
     els.forEach(function (e) { if (e.frame) measure(e); });

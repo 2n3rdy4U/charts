@@ -31,7 +31,7 @@
 (function () {
   "use strict";
   var KEY = "ccm.watch.v1", FREE_DEALS = 3, FREE_ISSUERS = 3;
-  var PAGE = "/abs/my-portfolio/", PAGE_NAME = "My Portfolio";
+  var PAGE = "/", PAGE_NAME = "Watchlist";   // the Overview: My Portfolio became its watchlist (stage 4, 2026-12-02)
   function isIssuer(x) { return (x.kind || "deal") === "issuer"; }
   var SCRIPT_EL = document.currentScript;
   // The stylesheet takes this script's version (?v=…, stamped at publish and covering both files),
@@ -39,7 +39,7 @@
   var VER = SCRIPT_EL && SCRIPT_EL.src ? (/\?v=[0-9a-f]+$/.exec(SCRIPT_EL.src) || [""])[0] : "";
   var CSS_URL = (SCRIPT_EL && SCRIPT_EL.src ? new URL("./watch.css", SCRIPT_EL.src).toString() : "/watch/watch.css") + VER;
   var CONFIG_URL = SCRIPT_EL && SCRIPT_EL.src ? new URL("./alerts.json", SCRIPT_EL.src).toString() : "/watch/alerts.json";
-  var SAVE_FAILED = "Couldn't save that change. Your portfolio is as it was — try again in a moment.";
+  var SAVE_FAILED = "Couldn't save that change. Your watchlist is as it was. Try again in a moment.";
 
   // ── the browser's own store ─────────────────────────────────────
   function blank() { return { v: 1, items: {}, rules: {}, seen: {}, lastVisit: null }; }
@@ -98,14 +98,16 @@
       if (isIssuer(item)) return c.issuers >= lim.issuers ? "issuers" : "";
       return c.deals >= lim.deals ? "deals" : "";
     },
-    add: function (item) {
-      var s = store();
+    // The star puts a thing on the watchlist; whether it emails is the bell's word (stage 4,
+    // 2026-12-02: until then a signed-in star turned email on). opts.email says so at the add.
+    add: function (item, opts) {
+      var s = store(), mail = !!(opts && opts.email);
       if (W.room(item)) return false;
       var was = s.items[item.key];
-      s.items[item.key] = Object.assign({ added: new Date().toISOString() }, was || {}, item, sess ? { email_on: was ? was.email_on !== false : true } : {});
+      s.items[item.key] = Object.assign({ added: new Date().toISOString() }, was || {}, item, sess ? { email_on: was ? was.email_on !== false : mail } : {});
       if (!save()) return false;
       if (sess && !was) remote(api("/rest/v1/items", { method: "POST", prefer: "return=minimal",
-                                    body: { reader_id: sess.reader.id, key: item.key, email_on: true, rule: s.rules[item.key] || null } }),
+                                    body: { reader_id: sess.reader.id, key: item.key, email_on: mail, rule: s.rules[item.key] || null } }),
                               function () { delete s.items[item.key]; }, item.key, { duplicate: true });
       return true;
     },
@@ -129,7 +131,7 @@
       return true;
     },
     // Per-item email switch (signed in only; the browser's list has no email).
-    emailOn: function (key) { var it = store().items[key]; return !!it && it.email_on !== false; },
+    emailOn: function (key) { var it = store().items[key]; return !!sess && !!it && it.email_on !== false; },
     setEmail: function (key, on) {
       var s = store(), it = s.items[key]; if (!sess || !it) return false;
       var was = it.email_on; it.email_on = !!on;
@@ -264,11 +266,11 @@
         return;
       }
       if (iss ? n.issuers >= caps.issuers : n.deals >= caps.deals) { left[iss ? "issuers" : "deals"]++; return; }
-      c.items[k] = Object.assign({}, it, { email_on: true });
+      c.items[k] = Object.assign({}, it, { email_on: false });   // on the watchlist; an email is asked for with its bell
       if (rule) { c.rules[k] = rule; moved.rules++; }
       if (iss) n.issuers++; else n.deals++;
       moved[iss ? "issuers" : "deals"]++;
-      reqs.push(api("/rest/v1/items", { method: "POST", prefer: "return=minimal", body: { reader_id: sess.reader.id, key: k, email_on: true, rule: rule } })
+      reqs.push(api("/rest/v1/items", { method: "POST", prefer: "return=minimal", body: { reader_id: sess.reader.id, key: k, email_on: false, rule: rule } })
                 .catch(function (e) { if (e.status === 409 || e.code === "23505") return; delete c.items[k]; delete c.rules[k]; moved[iss ? "issuers" : "deals"]--; if (rule) moved.rules--; }));
     });
     saveSession();
@@ -415,9 +417,8 @@
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     var item = itemOf(btn), label = btn.querySelector(".ccm-star-label"), iss = isIssuer(item);
     var verb = iss ? (on ? "Following " : "Follow ") : (on ? "Watching " : "Watch ");
-    btn.setAttribute("aria-label", verb + item.name + (iss ? " for new deals" : ""));
-    btn.title = iss ? (on ? "Following new deals from this issuer · click to stop" : "Follow this issuer: hear when it brings a new deal")
-                    : (on ? "In " + PAGE_NAME + " · click to remove" : "Add to " + PAGE_NAME);
+    btn.setAttribute("aria-label", verb + item.name);
+    btn.title = on ? "On your watchlist · click to remove" : "Add to your watchlist";
     if (label) label.textContent = iss ? (on ? "Following" : "Follow") : (on ? "Watching" : "Watch");
   }
   function toast(msg, href) {
@@ -453,14 +454,13 @@
         var why = W.room(item);
         toast(sess ? (why === "issuers" ? "Your account follows " + lim.issuers + " issuers. Unfollow one to add this one."
                                         : "Your account holds " + lim.deals + " deals. Remove one to add this one.")
-                   : (why === "issuers" ? "A free portfolio follows " + lim.issuers + " issuers. Unfollow one to add this one."
-                                        : "A free portfolio holds " + lim.deals + " deals. Remove one to add this one."), PAGE);
+                   : (why === "issuers" ? "A watchlist follows " + lim.issuers + " issuers in this browser. Unfollow one to add this one."
+                                        : "A watchlist holds " + lim.deals + " deals in this browser. Remove one to add this one."), PAGE);
         return;
       }
       paint(btn, on); ping(on, item);
       document.querySelectorAll('.ccm-star[data-watch="' + CSS.escape(item.key) + '"]').forEach(function (b) { if (b !== btn) paint(b, on); });
-      toast(isIssuer(item) ? (on ? (sess ? "Following · email on for new deals from this issuer." : "Following · you will see its new deals in " + PAGE_NAME + ".") : "No longer following.")
-                           : (on ? (sess ? "Added to " + PAGE_NAME + " · email on for this deal." : "Added to " + PAGE_NAME + " · saved in this browser only.") : "Removed from " + PAGE_NAME + "."), on ? PAGE : null);
+      toast(on ? "Added to your watchlist." + (sess ? " Its bell there turns on email." : "") : "Removed from your watchlist.", on ? PAGE : null);
       changed({ key: item.key, on: on, count: W.count() });
     });
   }
@@ -470,6 +470,19 @@
     if (document.querySelector('link[href="' + CSS_URL + '"]')) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = CSS_URL; document.head.appendChild(l);
   }
+  // The stores are one origin's localStorage, and each document keeps them in memory: the Overview
+  // and its phone pane, or two tabs. A change made in one is read again in the others.
+  function reload() {
+    cache = null; load(); loadSession();
+    document.querySelectorAll(".ccm-star").forEach(function (b) { if (b.dataset.watch) paint(b, W.has(b.dataset.watch)); });
+  }
+  W.reload = reload;
+  window.addEventListener("storage", function (e) {
+    if (e.key !== KEY && e.key !== SKEY && e.key !== null) return;
+    var was = !!sess; reload();
+    if (was !== !!sess) document.dispatchEvent(new CustomEvent("ccm-watch-session", { detail: { signedIn: !!sess, elsewhere: true } }));
+    changed({ elsewhere: true });
+  });
   function init() {
     load(); probe(); loadSession(); landing(); scan();
     // Rows the page fetches later (the performance page's Deals table) get their star too.

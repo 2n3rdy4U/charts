@@ -167,20 +167,20 @@ html, body {
 
 #header .header-right a:hover { color: var(--color-shell-text); }
 
-/* My Portfolio from every page (2026-11-26): a star with its label at the top
-   right, the convention for "mine"; the label goes on a phone, the star stays
-   at a 44px target. */
-#header .header-right .header-portfolio {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 4px;
+/* The account from every page (stage 4, 2026-12-02): "Sign in" or "Account" at the top right,
+   where the My Portfolio star was (site/shell/watch/account.js names it and unhides it when
+   accounts are on). A phone keeps the figure alone, at a 44px target. */
+#header .header-right .header-account {
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 600 13px/1 var(--font-sans, Inter, system-ui, sans-serif);
+  color: var(--color-shell-text); background: none;
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: 8px;
+  padding: 7px 12px; cursor: pointer; transition: background var(--transition);
 }
-#header .header-right .header-portfolio .header-star { flex-shrink: 0; }
-/* Drawn for a reader who has a portfolio (something starred here, or signed in): the frame's
-   early script sets the class before the first paint. To anyone else a bare star says nothing. */
-html:not(.ccm-has-portfolio) #header .header-right .header-portfolio { display: none; }
+#header .header-right .header-account[hidden] { display: none; }
+#header .header-right .header-account:hover { background: rgba(255, 255, 255, .12); }
+#header .header-right .header-account:focus-visible { outline: 2px solid #9db8ff; outline-offset: 2px; }
+#header .header-right .header-account svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* SUBSCRIBE CTA — emerald green to distinguish from the blue
    selected-nav-pill state (both used the same accent blue before, which
@@ -660,8 +660,8 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
   /* Hide the header disclaimer link on mobile to keep the compact header
      uncluttered — the welcome-screen legal line carries the link on mobile. */
   #header .header-disclaimer { display: none; }
-  #header .header-right .header-portfolio span { display: none; }
-  #header .header-right .header-portfolio { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  #header .header-right .header-account span { display: none; }
+  #header .header-right .header-account { width: 40px; height: 40px; justify-content: center; padding: 0; border-radius: 20px; }
   #header .header-right .btn-primary {
     padding: 7px 12px;
     font-size: 12px;
