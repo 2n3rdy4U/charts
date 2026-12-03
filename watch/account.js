@@ -71,6 +71,7 @@
   var anchor = null;
   // A phone's keyboard covers the foot of the screen without moving it: the layout viewport stays, the visual one
   // shrinks. The sheet rides above the keyboard and is no taller than what is left, and the field in hand is in view.
+  function inApp() { try { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } }
   function lift() {
     if (!el) return;
     var vv = window.visualViewport;
@@ -220,16 +221,20 @@
         '<p class="ac-small">One message a day at most. Your alerts are kept on the account, so they follow you to any device. We hold your name and email address, nothing else. <a class="ac-link" href="/privacy/">Privacy ›</a></p>';
       show(html, { mode: "mid", label: "Sign in", focus: "#ac-email" });
     } else if (stateName === "check") {
+      // The home-screen app is its own browser to the phone: the email's link opens the phone's browser and signs
+      // THAT in, never the app. There the code is the way in, so its boxes lead and the link is named for what it does.
+      var app = inApp();
       html = HEAD("Check your email") +
-        '<p class="ac-p">We sent a sign-in link to <b class="ac-addr">' + esc(auth.email) + "</b>. <b>Open the link and you're in.</b> Nothing to type here.</p>" +
-        '<p class="ac-p" id="ac-other"><button type="button" class="ac-link" data-ac="code">Reading the email on another device? Type the code from it instead ›</button></p>' +
-        '<form class="ac-form" id="ac-code-form" novalidate hidden><div class="full"><label for="ac-c1">The six-digit code from the email</label><div class="ac-code" id="ac-codebox">' +
+        (app ? '<p class="ac-p">We sent a sign-in email to <b class="ac-addr">' + esc(auth.email) + "</b>. <b>Type the six-digit code from it here.</b> The link in that email opens your browser, not this app.</p>"
+             : '<p class="ac-p">We sent a sign-in link to <b class="ac-addr">' + esc(auth.email) + "</b>. <b>Open the link and you're in.</b> Nothing to type here.</p>" +
+               '<p class="ac-p" id="ac-other"><button type="button" class="ac-link" data-ac="code">Reading the email on another device? Type the code from it instead ›</button></p>') +
+        '<form class="ac-form" id="ac-code-form" novalidate' + (app ? "" : " hidden") + '><div class="full"><label for="ac-c1">The six-digit code from the email</label><div class="ac-code" id="ac-codebox">' +
         [1, 2, 3, 4, 5, 6].map(function (i) { return '<input id="ac-c' + i + '" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="' + (i === 1 ? "one-time-code" : "off") + '" aria-label="Digit ' + i + '">'; }).join("") + "</div></div>" +
         '<div class="full"><button type="submit" class="ac-btn ac-btn-primary" id="ac-verify">Sign in with the code</button></div></form>' +
         '<p class="ac-err ac-p" id="ac-err" role="alert" hidden></p>' +
         '<p class="ac-p ac-wait" id="ac-again">Didn\'t get it? Check your spam folder. You can send again in <b id="ac-secs">30</b>s.</p>' +
         '<p class="ac-small">The link and the code work once, for 15 minutes. <button type="button" class="ac-link" data-ac="form">Wrong address? Start over.</button></p>';
-      show(html, { mode: "mid", label: "Check your email", focus: ".ac-x" });
+      show(html, { mode: "mid", label: "Check your email", focus: app ? "#ac-c1" : ".ac-x" });
       var n = 30; clearInterval(auth.again);
       auth.again = setInterval(function () {
         n--; var s = document.getElementById("ac-secs"), box = document.getElementById("ac-again"); if (!box) { clearInterval(auth.again); return; }
