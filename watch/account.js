@@ -221,14 +221,16 @@
         '<p class="ac-small">One message a day at most. Your alerts are kept on the account, so they follow you to any device. We hold your name and email address, nothing else. <a class="ac-link" href="/privacy/">Privacy ›</a></p>';
       show(html, { mode: "mid", label: "Sign in", focus: "#ac-email" });
     } else if (stateName === "check") {
-      // The home-screen app is its own browser to the phone: the email's link opens the phone's browser and signs
-      // THAT in, never the app. There the code is the way in, so its boxes lead and the link is named for what it does.
+      // One email, two ways in, both always offered (2026-12-03): the link, or the six-digit code typed here. The code
+      // was behind a line about "another device", which a reader in the home-screen app (same phone, its own storage:
+      // the link opens the phone's browser and signs THAT in, never the app) had no reason to tap. In the app the
+      // code is the only way, so it is said first and its first box has the focus.
       var app = inApp();
       html = HEAD("Check your email") +
-        (app ? '<p class="ac-p">We sent a sign-in email to <b class="ac-addr">' + esc(auth.email) + "</b>. <b>Type the six-digit code from it here.</b> The link in that email opens your browser, not this app.</p>"
-             : '<p class="ac-p">We sent a sign-in link to <b class="ac-addr">' + esc(auth.email) + "</b>. <b>Open the link and you're in.</b> Nothing to type here.</p>" +
-               '<p class="ac-p" id="ac-other"><button type="button" class="ac-link" data-ac="code">Reading the email on another device? Type the code from it instead ›</button></p>') +
-        '<form class="ac-form" id="ac-code-form" novalidate' + (app ? "" : " hidden") + '><div class="full"><label for="ac-c1">The six-digit code from the email</label><div class="ac-code" id="ac-codebox">' +
+        '<p class="ac-p">We sent a sign-in email to <b class="ac-addr">' + esc(auth.email) + "</b>. " +
+        (app ? "<b>Type the six-digit code from it here.</b> The link in that email opens your browser, not this app.</p>"
+             : "<b>Open the link in it and you're in</b>, or type its six-digit code here.</p>") +
+        '<form class="ac-form" id="ac-code-form" novalidate><div class="full"><label for="ac-c1">The six-digit code from the email</label><div class="ac-code" id="ac-codebox">' +
         [1, 2, 3, 4, 5, 6].map(function (i) { return '<input id="ac-c' + i + '" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="' + (i === 1 ? "one-time-code" : "off") + '" aria-label="Digit ' + i + '">'; }).join("") + "</div></div>" +
         '<div class="full"><button type="submit" class="ac-btn ac-btn-primary" id="ac-verify">Sign in with the code</button></div></form>' +
         '<p class="ac-err ac-p" id="ac-err" role="alert" hidden></p>' +
@@ -359,7 +361,7 @@
     else if (what === "line") { flushRule(); var go = ctx.onLine; onClose = null; close(); if (go) go(); }
     else if (what === "form") drawAuth("form");
     else if (what === "again") sendLink(true);
-    else if (what === "code") { document.getElementById("ac-code-form").hidden = false; document.getElementById("ac-other").hidden = true; place(); document.getElementById("ac-c1").focus(); }
+    else if (what === "code") { document.getElementById("ac-c1").focus(); }
     else if (what === "edit-name") { editing = "name"; drawAccount('#ac-name input'); }
     else if (what === "edit-email") { editing = "email"; drawAccount('#ac-newmail input'); }
     else if (what === "edit-cancel") { editing = ""; drawAccount(".ac-x"); }
