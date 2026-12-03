@@ -42,6 +42,22 @@
 .wl-ed{flex:none;width:46px;color:#5b6270;font-variant-numeric:tabular-nums}
 .wl-et small{display:block;color:#5b6270;font-size:11.5px}
 .ws-det .ws-dots,.ws-det .ws-sel:not(.ws-meas){display:none}
+/* Grid of rows (.ws-rows, 2026-12-02): a tile is one of the watchlist's rows, so it has the row's name where the
+   pane menu was, no close dot (a row is removed in the list), and the bar has a pager and no layout to set */
+.ws-rowname{display:none;font:600 12.5px Inter,system-ui,sans-serif;color:#1a202e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;align-self:center;margin-right:4px}
+.ws-rows .ws-tile:not(.ws-det) .ws-rowname{display:inline-block}
+.ws-rows .ws-tile .ws-sel:not(.ws-meas),.ws-rows .ws-tile .ws-shut{display:none}
+.ws-rows .ws-lab.ws-lay,.ws-rows #ws-n,.ws-rows .ws-mine{display:none}
+.ws-rows.ws-listview #ws-copy{display:none}
+.ws-rows.ws-norows:not(.ws-listview) .ws-grid::before{content:"Your watchlist is empty. Switch to List to add an issuer, a deal, a card trust or a macro series.";display:block;padding:40px 24px;color:#5b6270;font-size:13.5px}
+.ws-rows.ws-norows:not(.ws-listview) .ws-tile{display:none}
+.ws-pg{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#5b6270;margin-right:6px}
+.ws-pg[hidden]{display:none}
+.ws-pg b{font-weight:600;color:#1a202e;font-variant-numeric:tabular-nums}
+.ws-pg button{width:28px;height:28px;border:1px solid #cfd5df;border-radius:7px;background:#fff;color:#1a202e;font-size:16px;line-height:1;cursor:pointer}
+.ws-pg button:disabled{opacity:.4;cursor:default}
+.ws-pg button:focus-visible{outline:2px solid #0034a5;outline-offset:1px}
+.ws-tabs.ws-tabs-off{display:none !important}
 /* the bar's pane controls belong to Grid: a list has no layout to set */
 .ws-listview .ws-lab.ws-lay,.ws-listview #ws-n,.ws-listview .ws-mine{display:none}
 .ws-view{margin-right:6px}
@@ -123,6 +139,7 @@
   .ws-grid,.ws-grid[data-n]{display:block;padding:8px 0 0;overflow:visible}
   .ws-body{display:block;flex:none} .ws-body > aside{display:none}
   .ws-right{display:block} .wl-dh,.wl-ev{display:none}
+  .ws-rows #ws-copy{display:none}       /* a phone's Overview is the list: there is no arrangement of charts to send */
   /* a row's chart on a phone: the way back at the left of the switcher's row, the row's name, its own page */
   .ws-tabs.ws-tabs-back{justify-content:space-between;gap:10px;padding-left:10px;padding-right:14px}
   .ws-back{display:inline-flex;align-items:center;gap:4px;font:600 15px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:10px 8px;margin:-6px 0;cursor:pointer;flex:none}

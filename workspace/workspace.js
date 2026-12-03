@@ -78,6 +78,7 @@
   }
   function recall() { try { return parse(localStorage.getItem(MEM) || ''); } catch (e) { return { n: 0, tiles: [] }; } }
   function writeAddress(tidy) {
+    if (ROWS) return;          // the rows are kept by the list (watchlist.js); the address stays bare
     var a = address();
     if (!HOME) { try { history.replaceState(null, '', a); } catch (e) {} }     // the home page's address stays "/"
     if (!tidy && BARE) { try { localStorage.setItem(MEM, a.split('?')[1]); if (acted) localStorage.setItem(MINE, '1'); } catch (e) {} mine(); }
@@ -90,6 +91,7 @@
   function kinds(ts) { return ts.map(function (t) { return t ? typeOf(t) : ''; }).join(','); }
   function mine() {
     var el = $('ws-mine'); if (!el) return;
+    if (ROWS) { el.hidden = true; return; }      // an arrangement of panes is no longer something a reader keeps
     var on = false;
     try { var m = recall(); on = (BARE || OWN) && (localStorage.getItem(MINE) === '1' || (m.tiles.length > 0 && kinds(m.tiles) !== kinds(DEFAULT)) || (m.n > 0 && m.n !== (!narrow() && window.innerWidth < 1100 ? 2 : 4))); } catch (e) {}
     el.hidden = !on;
@@ -98,6 +100,7 @@
   var HINT = 'ccm.overview.hint', hintEl = null;
   function hintOff() { if (!hintEl) return; var h = hintEl; hintEl = null; h.classList.remove('show'); setTimeout(function () { h.remove(); }, 400); }
   function hint() {
+    if (ROWS) return;
     try { if (!BARE || localStorage.getItem(HINT) || localStorage.getItem(MEM)) return; localStorage.setItem(HINT, '1'); } catch (e) { return; }
     hintEl = document.createElement('div'); hintEl.className = 'ws-hint'; hintEl.id = 'ws-hint'; hintEl.setAttribute('role', 'status');
     hintEl.innerHTML = '<span>Each pane is yours to change: choose its market, measure and issuers.</span><button type="button">Got it</button>';
@@ -110,6 +113,10 @@
   var given = parse(location.search), BARE = !given.n && !given.tiles.length;
   // an address that names the reader's own remembered arrangement (a reload of it) is still theirs
   var OWN = false; try { OWN = !BARE && location.search.replace(/^\?/, '') === (localStorage.getItem(MEM) || ''); } catch (e) {}
+  // One collection (2026-12-02, docs/watchlist-design.md): the reader's Overview is the watchlist, and Grid is its rows
+  // drawn as charts, four to a screen. ROWS is that mode: a bare address (or the reader's own old one). An address
+  // that names its charts, a shared link, still shows the sender's panes as it always did, and changes nothing of the reader's.
+  var ROWS = BARE || OWN;
   // The watchlist (docs/watchlist-design.md, stage 1). The Overview has two views: List, the watchlist
   // with the panes beside it in one column, and Grid, the panes alone as before. List is what a reader
   // meets; the choice is kept (ccm.overview.view), and ?view=grid|list in an address sets it. A phone has
@@ -128,10 +135,10 @@
     if (!m && !BARE && !OWN) return 'grid';
     return v === 'grid' ? 'grid' : 'list';
   })();
-  if (view === 'list' && narrow()) DEFAULT = [T('watch', ''), DEFAULT[0], DEFAULT[1], DEFAULT[2]];
-  if (BARE) given = recall();
-  var state = { n: given.n || (!narrow() && window.innerWidth < 1100 ? 2 : 4), tiles: [], cur: 0, max: -1 };
+  if (ROWS) given = { n: 0, tiles: [] };      // the rows say what is shown (fillGrid); a phone shows the list itself
+  var state = { n: ROWS ? (narrow() ? 1 : 4) : (given.n || (!narrow() && window.innerWidth < 1100 ? 2 : 4)), tiles: [], cur: 0, max: -1 };
   for (var i = 0; i < MAX; i++) state.tiles[i] = given.tiles[i] || DEFAULT[i];
+  if (ROWS && narrow()) state.tiles[0] = T('watch', '');
 
   var typeOf = function (t) { return t.kind === 'macro' ? 'macro' : t.kind === 'deals' ? 'deals' : t.kind === 'watch' ? 'watch' : t.kind === 'card' ? 'card' : (/(^|&)ac=lease(&|$)/.test(t.q) ? 'lease' : 'loan'); };
   var labelOf = function (t) { return TYPES.filter(function (x) { return x.id === typeOf(t); })[0].label; };
@@ -144,7 +151,9 @@
   // screen when a row is touched, with the way back where the switcher was.
   var DET = MAX, detail = null, phoneDetail = false;
   var wl = $('wl'), seg = $('ws-view');
-  var listMode = function () { return view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist; };
+  var listMode = function () { return ROWS && view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist; };
+  // Grid in ROWS mode: the watchlist's rows, a page of four at a time (fillGrid)
+  var gridRows = [], gp = 0, tileRow = [], tileActed = [];
   var detMode = function () { return narrow() ? phoneDetail && !!detail : listMode(); };
   var els = [];
   function build() {
@@ -187,13 +196,14 @@
       // below); choosing here presses the tab there. A pane with no tabs (Macro, Deals) has no menu.
       var meas = document.createElement('select'); meas.className = 'ws-sel ws-meas'; meas.hidden = true; meas.setAttribute('aria-label', 'Chart ' + (i + 1) + ' measure');
       meas.addEventListener('change', function () {
-        if (i === DET) detActed = true;      // the row's measure, chosen from the tile's own menu
+        if (i === DET) detActed = true; else tileActed[i] = true;      // the row's measure, chosen from the tile's own menu
         try { var b = els[i].frame.contentDocument.querySelector('.mtabs button[data-k="' + meas.value + '"]'); if (b) b.click(); } catch (x) {}
         setTimeout(function () { measure(els[i]); }, 60);
       });
-      head.appendChild(sel); head.appendChild(meas); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
+      var name = document.createElement('span'); name.className = 'ws-rowname';      // the row this tile draws (Grid of rows): where the pane menu was
+      head.appendChild(name); head.appendChild(sel); head.appendChild(meas); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els[i] = { tile: tile, sel: sel, meas: meas, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
+      els[i] = { tile: tile, sel: sel, meas: meas, name: name, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -235,7 +245,8 @@
     if (i === DET && e.frame) { e.frame.remove(); e.frame = null; }
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
+      e.frame.addEventListener('load', function () { if (i < MAX) { try { var markT = function () { tileActed[i] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
+        if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
         try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} });
       e.tile.appendChild(e.frame);
     }
@@ -245,6 +256,10 @@
   function show() {
     var one = narrow(), det = detMode();
     if (one && phoneDetail && !det) phoneDetail = false;
+    $('ws').classList.toggle('ws-rows', ROWS);
+    if (ROWS && one) { state.n = 1; if (state.tiles[0].kind !== 'watch') state.tiles[0] = T('watch', ''); }
+    else if (ROWS) fillGrid();
+    if (det && !els[DET] && state.tiles[DET]) mkTile(DET);
     if (state.max >= state.n || one) state.max = -1;
     var alone = state.max >= 0;
     grid.setAttribute('data-n', String(alone || det ? 1 : state.n));
@@ -255,7 +270,7 @@
       e.grow.hidden = state.n < 2 || one; e.shut.hidden = state.n < 2; e.tile.classList.toggle('ws-nodots', state.n < 2); solo(e); menu(e);
       e.grow.classList.toggle('on', alone); e.grow.title = alone ? 'Show all ' + state.n + ' charts' : 'Show this chart alone'; e.grow.setAttribute('aria-label', e.grow.title);
       e.tile.hidden = !on;
-      if (on && (!e.frame || (i === DET && e.loaded !== srcOf(state.tiles[DET])))) load(i);
+      if (on && (!e.frame || ((i === DET || ROWS) && e.loaded !== srcOf(state.tiles[i])))) load(i);
     });
     drawDetail();
     $('ws-n').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.n === state.n)); });
@@ -294,13 +309,38 @@
     var r = b.getBoundingClientRect();
     return r.height > 0 && r.width >= window.innerWidth - 2 && r.height < window.innerHeight / 2 ? Math.round(r.height) : 0;
   }
+  // The rows on this page of the Grid become the tiles: each tile draws its row's chart, in the view the row was
+  // left in. Nothing is loaded here; show() loads a tile that is on the screen and whose address has changed.
+  function fillGrid() {
+    var pages = Math.max(1, Math.ceil(gridRows.length / MAX)); if (gp >= pages) gp = pages - 1; if (gp < 0) gp = 0;
+    var slice = gridRows.slice(gp * MAX, gp * MAX + MAX), v = views();
+    state.n = Math.max(1, slice.length); if (state.max >= state.n) state.max = -1;
+    for (var i = 0; i < MAX; i++) {
+      var r = slice[i] || null, was = tileRow[i]; tileRow[i] = r; if (!r || !els[i]) continue;
+      var q = v[r.key] || r.pane.q, t = state.tiles[i];
+      if (!was || was.key !== r.key || !t || t.kind !== r.pane.kind) { state.tiles[i] = T(r.pane.kind, q); tileActed[i] = false; }
+      els[i].name.textContent = r.title; els[i].tile.setAttribute('aria-label', r.title);
+    }
+    $('ws').classList.toggle('ws-norows', !gridRows.length);
+    var pg = $('ws-pg');
+    if (!pg) {
+      pg = document.createElement('span'); pg.className = 'ws-pg'; pg.id = 'ws-pg';
+      pg.innerHTML = '<button type="button" aria-label="The four charts before these">\u2039</button><b></b><button type="button" aria-label="The next four charts">\u203a</button>';
+      pg.firstChild.addEventListener('click', function () { if (gp > 0) { gp--; closePanel(); show(); } });
+      pg.lastChild.addEventListener('click', function () { if ((gp + 1) * MAX < gridRows.length) { gp++; closePanel(); show(); } });
+      var copyB = $('ws-copy'); if (copyB && copyB.parentNode) copyB.parentNode.insertBefore(pg, copyB);
+    }
+    pg.hidden = view !== 'grid' || gridRows.length <= MAX;
+    pg.querySelector('b').textContent = (gp * MAX + 1) + '\u2013' + Math.min(gridRows.length, gp * MAX + MAX) + ' of ' + gridRows.length;
+    pg.firstChild.disabled = gp === 0; pg.lastChild.disabled = (gp + 1) * MAX >= gridRows.length;
+  }
   function fitOne() {
     var root = document.documentElement;
     if (!narrow()) { grid.style.removeProperty('--one'); root.style.removeProperty('--ws-vh'); root.style.removeProperty('--ws-head'); return; }
     var sc = document.getElementById('main'), at = (sc && sc.scrollTop) || window.scrollY || 0, vh = seen();
     root.style.setProperty('--ws-vh', vh + 'px'); root.style.setProperty('--ws-head', headH() + 'px');
     // the switcher's row under the chart is part of the first screen
-    grid.style.setProperty('--one', Math.max(360, Math.round(vh - barH() - (grid.getBoundingClientRect().top + at) - 10 - (tabs.offsetHeight || 40))) + 'px');
+    grid.style.setProperty('--one', Math.max(360, Math.round(vh - barH() - (grid.getBoundingClientRect().top + at) - 10 - (tabs.classList.contains('ws-tabs-off') ? 0 : (tabs.offsetHeight || 40)))) + 'px');
   }
   function closeTile(i) {         // the chart leaves; those after it move up; its settings wait at the end for "Charts"
     if (state.n < 2) return;
@@ -350,6 +390,8 @@
     els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.insertBefore(e.sel, e.head.firstChild); });
     tabs.innerHTML = '';
     tabs.classList.toggle('ws-tabs-back', narrow() && detMode());
+    var listOnly = narrow() && ROWS && !detMode();      // a phone's Overview is the list: nothing to step between
+    tabs.classList.toggle('ws-tabs-off', listOnly); if (listOnly) return;
     if (narrow() && detMode()) {      // a row's chart on a phone: the way back, where the switcher was
       var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'ws-back'; bk.id = 'ws-back';
       bk.innerHTML = '<svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Watchlist</span>';
@@ -526,6 +568,11 @@
           if (detail && detActed && kind === detail.pane.kind) { keepView(detail.key, clean(q) === clean(detail.pane.q) ? null : q); drawDetail(); }
           return;
         }
+        if (ROWS) {      // a row's chart in the Grid: its settings are the row's view, kept once the reader has touched it
+          els[i].loaded = srcOf(state.tiles[i]); var tr = tileRow[i];
+          if (tr && tileActed[i] && !narrow() && kind === tr.pane.kind) keepView(tr.key, clean(q) === clean(tr.pane.q) ? null : q);
+          return;
+        }
         els[i].sel.value = typeOf(state.tiles[i]);
         writeAddress(); drawTabs();
         return;
@@ -568,6 +615,13 @@
     var bits = v.split(';'), kind = bits.shift();
     return KINDS[kind] ? T(kind, bits.join('&')) : null;
   })();
+  // "Add to Overview" adds a row now (2026-12-02): the chart's subject joins the watchlist with the chart as its view.
+  // The list does it (it knows what the subject is), from a note left for it here; the address goes back to bare.
+  if (ADD && ROWS) {
+    try { sessionStorage.setItem('ccm.wl.add', ADD.kind + ';' + clean(ADD.q)); } catch (e) {}
+    ADD = null; view = 'list';
+    try { history.replaceState(null, '', HOME ? '/' : '/workspace/'); } catch (e) {}
+  }
   var added = -1, addNote = '', addAsk = false;
   if (ADD) {
     var same = function (t) { return t && t.kind === ADD.kind && clean(t.q) === clean(ADD.q); };
@@ -624,6 +678,7 @@
     if (how && how.auto && detail && detail.key === row.key && state.tiles[DET]) { detail = row; return; }
     var kept = views()[row.key];
     detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, kept || row.pane.q);
+    if (how && how.auto && !listMode()) return;      // the list's own choice of a row while Grid is shown: remembered, not drawn
     if (!els[DET]) mkTile(DET);
     if (narrow()) {
       if (how && how.auto) return;
@@ -674,7 +729,8 @@
     if (keep) { try { localStorage.setItem(VIEW, view); } catch (e) {} }
     var on = listMode();
     $('ws').classList.toggle('ws-listview', on);
-    if (wl) { wl.hidden = !on; if (on) window.CCMWatchlist.mount(wl, { onOpen: openRow, select: true }); }
+    // the list is mounted whenever the rows are the Overview, shown or not: Grid draws from it
+    if (wl) { wl.hidden = !on; if (ROWS && !narrow() && window.CCMWatchlist) window.CCMWatchlist.mount(wl, { onOpen: openRow, select: true, onRows: function (rows) { gridRows = rows; if (!detMode()) show(); } }); }
     if (seg) seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === view)); });
     if (on !== was) { closePanel(); show(); }
     els.forEach(function (e) { if (e.frame) measure(e); });

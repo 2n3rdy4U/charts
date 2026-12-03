@@ -166,7 +166,7 @@
         html += '<div class="wl-g" role="rowgroup" data-g="' + g[0] + '"><div class="wl-gh"><span>' + g[1] + '</span><span class="wl-gn">' + rs.length + '</span></div>' + rs.map(rowHtml).join('') + '</div>';
       });
       if (!rows.length) html = '<div class="wl-empty"><h3>Your watchlist is empty</h3><p>Search above to add an issuer, a deal, a card trust or a macro series.</p><button type="button" class="wl-restore">Restore the starter list</button></div>';
-      else if (k.own) html += '<p class="wl-foot"><button type="button" class="wl-restore">Restore the starter list</button></p>';
+      if (rows.length) html += '<p class="wl-foot"><a class="wl-deals" href="/abs/issuance/index.html" target="_top">New deals and presale reports \u203a</a>' + (k.own ? '<button type="button" class="wl-restore">Restore the starter list</button>' : '') + '</p>';
       body.innerHTML = html;
       shown = {}; order = []; rows.forEach(function (r) { shown[r.key] = r; });
       Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) { order.push(a.getAttribute('data-key')); });   // as drawn: by group, then the reader's order
@@ -175,10 +175,63 @@
       if (opts.select && rows.length) { if (!shown[picked]) picked = order[0]; open(picked, true); }
       el.querySelector('#wl-n').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       el.querySelector('#wl-edit').hidden = !rows.length;
+      tell();
       return Promise.resolve();
     }
+    // What a chart is a chart of: the row a pane's page and settings belong to. The lead issuer that is not the
+    // market line (a deal when the chart is one deal's), a card trust, a macro series; else the sector's benchmark.
+    function subjectOf(kind, q) {
+      var p; try { p = new URLSearchParams(q || ''); } catch (e) { return null; }
+      var sel = (p.get('sel') || '').split(',').filter(Boolean);
+      if (kind === 'perf') {
+        var ac = p.get('ac') === 'lease' ? 'lease' : 'loan', lead = sel.filter(function (t) { return t !== 'ALL' && t !== 'ALL-LEASE'; })[0], deal = p.get('deal');
+        if (lead && deal) { var d = (feed.items || []).filter(function (it) { return it.kind === 'deal' && it.ticker === lead && it.series === deal; })[0]; if (d) return d.key; }
+        if (lead) return by['shelf:' + lead] ? 'shelf:' + lead : null;
+        return ac === 'lease' ? 'shelf:ALL-LEASE' : 'shelf:ALL';
+      }
+      if (kind === 'card') { var t = sel.filter(function (x) { return x !== 'ALL'; })[0]; return t ? (by['trust:' + t] ? 'trust:' + t : null) : 'trust:ALL'; }
+      if (kind === 'macro') { var id = (p.get('series') || '').split(',')[0]; return id ? 'macro:' + id : null; }
+      return null;
+    }
+    // a chart becomes a row, with the chart as the row's view; false when it has no row to be
+    function takeChart(kind, q, star) {
+      var key = subjectOf(kind, q); if (!key || (key.indexOf('macro:') !== 0 && !by[key])) return null;
+      var l = own();
+      if (l.rows.indexOf(key) < 0) l.rows.push(key);
+      // asked for by name ("Add to Overview"): followed as well, even when it was already a row of the starter list
+      if (star && isStar(key) && W() && W().available) { try { if (!W().has(key)) W().add(starItem(by[key])); } catch (e) {} }
+      l.views[key] = q; l.starred = wkeys(); writeList(l);
+      return key;
+    }
+    var justAdded = null;
+    function intake() {
+      // once: the panes a reader had arranged in the old Overview become rows, each with its pane as its view
+      try {
+        if (!localStorage.getItem('ccm.overview.carried')) {
+          localStorage.setItem('ccm.overview.carried', '1');
+          var mem = localStorage.getItem('ccm.overview.v1') || '', n = 4, tiles = [];
+          mem.split('&').forEach(function (part) { var i = part.indexOf('='); if (i < 0) return; var k = part.slice(0, i), v = decodeURIComponent(part.slice(i + 1));
+            if (k === 'n') n = +v || 4; var m = /^t([1-4])$/.exec(k); if (m) { var bits = v.split(';'); tiles[+m[1] - 1] = [bits.shift(), bits.join('&')]; } });
+          if (tiles.length) { order = keysNow().keys; tiles.slice(0, n).forEach(function (t) { if (t) takeChart(t[0], t[1], false); }); }
+        }
+      } catch (e) {}
+      // "Add to Overview" on a chart page left a note (workspace.js): that chart joins the list
+      try {
+        var note = sessionStorage.getItem('ccm.wl.add');
+        if (note) { sessionStorage.removeItem('ccm.wl.add'); var bits = note.split(';'), kind = bits.shift(); order = keysNow().keys; justAdded = takeChart(kind, bits.join('&'), true); if (!justAdded) justAdded = false; }
+      } catch (e) {}
+    }
+    // the Grid draws these same rows as charts, in this order (workspace.js)
+    function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k]; }).map(function (key) { var r = shown[key]; return { key: r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
     function go() {
-      return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); })).then(draw);
+      return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); intake(); })).then(draw).then(function () {
+        if (justAdded === null) return;
+        var key = justAdded; justAdded = null;
+        if (key === false) { toast('That chart has no row of its own to add.'); return; }
+        if (opts.select) open(key);
+        var a = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]'); if (a) { a.classList.add('wl-just'); try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(function () { a.classList.remove('wl-just'); }, 2400); }
+        toast('Added ' + nameOf(key) + ' to your watchlist, with this chart as its view.', function () { remove(key, true); });
+      });
     }
 
     // ── a line at the foot: what was just done, and the way to undo it ──
@@ -221,7 +274,7 @@
     }
     function saveOrder() {      // the rows as they now stand on the page
       var l = own(), dom = []; Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) { dom.push(a.getAttribute('data-key')); });
-      l.rows = dom.concat(l.rows.filter(function (k) { return dom.indexOf(k) < 0; })); writeList(l); order = dom;
+      l.rows = dom.concat(l.rows.filter(function (k) { return dom.indexOf(k) < 0; })); writeList(l); order = dom; tell();
       Array.prototype.forEach.call(body.querySelectorAll('.wl-g'), function (g) { g.querySelector('.wl-gn').textContent = g.querySelectorAll('.wl-r').length; });
     }
     function move(a, d) {       // one place up or down within its group
