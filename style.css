@@ -1142,6 +1142,30 @@ input:focus-visible,
   html body #ccm-watch-toast, html body .toast { bottom: 16px; }
 }
 
+/* ── The tab bar in a side strip (a folding phone, folded; a trial, 2026-12-03) ──
+   kit.js sets html.ccm-strip and --ccm-strip (the strip's width) when the home-screen app, upright,
+   is handed a right-hand inset of 60px or more. The four tabs go down the strip under the phone's
+   clock and status marks, light on the shell's navy; the foot of the screen is the page's. Nothing
+   here applies anywhere else. */
+html.ccm-strip { --ccm-tabbar: 0px; }
+html.ccm-strip #app { padding-bottom: 0; padding-right: var(--ccm-strip); }
+html.ccm-strip #header { padding-right: 12px; }
+html.ccm-strip #mobile-nav { display: block; left: auto; right: 0; top: 0; bottom: 0; width: var(--ccm-strip); height: auto; }
+html.ccm-strip #mobile-nav-tabs {
+  height: auto; background: none; border: 0;
+  grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: min-content; align-content: start; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 190px) 6px 0;
+}
+html.ccm-strip .mnav-tab { min-height: 58px; color: var(--color-shell-muted); }
+html.ccm-strip .mnav-tab.active, html.ccm-strip .mnav-tab[aria-expanded="true"] { color: #fff; background: rgba(255, 255, 255, .1); }
+html.ccm-strip .mnav-tab:focus-visible { outline-color: #9db8ff; }
+html.ccm-strip .mnav-shade { right: var(--ccm-strip); }
+html.ccm-strip .mnav-sheet {
+  right: var(--ccm-strip); bottom: 0; max-height: calc(100dvh - 64px);
+  padding-right: 18px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); transform: translateY(100%);
+}
+html.ccm-strip #mobile-nav.open .mnav-sheet { transform: none; }
+
 /* ── iOS home-screen ("standalone") app ──────────────────────────────
    Since iOS 26 WebKit fades a Liquid Glass edge blur roughly 40pt down from
    the top of the web view, over whatever sits there; no CSS or meta switch
