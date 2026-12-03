@@ -265,3 +265,8 @@ html.ccm-subscriber .ws-news-sub{display:none}
 .wl-thx{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:0;cursor:pointer}
 .wl-thx:hover{text-decoration:underline}
 @media (max-width:900px){ .wl-th{display:none} }
+
+/* The page is named Watchlist (2026-12-03; it was Overview, and a phone's tab said one thing over a screen headed
+   another). Its own bar says so, so the list beside the chart does not say it again: the count and Edit stay. A
+   phone's list is a pane with its own page (watchlist.html), which has no bar above it and keeps the heading. */
+#wl .wl-h h2{display:none}

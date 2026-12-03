@@ -140,7 +140,7 @@ function addOvLink(){
   let a=s.querySelector('.addov');
   if(!a){
     a=document.createElement('a'); a.className='addov'; a.setAttribute('data-html2canvas-ignore', '');
-    a.innerHTML='<span aria-hidden="true">+</span> Add to Overview'; a.title='Open the Overview with this chart, as set, in a pane';
+    a.innerHTML='<span aria-hidden="true">+</span> Add to Watchlist'; a.title='Add this chart, as set, to your watchlist';
     a.addEventListener('click', ()=>{ a.href=overviewAddHref(); });    // the settings at the moment of the click
   }
   a.href=overviewAddHref();

@@ -656,8 +656,8 @@
   if (ADD) {
     var same = function (t) { return t && t.kind === ADD.kind && clean(t.q) === clean(ADD.q); };
     for (var j = 0; j < state.n; j++) if (same(state.tiles[j])) added = j;
-    if (added >= 0) addNote = 'Already on the Overview';
-    else if (state.n < MAX) { state.tiles.splice(state.n, 0, ADD); state.tiles.length = MAX; added = state.n; state.n++; addNote = 'Added to the Overview'; }
+    if (added >= 0) addNote = 'Already on your watchlist';
+    else if (state.n < MAX) { state.tiles.splice(state.n, 0, ADD); state.tiles.length = MAX; added = state.n; state.n++; addNote = 'Added to your watchlist'; }
     else addAsk = true;
     if (added >= 0) state.cur = added;
   }
@@ -672,7 +672,7 @@
   function askWhich() {
     var back = document.createElement('div'); back.className = 'ws-ask-back'; back.id = 'ws-ask';
     var box = document.createElement('div'); box.className = 'ws-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'ws-ask-t');
-    box.innerHTML = '<h2 id="ws-ask-t">Add this ' + labelOf(ADD) + ' chart to your Overview</h2><p>Your Overview has four panes. Which one should it replace?</p>';
+    box.innerHTML = '<h2 id="ws-ask-t">Add this ' + labelOf(ADD) + ' chart to your watchlist</h2><p>The page has four panes. Which one should it replace?</p>';
     var list = document.createElement('div'); list.className = 'ws-ask-list';
     state.tiles.slice(0, MAX).forEach(function (t, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ws-ask-pane';

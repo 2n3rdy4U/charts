@@ -2,10 +2,10 @@
   "sections": [
     {
       "id": "workspace",
-      "label": "Overview",
-      "short_label": "Overview",
+      "label": "Watchlist",
+      "short_label": "Watchlist",
       "description": "Your watchlist: the issuers, deals, card trusts and macro series you follow, each with its chart. The site's front page.",
-      "icon": "grid",
+      "icon": "star",
       "badge": null,
       "type": "panel",
       "url": "workspace/index.html",
