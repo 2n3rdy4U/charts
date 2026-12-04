@@ -1136,7 +1136,7 @@ input:focus-visible,
     padding: 12px 18px 8px; border-radius: 0 16px 16px 0; box-shadow: 10px 0 30px rgba(16, 24, 40, .22);
     transform: translateX(calc(-100% - var(--ccm-tabbar-side)));
   }
-  .mobile-nav-sub { min-height: 38px; padding: 6px 2px; font-size: 15px; }   /* 38 from 40: the publisher's line under them (2026-11-30) */
+  .mobile-nav-sub { min-height: 35px; padding: 5px 2px; font-size: 15px; }   /* 35 from 38: eight lines since the Library joined the sheet (2026-12-04), all on the screen */
   .mnav-sheet-label { padding-top: 8px; }
   .mnav-sheet-legal { margin-top: 6px; }
   html body #ccm-watch-toast, html body .toast { bottom: 16px; }

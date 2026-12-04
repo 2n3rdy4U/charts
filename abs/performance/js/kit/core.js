@@ -124,39 +124,77 @@ function syncAddress(){
 // or more issuers they are unavailable, and the page says so rather than
 // silently drawing only the first one.
 const multiIssuer=()=>selected.length>1;
-// "Add to Overview" (2026-11-29, roadmap 3.8): the chart as set goes into an Overview pane. It
-// rides at the end of the source line, where a reader finishes reading a chart, on a phone
-// beside "Source & notes" (the floating Share button sits over the plot's corner and has no
-// room for a second action). Never inside a pane, and never in the exported PNG.
-function overviewAddHref(){
+// The star in a chart's title (2026-12-04): hollow when the chart's subject is not on the reader's watchlist,
+// filled when it is; a press puts it on (with the chart, as set, as the row's view) or takes it off. One
+// control for it everywhere: it replaced "+ Add to Watchlist" at the end of the source line and the Follow
+// button in an issuer's heading. A chart of several things (an issuer against its sector) asks which. Never
+// inside a pane, and never in the exported PNG. The list is the Watchlist's own (/workspace/watchlist.js).
+const STAR_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.2.8-4.5 4.3 1.2 6.1L12 17.1 6.4 20l1.2-6.1L3.1 9.6l6.2-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+function chartAsSet(){
   const kind=location.pathname.indexOf('/credit-card/')>-1 ? 'card' : 'perf';
   const q=(typeof serializeState==='function' ? serializeState().toString().replace(/%2C/g, ',') : location.search.slice(1))
-    .split('&').filter(p=>p && !/^embed=/.test(p)).join(';');
-  return '/workspace/?add='+encodeURIComponent(kind+(q?';'+q:''));
+    .split('&').filter(p=>p && !/^embed=/.test(p)).join('&');
+  return {kind, q};
 }
+let _wlApi=null, _wlAsked=false;
+function wlList(){
+  if(_wlApi) return Promise.resolve(_wlApi);
+  if(!window.CCMWatchlist || !window.CCMWatchlist.forChart) return Promise.resolve(null);
+  return window.CCMWatchlist.forChart().then(m=>(_wlApi=m)).catch(()=>null);
+}
+function closeStarMenu(){ const m=document.querySelector('.wlstar-menu'); if(m) m.remove(); const b=document.querySelector('.wlstar'); if(b) b.setAttribute('aria-expanded','false'); }
+function paintStar(){
+  const b=document.querySelector('.wlstar'); if(!b || !_wlApi) return;
+  const c=chartAsSet(), subs=_wlApi.subjects(c.kind, c.q), lead=subs.find(x=>x.lead) || subs[0];
+  b.hidden=!subs.length; if(!lead) return;
+  const on=subs.length>1 ? subs.every(x=>x.on) : lead.on;
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  const t=subs.length>1 ? 'Add to your watchlist' : (on ? 'On your watchlist: press to remove ' : 'Add to your watchlist: ')+lead.name;
+  b.title=t; b.setAttribute('aria-label', t);
+}
+function starToast(text){ try{ if(window.CCMWatch && window.CCMWatch.toast) window.CCMWatch.toast(text, '/'); }catch(e){} }
+function flipSubject(sub){
+  const c=chartAsSet();
+  if(sub.on){ _wlApi.take(sub.key); starToast('Removed '+sub.name+' from your watchlist'); }
+  else if(_wlApi.put(sub.key, c.q)) starToast('Added '+sub.name+' to your watchlist');
+}
+function starPressed(b){
+  wlList().then(api=>{
+    if(!api) return;
+    const c=chartAsSet(), subs=api.subjects(c.kind, c.q);
+    if(!subs.length) return;
+    if(subs.length===1){ flipSubject(subs[0]); paintStar(); return; }
+    if(document.querySelector('.wlstar-menu')){ closeStarMenu(); return; }
+    const m=document.createElement('div'); m.className='wlstar-menu'; m.setAttribute('role','menu'); m.setAttribute('data-html2canvas-ignore','');
+    const draw=()=>{ const now=api.subjects(c.kind, c.q); m.innerHTML='<div class="wlstar-h">Watchlist</div>';
+      now.forEach(x=>{ const r=document.createElement('button'); r.type='button'; r.className='wlstar-it'+(x.on?' on':''); r.setAttribute('role','menuitemcheckbox'); r.setAttribute('aria-checked', String(x.on));
+        r.innerHTML=STAR_SVG+'<span></span>'; r.lastChild.textContent=x.name;
+        r.addEventListener('click', ev=>{ ev.stopPropagation(); flipSubject(x); draw(); paintStar(); }); m.appendChild(r); }); };
+    draw(); b.parentNode.appendChild(m); b.setAttribute('aria-expanded','true');
+  });
+}
+document.addEventListener('click', ev=>{ if(!(ev.target.closest && ev.target.closest('.wlstar, .wlstar-menu'))) closeStarMenu(); });
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape') closeStarMenu(); });
+document.addEventListener('ccm-watch-change', ()=>setTimeout(paintStar, 0));
 function addOvLink(){
   if(isEmbed()) return;
-  const s=el('chartsrc'); if(!s) return;
-  let a=s.querySelector('.addov');
-  if(!a){
-    a=document.createElement('a'); a.className='addov'; a.setAttribute('data-html2canvas-ignore', '');
-    a.innerHTML='<span aria-hidden="true">+</span> Add to Watchlist'; a.title='Add this chart, as set, to your watchlist';
-    a.addEventListener('click', ()=>{ a.href=overviewAddHref(); });    // the settings at the moment of the click
+  const h=el('viewTitle'); if(!h) return;
+  let w=h.querySelector('.wlstar-wrap') || addOvLink._w;
+  if(!w){
+    w=document.createElement('span'); w.className='wlstar-wrap'; w.setAttribute('data-html2canvas-ignore','');
+    const b=document.createElement('button'); b.type='button'; b.className='wlstar'; b.hidden=true; b.innerHTML=STAR_SVG;
+    b.setAttribute('aria-pressed','false'); b.setAttribute('aria-haspopup','true'); b.setAttribute('aria-expanded','false');
+    b.addEventListener('click', ev=>{ ev.stopPropagation(); starPressed(b); });
+    w.appendChild(b); addOvLink._w=w;
   }
-  a.href=overviewAddHref();
-  // A desktop: a small button beside the share icon at the foot of the controls rail (2026-11-29;
-  // at the end of a long source line it was easy to miss). A phone: beside "Source & notes".
-  const sh=!isPhone() && document.querySelector('.chartrail .cc-share-btn');
-  if(sh){
-    let row=sh.parentNode.classList.contains('railacts') ? sh.parentNode : null;
-    if(!row){ row=document.createElement('div'); row.className='railacts'; sh.parentNode.insertBefore(row, sh); row.appendChild(sh); }
-    if(a.parentNode!==row) row.insertBefore(a, row.firstChild);
-    a.classList.add('addov-btn');
-  } else {
-    if(a.parentNode!==s) s.insertBefore(a, s.firstChild);
-    a.classList.remove('addov-btn');
-    if(!isPhone() && !addOvLink._waited){ addOvLink._waited=true; setTimeout(addOvLink, 900); }   // share.js may add its button after the first draw
-  }
+  if(w.parentNode!==h) h.appendChild(w);       // the title is written afresh at each draw
+  closeStarMenu();
+  if(_wlApi) paintStar();
+  else if(!_wlAsked){ _wlAsked=true; const go=()=>wlList().then(api=>{ if(api) paintStar(); });
+    // the list's script is in the page's head; a page rendered before it was (or a copy without it) fetches it
+    const need=()=>{ if(window.CCMWatchlist && window.CCMWatchlist.forChart){ go(); return; }
+      const sc=document.createElement('script'); sc.src='/workspace/watchlist.js'; sc.onload=go; document.head.appendChild(sc); };
+    if(window.CCMWatchlist && window.CCMWatchlist.forChart) go(); else if(document.readyState==='complete') need(); else window.addEventListener('load', need); }
 }
 function toast(msg){
   let t=el('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }

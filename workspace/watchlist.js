@@ -153,7 +153,8 @@
 
     function draw() {
       var k = keysNow(), need = k.keys.filter(function (x) { return x.indexOf('macro:') === 0 && series[x] === undefined; });
-      if (need.length) {      // a macro row reads its own series file: its value is the macro page's
+      if (need.length && opts.apart) need.forEach(function (x) { series[x] = null; });      // a chart page's star draws no rows: nothing is fetched for them
+      else if (need.length) {      // a macro row reads its own series file: its value is the macro page's
         return Promise.all(need.map(function (x) { var id = x.slice(6); return load('/macro/series/' + id + '.json').then(function (j) { series[x] = fromSeries(id, j); }).catch(function () { series[x] = null; }); })).then(draw);
       }
       var rows = [];
@@ -244,7 +245,7 @@
       if (undo) toastEl.querySelector('button').addEventListener('click', function () { toastEl.hidden = true; undo(); });
       clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, undo ? 6000 : 3200);
     }
-    var nameOf = function (key) { var r = shown[key]; return r ? r.title : key; };
+    var nameOf = function (key) { var r = shown[key], it = by[key]; return r ? r.title : it ? (it.name || it.ticker || key) : key; };      // a thing not on the list has the feed's name
 
     // ── adding, removing, moving ──
     function add(key) {
@@ -468,7 +469,36 @@
     document.addEventListener('click', function (ev) { if (!find.contains(ev.target)) closeRes(); });
 
     var api = {}; el._wl = api;
-    go().catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. Reload the page to try again.</p>'; });
+    // ── a chart page's star (2026-12-04; web/js/kit/core.js). The chart's subjects (the sector, each issuer, the
+    //    deal, each trust), whether each is on the list, and putting one on or taking it off, with the chart as
+    //    the row's view. The list is the same one, kept the same way, whether or not it is drawn on the page. ──
+    function subjectsOf(kind, q) {
+      var p; try { p = new URLSearchParams(q || ''); } catch (e) { return []; }
+      var sel = (p.get('sel') || '').split(',').filter(Boolean), keys = [];
+      if (kind === 'perf') {
+        var all = p.get('ac') === 'lease' ? 'ALL-LEASE' : 'ALL', deal = p.get('deal');
+        var lead = sel.filter(function (t) { return t !== 'ALL' && t !== 'ALL-LEASE'; })[0];
+        if (!sel.length) sel = [all];
+        sel.forEach(function (t) {
+          if (t === lead && deal) { var d = (feed.items || []).filter(function (it) { return it.kind === 'deal' && it.ticker === lead && it.series === deal; })[0]; if (d) { keys.push(d.key); return; } }
+          keys.push('shelf:' + t);
+        });
+      } else if (kind === 'card') { if (!sel.length) sel = ['ALL']; sel.forEach(function (t) { keys.push('trust:' + t); }); }
+      var on = keysNow().keys, lead1 = subjectOf(kind, q);
+      return keys.filter(function (k, i) { return by[k] && keys.indexOf(k) === i; })
+                 .map(function (k) { return { key: k, name: nameOf(k), on: on.indexOf(k) > -1, lead: k === lead1 }; });
+    }
+    function putChart(key, q) {
+      if (!by[key]) return false;
+      order = keysNow().keys; var l = own();
+      if (l.rows.indexOf(key) < 0) l.rows.push(key);
+      if (isStar(key) && W() && W().available) { try { if (!W().has(key)) W().add(starItem(by[key])); } catch (e) {} }
+      l.views[key] = q; l.starred = wkeys(); writeList(l); draw();
+      return true;
+    }
+    api.ready = go(); api.subjects = subjectsOf; api.put = putChart;
+    api.take = function (key) { order = keysNow().keys; own(); remove(key, true); };
+    api.ready.catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. Reload the page to try again.</p>'; });
     // a star pressed anywhere (this page, a pane, another tab) redraws the list
     document.addEventListener('ccm-watch-change', function () { if (feed) draw(); });
     window.addEventListener('storage', function (e) { if (feed && e.key && (e.key.indexOf('ccm.watch') === 0)) draw(); });
@@ -478,7 +508,10 @@
     return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: isStar, rule: function (key) { var w = W(); try { return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
              setRule: function (key, rule) { var w = W(); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[key] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
   }
-  window.CCMWatchlist = { mount: mount };
+  // a page with no list on it (a chart's page) asks through a list that is never shown
+  var apart = null;
+  function forChart() { if (!apart) { var m = mount(document.createElement('div'), { apart: true }); apart = m.ready.then(function () { return m; }); } return apart; }
+  window.CCMWatchlist = { mount: mount, forChart: forChart };
   // the pane's page: inside the Overview a touched row is the Overview's to open; on its own, a row is a link
   var auto = document.getElementById('wl-page');
   if (auto) mount(auto, window.parent !== window ? { onOpen: function (row) { try { window.parent.postMessage({ type: 'ccm-wl-open', row: row }, location.origin); } catch (e) {} } } : {});

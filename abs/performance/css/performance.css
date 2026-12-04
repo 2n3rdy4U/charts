@@ -51,16 +51,16 @@ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 .chart-src{font-size:11px;color:var(--muted);margin:6px 0 0;min-height:15px}
 .chart-src a{color:inherit;text-decoration:underline}
 /* "Add to Overview" (roadmap 3.8): at the right of the source line; on a phone, after "Source & notes" */
-.chart-src .addov{float:right;margin-left:14px;color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}
-.chart-src .addov:hover{text-decoration:underline}
-.chart-src .addov span{font-weight:700}
-/* a desktop: the link is a small button beside the share icon at the foot of the controls rail */
-.chartrail .railacts{display:flex;align-items:center;gap:8px;margin-top:auto;align-self:flex-end}
-.chartrail .railacts .cc-share-btn{margin-top:0}
-.addov.addov-btn{display:inline-flex;align-items:center;gap:5px;height:32px;box-sizing:border-box;padding:0 11px;border:1px solid #cfd5df;border-radius:6px;
-  background:#fff;color:var(--accent);font:600 12.5px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
-.addov.addov-btn:hover{border-color:var(--accent);background:#eef2fb;text-decoration:none}
-.addov.addov-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* the star in a chart's title (kit/core.js): hollow off the watchlist, filled on it */
+.wlstar-wrap{position:relative;display:inline-block;vertical-align:middle;margin:-6px 0 -4px 4px}
+.wlstar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:16px;background:none;color:#5b6472;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wlstar:hover{background:#eef2fb;color:var(--accent)} .wlstar:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wlstar.on{color:var(--accent)} .wlstar.on svg path{fill:currentColor}
+.wlstar[hidden]{display:none}
+.wlstar-menu{position:absolute;left:0;top:34px;z-index:60;min-width:230px;padding:6px;background:#fff;border:1px solid #d5dae3;border-radius:10px;box-shadow:0 10px 28px rgba(17,24,39,.16);font:500 14px Inter,system-ui,sans-serif;text-align:left;white-space:nowrap}
+.wlstar-h{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5b6472;padding:6px 8px 4px}
+.wlstar-it{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 8px;border:0;border-radius:6px;background:none;color:#1a202e;font:inherit;cursor:pointer;text-align:left}
+.wlstar-it:hover{background:#f3f5fa} .wlstar-it svg{flex:none;color:#5b6472} .wlstar-it.on svg{color:var(--accent)} .wlstar-it.on svg path{fill:currentColor}
 .chartrail .cc-share-btn{position:static;margin-top:auto;align-self:flex-end;
   background:#fff;border:1px solid var(--line);border-radius:7px}
 .chartrail .cc-share-btn:hover{border-color:#c3cad6}
@@ -340,8 +340,10 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* Static shelf page (render_pages.py): the shelf's name and summary above the chart. */
-/* the heading block sits outside .wrap, so it takes .wrap's width and side padding itself (2026-12-04: it was flush with the left edge) */
-.shelf-intro{max-width:1280px;margin:14px auto 6px;padding:0 24px} .shelf-intro h1{font-size:22px;margin:0 0 6px;letter-spacing:-.2px}
+/* the latest figures: a panel under the chart, over the deals (2026-12-04; they were a heading block over the chart) */
+.shelf-intro.panel{margin:14px 0}
+.shelf-intro .shelf-summary{padding:12px 16px 10px;margin:0} .shelf-intro .shelf-caveats{padding:0 16px 12px;margin:0}
+.shelf-intro .shelf-notes-go{margin:0 16px 12px}
 .shelf-intro .ticker{font-size:12px;font-weight:600;color:var(--muted);margin-left:8px;letter-spacing:.4px}
 .shelf-summary{list-style:none;padding:0;margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px}
 .shelf-caveats{font-size:12px;color:var(--muted);margin:4px 0 0;max-width:80ch}
@@ -379,13 +381,11 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .chart-cap{font-size:11.5px;padding:0 0 2px}
   html.bb-phone #chart{min-height:0}
   html.bb-phone .chart-src{text-align:center;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 12px}
-  html.bb-phone .chart-src .addov{float:none;margin:0;order:2}
   html.bb-phone .chart-src .src-toggle{order:1}
   html.bb-phone .chart-src .src-full{order:3;flex:1 1 100%}
   html.bb-phone .chart-src .src-toggle{display:inline}
   html.bb-phone .chart-src .src-full{display:none}
   html.bb-phone .chart-src.open .src-full{display:block;text-align:left;margin-top:4px}
-  html.bb-phone .shelf-intro{padding:0 12px}
   html.bb-phone .shelf-intro h1{font-size:19px}
   /* Compact phone chrome: the first screen should hold the controls AND the chart. */
   /* body-qualified: the bar's own stylesheet is inserted after this one */
@@ -418,6 +418,8 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   /* The Deals table is wider than a phone: it scrolls inside its panel, not the page. */
   html.bb-phone #dealsPanel{overflow-x:auto;-webkit-overflow-scrolling:touch}
   html.bb-phone #dealsPanel>h2{display:block;padding:10px 0;font-size:12px;line-height:1.5}
+  html.bb-phone .shelf-intro>h2{padding:10px 0;font-size:12px} html.bb-phone .shelf-intro .shelf-summary{padding:10px 0 8px;flex-direction:column} html.bb-phone .shelf-intro .shelf-caveats{padding:0 0 10px}
+  html.bb-phone .shelf-intro .shelf-notes-go{margin:0 0 10px}
 
 
 /* Landscape phone: the same phone styling; the chart fills the screen and the
@@ -486,3 +488,5 @@ html.ccm-embed.ws-pick-desk #tilectl{position:absolute;top:3px;right:var(--pick-
 html.ccm-embed.ws-pick-desk #tilectl svg{width:14px;height:14px}
 html.ccm-embed.ws-pick-desk .chart-title,html.ccm-embed.ws-pick-desk .chart-cap{padding-right:0}
 html.ccm-embed.ws-pick-desk.pick-pop .tilepanel{top:27px}
+/* a phone: the star's list of subjects sits over the tab bar, the screen's width (the title is too near the edge for a menu under it) */
+@media (max-width:700px){ .wlstar-menu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));white-space:normal;padding:8px;z-index:300} .wlstar-it{min-height:46px;font-size:16px} }

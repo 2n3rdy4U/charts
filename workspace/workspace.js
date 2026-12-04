@@ -704,7 +704,7 @@
       // (the browser's, the app's arrow, the edge swipe) returns to the list. It was a chart drawn here, in the
       // list's place, with a bar under it that led to that same page.
       if (how && how.auto) return;
-      var k = row.pane.kind, q = (how && how.q) || row.pane.q;
+      var k = row.pane.kind, q = (how && how.q) || kept || row.pane.q;
       location.href = k === 'macro' ? (row.url || '/macro/index.html') : KINDS[k].path + (q ? '?' + q : '');
       return;
     }
