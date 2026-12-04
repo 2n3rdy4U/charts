@@ -337,6 +337,51 @@
       if (editing) dress(); else Array.prototype.forEach.call(body.querySelectorAll('.wl-grip, .wl-x'), function (n) { n.remove(); });
     }
     el.querySelector('#wl-edit').addEventListener('click', function () { setEdit(!editing); });
+    // ── a touch sweeping a row to the left shows Remove at its right (2026-12-04), as a phone's own lists do.
+    //    The row follows the finger; let go past 44px it stays open, 88px in, and Remove takes the row away (the
+    //    line at the foot undoes it). A touch anywhere else, a scroll, or a sweep back shuts it. Not in Edit, which
+    //    has its own cross; not a mouse. The row keeps up-and-down strokes for the page (touch-action: pan-y). ──
+    var SWW = 88, sw = null, swOpen = null, swAte = false;
+    function swShut(a) {
+      a = a || swOpen; if (!a) return; if (a === swOpen) swOpen = null;
+      a.style.transition = 'transform .18s ease-out'; a.style.transform = '';
+      var x = a.querySelector('.wl-swx'); setTimeout(function () { if (a !== swOpen) { a.classList.remove('wl-swept'); if (x) x.remove(); a.style.transition = ''; } }, 200);
+    }
+    body.addEventListener('pointerdown', function (ev) {
+      swAte = false;             // a new press: whatever the last one left is spent
+      if (ev.pointerType === 'mouse' || editing) return;
+      var a = ev.target.closest ? ev.target.closest('.wl-r') : null;
+      if (swOpen && a !== swOpen) { swShut(); swAte = true; return; }      // this press shuts the swept row, and its tap does nothing more
+      if (!a || (ev.target.closest('.wl-swx'))) return;
+      sw = { a: a, id: ev.pointerId, x: ev.clientX, y: ev.clientY, from: a === swOpen ? -SWW : 0, on: false };
+    });
+    body.addEventListener('pointermove', function (ev) {
+      if (!sw || ev.pointerId !== sw.id) return;
+      var dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
+      if (!sw.on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+        if (dx > 0 && !sw.from) { sw = null; return; }              // rightward on a shut row is nothing of ours
+        sw.on = true; sw.a.classList.add('wl-swept'); sw.a.style.transition = 'none';
+        if (!sw.a.querySelector('.wl-swx')) {
+          var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-swx'; x.textContent = 'Remove';
+          x.setAttribute('aria-label', 'Remove ' + nameOf(sw.a.getAttribute('data-key'))); sw.a.appendChild(x);
+        }
+      }
+      var to = Math.min(0, sw.from + dx); if (to < -SWW) to = -SWW - (-SWW - to) * 0.25;       // past the button it drags stiffly
+      sw.at = to; sw.a.style.transform = 'translateX(' + to + 'px)';
+    });
+    function swEnd(ev) {
+      if (!sw || ev.pointerId !== sw.id) return;
+      var s = sw; sw = null; if (!s.on) return;
+      swAte = true;
+      if (ev.type === 'pointerup' && s.at <= -SWW / 2) {
+        if (swOpen && swOpen !== s.a) swShut();
+        swOpen = s.a; s.a.style.transition = 'transform .18s ease-out'; s.a.style.transform = 'translateX(' + (-SWW) + 'px)';
+      } else swShut(s.a);
+    }
+    body.addEventListener('pointerup', swEnd); body.addEventListener('pointercancel', swEnd);
+    window.addEventListener('scroll', function () { if (swOpen && !sw) swShut(); }, true);
+
     // a drag by the handle: the row follows the pointer among the rows
     var drag = null;
     body.addEventListener('pointerdown', function (ev) {
@@ -363,7 +408,9 @@
     el.addEventListener('click', function (ev) {
       var t = ev.target, c = function (sel) { return t.closest ? t.closest(sel) : null; };
       if (c('.wl-restore')) { var l = readList(); l.rows = null; l.starred = []; writeList(l); setEdit(false); draw().then(function () { toast('The starter list is back.'); }); return; }
-      if (c('.wl-x')) { ev.preventDefault(); remove(c('.wl-r').getAttribute('data-key')); return; }
+      if (c('.wl-x') || c('.wl-swx')) { ev.preventDefault(); remove(c('.wl-r').getAttribute('data-key')); return; }
+      if (swAte) { swAte = false; ev.preventDefault(); return; }
+      if (swOpen) { swShut(); ev.preventDefault(); return; }               // a tap on the swept row itself shuts it      // the tap that ended a sweep, or shut a swept row
       if (c('.wl-grip')) { ev.preventDefault(); return; }
       if (c('.wl-bell')) { ev.preventDefault(); bell(c('.wl-r').getAttribute('data-key'), c('.wl-bell')); return; }
       var a = c('.wl-r'); if (!a) return;

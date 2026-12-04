@@ -112,3 +112,11 @@ html.wl-pane .wl{height:100vh}
   html.wl-pane .wl-bell{width:40px;height:40px;border-radius:20px;margin-right:-8px}
   html.wl-pane .wl-bell svg{width:19px;height:19px}
 }
+
+/* ── a row swept left on a touch screen shows Remove (2026-12-04; watchlist.js). The button hangs off the row's
+      right edge and comes in with it; the list does not scroll sideways for it. ── */
+.wl-r{touch-action:pan-y}
+.wl{overflow-x:hidden;overflow-x:clip}
+.wl-r.wl-swept{position:relative}
+.wl-swx{position:absolute;left:100%;top:0;bottom:0;width:88px;border:0;margin:0;padding:0;background:#c5281c;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.wl-swx:active{background:#a3261c}

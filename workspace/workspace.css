@@ -140,11 +140,6 @@
   .ws-body{display:block;flex:none} .ws-body > aside{display:none}
   .ws-right{display:block} .wl-dh,.wl-ev{display:none}
   .ws-rows #ws-copy{display:none}       /* a phone's Overview is the list: there is no arrangement of charts to send */
-  /* a row's chart on a phone: the way back at the left of the switcher's row, the row's name, its own page */
-  .ws-tabs.ws-tabs-back{justify-content:space-between;gap:10px;padding-left:10px;padding-right:14px}
-  .ws-back{display:inline-flex;align-items:center;gap:4px;font:600 15px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:10px 8px;margin:-6px 0;cursor:pointer;flex:none}
-  .ws-tabs-back .ws-where{flex:1;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ws-full{font:600 14px Inter,system-ui,sans-serif;color:#0034a5;text-decoration:none;flex:none;padding:10px 4px;margin:-6px 0}
   .ws-tile{border-radius:0;border-left:0;border-right:0}
   .ws-grid.ws-stepping{overflow:hidden}        /* a step between panes: the two slide past each other and neither shows beyond the grid */
   /* #panel-content: the frame's own phone rule gives every iframe in the content area 800px */

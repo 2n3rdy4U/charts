@@ -340,10 +340,16 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* Static shelf page (render_pages.py): the shelf's name and summary above the chart. */
-.shelf-intro{margin:14px 0 6px} .shelf-intro h1{font-size:22px;margin:0 0 6px;letter-spacing:-.2px}
+/* the heading block sits outside .wrap, so it takes .wrap's width and side padding itself (2026-12-04: it was flush with the left edge) */
+.shelf-intro{max-width:1280px;margin:14px auto 6px;padding:0 24px} .shelf-intro h1{font-size:22px;margin:0 0 6px;letter-spacing:-.2px}
 .shelf-intro .ticker{font-size:12px;font-weight:600;color:var(--muted);margin-left:8px;letter-spacing:.4px}
 .shelf-summary{list-style:none;padding:0;margin:0 0 4px;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px}
 .shelf-caveats{font-size:12px;color:var(--muted);margin:4px 0 0;max-width:80ch}
+/* a headline figure's own note is behind its dagger, a trust's notes behind "Data notes" (2026-12-04) */
+.shelf-dag,.shelf-notes-go{font:inherit;color:#0034a5;background:none;border:0;padding:0 3px;margin:0;cursor:pointer}
+.shelf-dag{font-weight:600;padding:2px 6px;margin:-2px -3px -2px 0}
+.shelf-notes-go{font-size:12px;padding:2px 0;text-decoration:underline;text-underline-offset:2px}
+.shelf-dag:focus-visible,.shelf-notes-go:focus-visible{outline:2px solid #0034a5;outline-offset:1px;border-radius:3px}
 
 /* Source line: full on desktop; on a phone, one tappable "Source & notes". */
 .src-toggle{display:none;border:none;background:none;padding:0;font:inherit;color:var(--muted);text-decoration:underline;cursor:pointer}
@@ -379,6 +385,7 @@ tr.woundtoggle td{background:#fafcff;text-align:center;padding:7px} tr.woundtogg
   html.bb-phone .chart-src .src-toggle{display:inline}
   html.bb-phone .chart-src .src-full{display:none}
   html.bb-phone .chart-src.open .src-full{display:block;text-align:left;margin-top:4px}
+  html.bb-phone .shelf-intro{padding:0 12px}
   html.bb-phone .shelf-intro h1{font-size:19px}
   /* Compact phone chrome: the first screen should hold the controls AND the chart. */
   /* body-qualified: the bar's own stylesheet is inserted after this one */

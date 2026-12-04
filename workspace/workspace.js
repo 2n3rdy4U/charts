@@ -149,12 +149,12 @@
   // tile, never one of the reader's four and never in the address. On a desktop in List view it is the
   // only tile shown, beside the list, and the four panes are not loaded at all. On a phone it takes the
   // screen when a row is touched, with the way back where the switcher was.
-  var DET = MAX, detail = null, phoneDetail = false;
+  var DET = MAX, detail = null;
   var wl = $('wl'), seg = $('ws-view');
   var listMode = function () { return ROWS && view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist; };
   // Grid in ROWS mode: the watchlist's rows, a page of four at a time (fillGrid)
   var gridRows = [], gp = 0, tileRow = [], tileActed = [];
-  var detMode = function () { return narrow() ? phoneDetail && !!detail : listMode(); };
+  var detMode = function () { return !narrow() && listMode(); };      // a phone has no chart beside its list: a row opens the chart's Markets page (openRow)
   var els = [];
   function build() {
     grid.innerHTML = ''; els = [];
@@ -278,7 +278,6 @@
   }
   function show() {
     var one = narrow(), det = detMode();
-    if (one && phoneDetail && !det) phoneDetail = false;
     $('ws').classList.toggle('ws-rows', ROWS);
     if (ROWS && one) { state.n = 1; if (state.tiles[0].kind !== 'watch') state.tiles[0] = T('watch', ''); }
     else if (ROWS) fillGrid();
@@ -419,18 +418,8 @@
   function drawTabs() {
     els.forEach(function (e) { if (e.sel.parentNode !== e.head) e.head.insertBefore(e.sel, e.head.firstChild); });
     tabs.innerHTML = '';
-    tabs.classList.toggle('ws-tabs-back', narrow() && detMode());
-    var listOnly = narrow() && ROWS && !detMode();      // a phone's Overview is the list: nothing to step between
+    var listOnly = narrow() && ROWS;      // a phone's Watchlist is the list: nothing to step between
     tabs.classList.toggle('ws-tabs-off', listOnly); if (listOnly) return;
-    if (narrow() && detMode()) {      // a row's chart on a phone: the way back, where the switcher was
-      var bk = document.createElement('button'); bk.type = 'button'; bk.className = 'ws-back'; bk.id = 'ws-back';
-      bk.innerHTML = '<svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Watchlist</span>';
-      bk.addEventListener('click', closeRow);
-      var nm = document.createElement('span'); nm.className = 'ws-where'; nm.id = 'ws-where'; nm.innerHTML = '<b></b>'; nm.firstChild.textContent = detail.title;
-      var go = document.createElement('a'); go.className = 'ws-full'; go.href = detail.url || '#'; go.textContent = 'Page \u203a'; go.setAttribute('aria-label', 'Open ' + detail.title + ' on its own page');
-      tabs.appendChild(bk); tabs.appendChild(nm); tabs.appendChild(go);
-      return;
-    }
     var mk = function (cls, label, html, fn) {
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html;
       b.setAttribute('aria-label', label); b.title = label; b.addEventListener('click', fn); tabs.appendChild(b); return b;
@@ -709,16 +698,19 @@
     var kept = views()[row.key];
     detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, (how && how.q) || kept || row.pane.q);
     if (how && how.auto && !listMode()) return;      // the list's own choice of a row while Grid is shown: remembered, not drawn
-    if (!els[DET]) mkTile(DET);
     if (narrow()) {
+      // A phone (2026-12-04): the row opens its chart on the chart's own Markets page, set as the row sets it (the
+      // issuer against its sector, the deal against its shelf), where every other view of it is a tap away. Back
+      // (the browser's, the app's arrow, the edge swipe) returns to the list. It was a chart drawn here, in the
+      // list's place, with a bar under it that led to that same page.
       if (how && how.auto) return;
-      closePanel(); phoneDetail = true;
-      try { history.pushState({ wlRow: row.key }, ''); } catch (e) {}      // the system's Back, and the app's edge swipe, come back to the list
+      var k = row.pane.kind, q = (how && how.q) || row.pane.q;
+      location.href = k === 'macro' ? (row.url || '/macro/index.html') : KINDS[k].path + (q ? '?' + q : '');
+      return;
     }
+    if (!els[DET]) mkTile(DET);
     show();
   }
-  function closeRow() { if (history.state && history.state.wlRow) { history.back(); return; } phoneDetail = false; closePanel(); show(); }
-  window.addEventListener('popstate', function () { if (phoneDetail) { phoneDetail = false; closePanel(); show(); } });
   window.addEventListener('message', function (ev) {       // the watchlist as a phone's pane says which row was touched
     if (ev.origin !== location.origin || !ev.data || ev.data.type !== 'ccm-wl-open' || !ev.data.row) return;
     openRow(ev.data.row);
