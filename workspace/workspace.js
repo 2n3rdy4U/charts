@@ -725,11 +725,11 @@
     var vr = $('wl-dvr'); if (vr) vr.addEventListener('click', function () { var row = detail; keepView(row.key, null); openRow(row); });
     dh.querySelector('.wl-dk').textContent = detail.kindLabel || ''; dh.querySelector('h2').textContent = detail.title;
     dh.querySelector('a').href = detail.url || '#';
-    var key = detail.key, tick = detail.ticker, kind = detail.kind;
+    var key = detail.key, skey = detail.skey || detail.key, tick = detail.ticker, kind = detail.kind;
     if (kind === 'benchmark' || kind === 'macro') { dev.hidden = true; return; }
     var fill = function (ev) {
       if (!detail || detail.key !== key) return;
-      var rows = (ev.events || []).filter(function (e) { return kind === 'issuer' ? e.ticker === tick : e.key === key; }).slice(0, 6);
+      var rows = (ev.events || []).filter(function (e) { return kind === 'issuer' ? e.ticker === tick : e.key === skey; }).slice(0, 6);
       dev.hidden = !rows.length; if (!rows.length) return;
       var MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
       dev.innerHTML = '<h3>Recent</h3><ul></ul>';

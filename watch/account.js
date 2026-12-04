@@ -444,6 +444,11 @@
   function flash() { try { var m = sessionStorage.getItem(FLASH); if (m) { sessionStorage.removeItem(FLASH); toast(m); } } catch (e) {} }
   function init() {
     var w = W(); if (!w) return;
+    // Only the page itself reads the account at load. A chart tile or the list's pane is a document of its own
+    // over the same stored copy; when each of them fetched the account too, one whose answer was already on its
+    // way when the reader turned a bell on wrote the older state over the newer (2026-12-04: in Grid the row
+    // was dropped and came back at the foot of the list, its bell off, about one time in three).
+    var isTop = function () { try { return window === window.top; } catch (e) { return false; } };
     btn = document.getElementById("ccm-acct");
     if (btn) btn.addEventListener("click", function () { if (el && !el.hidden && (view === "account" || view === "delete")) close(); else open(); });
     w.config().then(function (cfg) {
@@ -454,7 +459,7 @@
                        function (e) { toast(e.reason === "expired" ? "That link has expired. Links work once, for 15 minutes; ask for the change again in your account." : "Couldn't confirm the address. Try the link again in a moment."); });
       } else if (w.landing) {
         w.landing.then(function (res) { landed(res); }, function (e) { if (e.reason === "expired") signIn({ state: "expired" }); else toast("Couldn't sign you in. Try the link again in a moment, or ask for a new one."); });
-      } else if (w.account) w.sync().catch(function () {});
+      } else if (w.account && isTop()) w.sync().catch(function () {});      // a tile or a pane reads the page's copy: see isTop
       if ((location.hash === "#account" || location.hash === "#settings") && !w.landing) {
         try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
         if (w.account) open(); else signIn({});

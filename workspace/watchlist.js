@@ -42,16 +42,17 @@
   var load = function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
 
   // one row's parts from a feed item
-  function fromItem(it, metrics, rule) {
+  function fromItem(it, metrics, rule, own) {
     var kind = it.kind, m = it.m || {}, order = LEAD[kind] || [], key = null;
-    if (rule && rule.metric && m[rule.metric]) key = rule.metric;        // a deal with a rule leads with the figure the rule is on
+    if (own && m[own]) key = own;                                        // a row of a metric of its own shows that metric
+    else if (rule && rule.metric && m[rule.metric]) key = rule.metric;   // a deal with a rule leads with the figure the rule is on
     for (var i = 0; !key && i < order.length; i++) if (m[order[i]]) key = order[i];
     if (!key) key = Object.keys(m)[0] || null;
     var x = key ? m[key] : null, def = (key && metrics[key]) || {}, f = def.fmt || 'pct';
     var tick = kind === 'deal' ? (it.ticker || '') + (it.series ? ' ' + it.series : '') : kind === 'benchmark' ? it.name : (it.ticker || '');
     var name = kind === 'benchmark' ? '' : kind === 'deal' ? (it.name || '') : String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
     var st = null;
-    if (rule && x && rule.value != null && x.v != null) {
+    if (rule && x && rule.value != null && x.v != null && rule.metric === key) {      // said on the row that shows the rule's figure
       var beyond = rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? x.v < rule.value : x.v > rule.value;
       if (beyond) st = { k: 'line', t: (rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? 'Below' : 'Above') + ' your threshold' };
     }
@@ -98,6 +99,22 @@
   // Watching is the list's; a star is still what an email alert hangs on, and its caps are the star's own:
   // a row added past them is on the list and not starred.
   var LIST = 'ccm.watchlist.v1';
+  // A row is a subject and a metric (2026-12-04): "shelf:SDART" is Santander on the figure its kind leads with,
+  // "shelf:SDART|dq30" is Santander on 30+ day delinquency, and both may be on the list. The part before the bar
+  // is the subject: what the feed, the star's store, the bell and a threshold know it by. `rows` and `views` are
+  // kept by the whole id; `starred` by subject.
+  var S = function (id) { return String(id).split('|')[0]; };
+  var M = function (id) { var i = String(id).indexOf('|'); return i < 0 ? '' : String(id).slice(i + 1); };
+  // a chart's measure as the feed names it (the chart pages' own names on the left)
+  var FEEDM = { dq_60plus_pct: 'dq60', dq_30plus_pct: 'dq30', repo_rate: 'repo', rv_gl_cum_ratio: 'gl',
+                charge_off_rate: 'co', dq_30plus: 'dq30', payment_rate: 'pay', portfolio_yield: 'yield', excess_3mo: 'excess' };
+  function leadOf(it) { var m = it.m || {}, o = LEAD[it.kind] || []; for (var i = 0; i < o.length; i++) if (m[o[i]]) return o[i]; return Object.keys(m)[0] || ''; }
+  // the row a chart of this subject, set this way, is: the subject's own row when the chart shows what that row leads with
+  function idFor(it, q) {
+    var p; try { p = new URLSearchParams(q || ''); } catch (e) { return it.key; }
+    var c = p.get('m') || '', f = c === 'cnl_ratio' ? ((it.m || {}).cnl ? 'cnl' : (it.m || {}).anl ? 'anl' : '') : (FEEDM[c] || '');
+    return f && (it.m || {})[f] && f !== leadOf(it) ? it.key + '|' + f : it.key;
+  }
   function readList() { try { var j = JSON.parse(localStorage.getItem(LIST) || 'null'); if (j && typeof j === 'object') return { rows: Array.isArray(j.rows) ? j.rows : null, starred: Array.isArray(j.starred) ? j.starred : [], views: j.views && typeof j.views === 'object' ? j.views : {}, who: j.who || '' }; } catch (e) {} return { rows: null, starred: [], views: {} }; }
   function writeList(l) { try { localStorage.setItem(LIST, JSON.stringify(l)); return true; } catch (e) { return false; } }
   var MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
@@ -120,7 +137,7 @@
     var body = el.querySelector('.wl-body'), q = el.querySelector('#wl-q'), res = el.querySelector('#wl-res'), find = el.querySelector('#wl-find'), toastEl = el.querySelector('#wl-toast');
     var W = function () { return window.CCMWatch; };
     var wkeys = function () { var w = W(), out = []; try { if (w && w.list) out = w.list().map(function (x) { return x.key; }).filter(function (k) { return by[k]; }); } catch (e) {} return out; };
-    var isStar = function (k) { var it = by[k]; return !!it && (it.kind === 'issuer' || it.kind === 'deal' || it.kind === 'trust'); };
+    var isStar = function (k) { var it = by[S(k)]; return !!it && (it.kind === 'issuer' || it.kind === 'deal' || it.kind === 'trust'); };
     var starItem = function (it) { return { key: it.key, kind: it.kind, ac: it.ac || '', ticker: it.ticker || '', name: it.name || it.key, series: it.series || null, url: it.url || '' }; };
 
     function mark() { Array.prototype.forEach.call(el.querySelectorAll('.wl-r'), function (a) { var on = !!opts.select && a.getAttribute('data-key') === picked; a.classList.toggle('sel', on); if (opts.select) a.setAttribute('aria-current', on ? 'true' : 'false'); }); }
@@ -129,7 +146,7 @@
       picked = key; if (opts.select && !auto) { try { localStorage.setItem(ROW, key); } catch (e) {} }
       mark();
       // only what the Overview needs, and nothing a message cannot carry
-      opts.onOpen({ key: r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }, { auto: !!auto });
+      opts.onOpen({ key: r.key, skey: r.skey || r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }, { auto: !!auto });
       return true;
     }
 
@@ -144,11 +161,13 @@
       // taken off, and no row leaves the list for it. The list remembers whose stars it last read.
       var who = ''; try { who = (W() && W().account && W().account.id) || ''; } catch (e) {}
       var same = (l.who || '') === who;
-      var rows = l.rows.filter(function (k) { return !(same && l.starred.indexOf(k) > -1 && w.indexOf(k) < 0); });       // unstarred elsewhere
-      w.forEach(function (k) { if (rows.indexOf(k) < 0 && l.starred.indexOf(k) < 0) rows.push(k); });               // starred elsewhere
+      var rows = l.rows.filter(function (k) { return !(same && l.starred.indexOf(S(k)) > -1 && w.indexOf(S(k)) < 0); });       // unstarred elsewhere: every row of it
+      w.forEach(function (k) { if (!rows.some(function (r) { return S(r) === k; }) && l.starred.indexOf(k) < 0) rows.push(k); });   // starred elsewhere
       if (rows.join('|') !== l.rows.join('|') || w.join('|') !== l.starred.join('|') || !same) { l.rows = rows; l.starred = w; l.who = who; writeList(l); }
       return { keys: rows, own: true, starter: false };
     }
+    // a new row of a subject already on the list goes under that subject's last row; anything else at the foot
+    function placeRow(rows, id) { var at = -1; rows.forEach(function (k, i) { if (S(k) === S(id)) at = i; }); if (at < 0) rows.push(id); else rows.splice(at + 1, 0, id); }
     function own() { var l = readList(); if (!l.rows) { l.rows = order.slice(); l.starred = wkeys(); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} writeList(l); } return l; }
 
     function draw() {
@@ -160,9 +179,10 @@
       var rows = [];
       k.keys.forEach(function (key) {
         if (key.indexOf('macro:') === 0) { if (series[key]) rows.push(series[key]); return; }
-        var it = by[key]; if (!it) return;
-        var rule = null; try { rule = it.kind !== 'benchmark' && W() && W().rule ? W().rule(key) : null; } catch (e) {}
-        rows.push(fromItem(it, feed.metrics || {}, rule));
+        var it = by[S(key)]; if (!it) return;
+        var rule = null; try { rule = it.kind !== 'benchmark' && W() && W().rule ? W().rule(S(key)) : null; } catch (e) {}
+        var row = fromItem(it, feed.metrics || {}, rule, M(key)); row.key = key; row.skey = S(key);
+        rows.push(row);
       });
       var html = '';
       if (k.starter) html += '<p class="wl-first">A starter list. Add or remove anything to make it yours.</p>';
@@ -200,10 +220,11 @@
     // a chart becomes a row, with the chart as the row's view; false when it has no row to be
     function takeChart(kind, q, star) {
       var key = subjectOf(kind, q); if (!key || (key.indexOf('macro:') !== 0 && !by[key])) return null;
+      var sk = key; if (by[sk]) key = idFor(by[sk], q);
       var l = own();
-      if (l.rows.indexOf(key) < 0) l.rows.push(key);
+      if (l.rows.indexOf(key) < 0) placeRow(l.rows, key);
       // asked for by name ("Add to Overview"): followed as well, even when it was already a row of the starter list
-      if (star && isStar(key) && W() && W().available) { try { if (!W().has(key)) W().add(starItem(by[key])); } catch (e) {} }
+      if (star && isStar(key) && W() && W().available) { try { if (!W().has(sk)) W().add(starItem(by[sk])); } catch (e) {} }
       l.views[key] = q; l.starred = wkeys(); writeList(l);
       return key;
     }
@@ -226,7 +247,7 @@
       } catch (e) {}
     }
     // the Grid draws these same rows as charts, in this order (workspace.js)
-    function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k]; }).map(function (key) { var r = shown[key]; return { key: r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
+    function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k]; }).map(function (key) { var r = shown[key]; return { key: r.key, skey: r.skey || r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
     function go() {
       return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); intake(); })).then(draw).then(function () {
         if (justAdded === null) return;
@@ -245,7 +266,8 @@
       if (undo) toastEl.querySelector('button').addEventListener('click', function () { toastEl.hidden = true; undo(); });
       clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, undo ? 6000 : 3200);
     }
-    var nameOf = function (key) { var r = shown[key], it = by[key]; return r ? r.title : it ? (it.name || it.ticker || key) : key; };      // a thing not on the list has the feed's name
+    var nameOf = function (key) { var r = shown[key], it = by[S(key)], m = M(key), lab = m && feed && (feed.metrics || {})[m] ? ' \u00b7 ' + feed.metrics[m].label : '';
+      return (r ? r.title : it ? (it.name || it.ticker || key) : key) + lab; };      // a thing not on the list has the feed's name
 
     // ── adding, removing, moving ──
     function add(key) {
@@ -263,15 +285,16 @@
     }
     function remove(key, quiet) {
       var l = own(), at = l.rows.indexOf(key); if (at < 0) return;
-      var name = nameOf(key), was = false, it = by[key];
+      var name = nameOf(key), was = false, sk = S(key), it = by[sk];
+      var last = !l.rows.some(function (k, i) { return i !== at && S(k) === sk; });      // the subject's other rows keep its star
       var rule = null;       // the star's rule goes with the star, and comes back with an Undo
-      try { was = !!(W() && W().has && W().has(key)); if (was) { rule = W().rule ? W().rule(key) : null; W().remove(key); } } catch (e) {}
-      l.rows.splice(at, 1); l.starred = wkeys(); writeList(l);
+      try { was = last && !!(W() && W().has && W().has(sk)); if (was) { rule = W().rule ? W().rule(sk) : null; W().remove(sk); } } catch (e) {}
+      l.rows.splice(at, 1); delete l.views[key]; l.starred = wkeys(); writeList(l);
       draw().then(function () {
         if (quiet) return;
         toast('Removed ' + name, function () {
           var m = readList(); if (!m.rows) return; if (m.rows.indexOf(key) < 0) m.rows.splice(Math.min(at, m.rows.length), 0, key);
-          try { if (was && it && W()) { W().add(starItem(it)); if (rule && W().setRule) W().setRule(key, rule); } } catch (e) {}
+          try { if (was && it && W()) { W().add(starItem(it)); if (rule && W().setRule) W().setRule(sk, rule); } } catch (e) {}
           m.starred = wkeys(); writeList(m); draw();
         });
       });
@@ -290,7 +313,7 @@
     //    page's account script draws (site/shell/watch/account.js): the Overview's own when this list is a pane ──
     var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
     function account() { try { if (window.parent !== window && window.parent.CCMAccount) return window.parent.CCMAccount; } catch (e) {} return window.CCMAccount || null; }
-    function bellOn(key) { var w = W(); try { return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
+    function bellOn(key) { var w = W(); key = S(key); try { return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
     function paintBell(b, key) {
       var on = bellOn(key), name = nameOf(key);
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -308,7 +331,7 @@
       return { top: r.top + y, bottom: r.bottom + y, left: r.left + x, right: r.right + x, width: r.width, height: r.height };
     }
     function bell(key, node) {
-      var A = account(), w = W(), it = by[key]; if (!A || !w || !it || !isStar(key)) return false;
+      var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !isStar(key)) return false;
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       A.alerts({ W: w, item: starItem(it), it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key),
                  onChange: function () { var l = readList(); if (l.rows) { l.starred = wkeys(); writeList(l); } repaint(); },
@@ -484,15 +507,16 @@
           keys.push('shelf:' + t);
         });
       } else if (kind === 'card') { if (!sel.length) sel = ['ALL']; sel.forEach(function (t) { keys.push('trust:' + t); }); }
-      var on = keysNow().keys, lead1 = subjectOf(kind, q);
+      // on the list means on the reader's own list: a starter list is not theirs, and its rows' stars are hollow
+      var now = keysNow(), on = now.own ? now.keys : now.keys.filter(function (k) { return wkeys().indexOf(S(k)) > -1; }), lead1 = subjectOf(kind, q);
       return keys.filter(function (k, i) { return by[k] && keys.indexOf(k) === i; })
-                 .map(function (k) { return { key: k, name: nameOf(k), on: on.indexOf(k) > -1, lead: k === lead1 }; });
+                 .map(function (k) { var id = idFor(by[k], q); return { key: id, name: nameOf(id), on: on.indexOf(id) > -1, lead: k === lead1 }; });
     }
     function putChart(key, q) {
-      if (!by[key]) return false;
+      var sk = S(key); if (!by[sk]) return false;
       order = keysNow().keys; var l = own();
-      if (l.rows.indexOf(key) < 0) l.rows.push(key);
-      if (isStar(key) && W() && W().available) { try { if (!W().has(key)) W().add(starItem(by[key])); } catch (e) {} }
+      if (l.rows.indexOf(key) < 0) placeRow(l.rows, key);
+      if (isStar(key) && W() && W().available) { try { if (!W().has(sk)) W().add(starItem(by[sk])); } catch (e) {} }
       l.views[key] = q; l.starred = wkeys(); writeList(l); draw();
       return true;
     }
@@ -505,8 +529,8 @@
     if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch && feed) draw(); });
     document.addEventListener('ccm-watch-session', function () { if (feed) draw(); });
     // what the Overview's Grid needs of a row's bell (workspace.js)
-    return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: isStar, rule: function (key) { var w = W(); try { return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
-             setRule: function (key, rule) { var w = W(); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[key] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
+    return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: isStar, rule: function (key) { var w = W(); try { key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
+             setRule: function (key, rule) { var w = W(); key = S(key); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[S(key)] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
   }
   // a page with no list on it (a chart's page) asks through a list that is never shown
   var apart = null;
