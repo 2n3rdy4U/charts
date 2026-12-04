@@ -56,7 +56,7 @@
       var beyond = rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? x.v < rule.value : x.v > rule.value;
       if (beyond) st = { k: 'line', t: (rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? 'Below' : 'Above') + ' your threshold' };
     }
-    if (!st && it.st) st = it.st.k === 'deal' ? { k: 'deal', t: 'New deal' } : { k: 'rep', t: 'New report' };
+    if (!st && it.st && it.st.k !== 'deal') st = { k: 'rep', t: 'New report' };      // an issuer's new deal is its New deals row's to say (dealsRow)
     if (!st && kind === 'deal' && it.state === 'pending') st = { k: 'deal', t: 'Announced' };
     // the row's chart: a pane's page and settings, as the Overview's address writes them
     var ac = it.ac || 'loan', T = it.ticker, all = ac === 'lease' ? 'ALL-LEASE' : 'ALL', pane, what;
@@ -83,7 +83,7 @@
              val: rate ? (+v).toFixed(dec) + '%' : fmt(v, 'num', Math.abs(v) >= 1000 ? 0 : dec), chg: chg, sp: lin.slice(-13).map(function (r) { return r[1]; }), asof: per(lin[n - 1][0]), st: null };
   }
   function rowHtml(r) {
-    return '<a class="wl-r" role="row" href="' + esc(r.url || '#') + '" target="_top" data-key="' + esc(r.key) + '">' +
+    return '<a class="wl-r' + (r.tickler ? ' wl-tk' + (r.url ? '' : ' wl-tk-none') : '') + '" role="row" href="' + esc(r.url || '#') + '" target="_top" data-key="' + esc(r.key) + '">' +
       '<span class="wl-nm"><b>' + esc(r.tick) + '</b>' + (r.name ? '<i>' + esc(r.name) + '</i>' : '') + '</span>' +
       '<strong class="wl-v">' + esc(r.val) + '</strong>' +
       '<span class="wl-meta"><span>' + esc([r.lab, r.asof].filter(Boolean).join(' · ')) + '</span>' + (r.st ? '<em class="wl-st wl-st-' + r.st.k + '">' + esc(r.st.t) + '</em>' : '') + '</span>' +
@@ -108,14 +108,33 @@
   // a chart's measure as the feed names it (the chart pages' own names on the left)
   var FEEDM = { dq_60plus_pct: 'dq60', dq_30plus_pct: 'dq30', repo_rate: 'repo', rv_gl_cum_ratio: 'gl',
                 charge_off_rate: 'co', dq_30plus: 'dq30', payment_rate: 'pay', portfolio_yield: 'yield', excess_3mo: 'excess' };
+  // An issuer's "New deals" row (2026-12-04): "shelf:EART|deals". It is on the list to say when the issuer brings
+  // a deal: while it has none it says so and goes nowhere; when a deal is announced (the feed's state pending or
+  // new: named, not yet reporting) the row names it and is a link to its presale report. The issuer's bell is
+  // this row's: an email when that happens. The "New deal" badge is this row's alone; a metric row has "New report".
+  var DEALS = 'deals';
+  var day = function (d) { return d ? MON[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)) : ''; };
+  function dealsRow(it, feed, since) {
+    var open = (feed.items || []).filter(function (d) { return d.kind === 'deal' && d.ticker === it.ticker && (d.state === 'pending' || d.state === 'new'); });
+    open.sort(function (a, b) { var x = a.filed || a.close || '', y = b.filed || b.close || ''; return x < y ? 1 : x > y ? -1 : 0; });
+    var d = open[0] || null, T = it.ticker, name = String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
+    return { key: it.key + '|' + DEALS, skey: it.key, kind: 'issuer', tickler: true, ticker: T, pane: null, kindLabel: 'New deals',
+             title: (name ? name + ' (' + T + ')' : T) + ' \u00b7 New deals', tick: T, name: name, lab: 'New deals',
+             url: d ? (d.url || '') : '', val: d ? (d.series || 'New') : '\u2014',
+             asof: d ? (d.filed ? 'announced ' + day(d.filed) : 'announced') + (d.close && d.close > (d.filed || '') ? ', closes ' + day(d.close) : '')
+                     : 'none' + (since ? ' since ' + day(since) : ' yet'),
+             chg: '', sp: null, st: d ? { k: 'deal', t: 'New deal' } : null, deal: d ? d.key : null,
+             note: d ? '' : 'No new deal from ' + (name || T) + (since ? ' since ' + day(since) : ' yet') + '. This row will name it when one is announced.' };
+  }
   function leadOf(it) { var m = it.m || {}, o = LEAD[it.kind] || []; for (var i = 0; i < o.length; i++) if (m[o[i]]) return o[i]; return Object.keys(m)[0] || ''; }
   // the row a chart of this subject, set this way, is: the subject's own row when the chart shows what that row leads with
   function idFor(it, q) {
     var p; try { p = new URLSearchParams(q || ''); } catch (e) { return it.key; }
-    var c = p.get('m') || '', f = c === 'cnl_ratio' ? ((it.m || {}).cnl ? 'cnl' : (it.m || {}).anl ? 'anl' : '') : (FEEDM[c] || '');
+    var c = p.get('m') || ''; if (c === DEALS && it.kind === 'issuer') return it.key + '|' + DEALS;      // an issuer's Deals tab: its New deals row
+    var f = c === 'cnl_ratio' ? ((it.m || {}).cnl ? 'cnl' : (it.m || {}).anl ? 'anl' : '') : (FEEDM[c] || '');
     return f && (it.m || {})[f] && f !== leadOf(it) ? it.key + '|' + f : it.key;
   }
-  function readList() { try { var j = JSON.parse(localStorage.getItem(LIST) || 'null'); if (j && typeof j === 'object') return { rows: Array.isArray(j.rows) ? j.rows : null, starred: Array.isArray(j.starred) ? j.starred : [], views: j.views && typeof j.views === 'object' ? j.views : {}, who: j.who || '' }; } catch (e) {} return { rows: null, starred: [], views: {} }; }
+  function readList() { try { var j = JSON.parse(localStorage.getItem(LIST) || 'null'); if (j && typeof j === 'object') return { rows: Array.isArray(j.rows) ? j.rows : null, starred: Array.isArray(j.starred) ? j.starred : [], views: j.views && typeof j.views === 'object' ? j.views : {}, who: j.who || '', since: j.since && typeof j.since === 'object' ? j.since : {} }; } catch (e) {} return { rows: null, starred: [], views: {}, since: {} }; }
   function writeList(l) { try { localStorage.setItem(LIST, JSON.stringify(l)); return true; } catch (e) { return false; } }
   var MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   var KIND = { benchmark: 'Sector', issuer: 'Issuer', deal: 'Deal', trust: 'Card trust', macro: 'Macro series' };
@@ -142,7 +161,7 @@
 
     function mark() { Array.prototype.forEach.call(el.querySelectorAll('.wl-r'), function (a) { var on = !!opts.select && a.getAttribute('data-key') === picked; a.classList.toggle('sel', on); if (opts.select) a.setAttribute('aria-current', on ? 'true' : 'false'); }); }
     function open(key, auto) {
-      var r = shown[key]; if (!r || !opts.onOpen) return false;
+      var r = shown[key]; if (!r || !opts.onOpen || r.tickler) return false;
       picked = key; if (opts.select && !auto) { try { localStorage.setItem(ROW, key); } catch (e) {} }
       mark();
       // only what the Overview needs, and nothing a message cannot carry
@@ -168,6 +187,7 @@
     }
     // a new row of a subject already on the list goes under that subject's last row; anything else at the foot
     function placeRow(rows, id) { var at = -1; rows.forEach(function (k, i) { if (S(k) === S(id)) at = i; }); if (at < 0) rows.push(id); else rows.splice(at + 1, 0, id); }
+    function stamp(l, id) { if (M(id) === DEALS) { l.since = l.since || {}; if (!l.since[id]) l.since[id] = new Date().toISOString().slice(0, 10); } }
     function own() { var l = readList(); if (!l.rows) { l.rows = order.slice(); l.starred = wkeys(); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} writeList(l); } return l; }
 
     function draw() {
@@ -180,6 +200,7 @@
       k.keys.forEach(function (key) {
         if (key.indexOf('macro:') === 0) { if (series[key]) rows.push(series[key]); return; }
         var it = by[S(key)]; if (!it) return;
+        if (M(key) === DEALS) { if (it.kind === 'issuer') rows.push(dealsRow(it, feed, (readList().since || {})[key] || '')); return; }
         var rule = null; try { rule = it.kind !== 'benchmark' && W() && W().rule ? W().rule(S(key)) : null; } catch (e) {}
         var row = fromItem(it, feed.metrics || {}, rule, M(key)); row.key = key; row.skey = S(key);
         rows.push(row);
@@ -196,7 +217,7 @@
       bells();
       if (editing) dress();
       // a desktop always has a row open: the one it had last, else the first
-      if (opts.select && rows.length) { if (!shown[picked]) picked = order[0]; open(picked, true); }
+      if (opts.select && rows.length) { if (!shown[picked] || shown[picked].tickler) picked = order.filter(function (k) { return !shown[k].tickler; })[0] || null; if (picked) open(picked, true); }
       el.querySelector('#wl-n').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       el.querySelector('#wl-edit').hidden = !rows.length;
       tell();
@@ -247,7 +268,7 @@
       } catch (e) {}
     }
     // the Grid draws these same rows as charts, in this order (workspace.js)
-    function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k]; }).map(function (key) { var r = shown[key]; return { key: r.key, skey: r.skey || r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
+    function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k] && !shown[k].tickler; }).map(function (key) { var r = shown[key]; return { key: r.key, skey: r.skey || r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
     function go() {
       return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); intake(); })).then(draw).then(function () {
         if (justAdded === null) return;
@@ -272,9 +293,9 @@
     // ── adding, removing, moving ──
     function add(key) {
       if (order.indexOf(key) > -1) { toast(nameOf(key) + ' is already on your list.'); return; }
-      var l = own(), starred = false, full = false;
-      if (isStar(key) && W() && W().available) { try { starred = W().has(key) || W().add(starItem(by[key])); full = !starred; } catch (e) {} }
-      l.rows.push(key); l.starred = wkeys(); writeList(l);
+      var l = own(), starred = false, full = false, sk = S(key);
+      if (isStar(key) && W() && W().available) { try { starred = W().has(sk) || W().add(starItem(by[sk])); full = !starred; } catch (e) {} }
+      placeRow(l.rows, key); stamp(l, key); l.starred = wkeys(); writeList(l);
       draw().then(function () {
         var a = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
         if (a) { a.classList.add('wl-just'); try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(function () { a.classList.remove('wl-just'); }, 2400); }
@@ -289,7 +310,7 @@
       var last = !l.rows.some(function (k, i) { return i !== at && S(k) === sk; });      // the subject's other rows keep its star
       var rule = null;       // the star's rule goes with the star, and comes back with an Undo
       try { was = last && !!(W() && W().has && W().has(sk)); if (was) { rule = W().rule ? W().rule(sk) : null; W().remove(sk); } } catch (e) {}
-      l.rows.splice(at, 1); delete l.views[key]; l.starred = wkeys(); writeList(l);
+      l.rows.splice(at, 1); delete l.views[key]; if (l.since) delete l.since[key]; l.starred = wkeys(); writeList(l);
       draw().then(function () {
         if (quiet) return;
         toast('Removed ' + name, function () {
@@ -334,7 +355,10 @@
       var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !isStar(key)) return false;
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       A.alerts({ W: w, item: starItem(it), it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key),
-                 onChange: function () { var l = readList(); if (l.rows) { l.starred = wkeys(); writeList(l); } repaint(); },
+                 onChange: function () {
+                   var l = readList(), id = S(key) + '|' + DEALS;
+                   if (l.rows) { l.starred = wkeys(); if (it.kind === 'issuer' && bellOn(key) && l.rows.indexOf(id) < 0) { placeRow(l.rows, id); stamp(l, id); writeList(l); draw(); return; } writeList(l); }
+                   repaint(); },
                  onLine: it.kind === 'deal' && opts.onLine ? function () { opts.onLine(key); } : null,
                  onClose: node && node.classList.contains('wl-bell') ? function () { var b = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"] .wl-bell'); if (b) b.focus(); }
                         : node ? function () { try { node.focus(); } catch (e) {} } : null });
@@ -371,40 +395,46 @@
       a.style.transition = 'transform .18s ease-out'; a.style.transform = '';
       var x = a.querySelector('.wl-swx'); setTimeout(function () { if (a !== swOpen) { a.classList.remove('wl-swept'); if (x) x.remove(); a.style.transition = ''; } }, 200);
     }
-    body.addEventListener('pointerdown', function (ev) {
-      swAte = false;             // a new press: whatever the last one left is spent
-      if (ev.pointerType === 'mouse' || editing) return;
-      var a = ev.target.closest ? ev.target.closest('.wl-r') : null;
-      if (swOpen && a !== swOpen) { swShut(); swAte = true; return; }      // this press shuts the swept row, and its tap does nothing more
-      if (!a || (ev.target.closest('.wl-swx'))) return;
-      sw = { a: a, id: ev.pointerId, x: ev.clientX, y: ev.clientY, from: a === swOpen ? -SWW : 0, on: false };
-    });
-    body.addEventListener('pointermove', function (ev) {
-      if (!sw || ev.pointerId !== sw.id) return;
-      var dx = ev.clientX - sw.x, dy = ev.clientY - sw.y;
+    // Touch events, not pointer events (2026-12-04): a phone cancels a touch's pointer events the moment it takes
+    // the stroke for a scroll, and a sweep that began a little off level snapped back. Here the stroke is ours
+    // once it is read as level (the page is told not to scroll for it), and the page's until then.
+    var pt = function (ev) { var t = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]); return t ? { x: t.clientX, y: t.clientY } : null; };
+    body.addEventListener('touchstart', function (ev) {
+      swAte = false;             // a new touch: whatever the last one left is spent
+      if (editing || !ev.touches || ev.touches.length !== 1) { sw = null; return; }
+      var a = ev.target.closest ? ev.target.closest('.wl-r') : null, at = pt(ev);
+      if (swOpen && a !== swOpen) { swShut(); swAte = true; sw = null; return; }      // this touch shuts the swept row, and its tap does nothing more
+      if (!a || !at || ev.target.closest('.wl-swx')) { sw = null; return; }
+      sw = { a: a, x: at.x, y: at.y, from: a === swOpen ? -SWW : 0, on: false, off: false, at: 0 };
+    }, { passive: true });
+    body.addEventListener('touchmove', function (ev) {
+      if (!sw || sw.off) return; var at = pt(ev); if (!at) return;
+      var dx = at.x - sw.x, dy = at.y - sw.y;
       if (!sw.on) {
-        if (Math.abs(dx) < 8 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-        if (dx > 0 && !sw.from) { sw = null; return; }              // rightward on a shut row is nothing of ours
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw.off = true; return; }     // up or down: the page's own scroll
+        if (Math.abs(dx) < 8 || Math.abs(dx) < 1.2 * Math.abs(dy)) return;
+        if (dx > 0 && !sw.from) { sw.off = true; return; }           // rightward on a shut row is nothing of ours
         sw.on = true; sw.a.classList.add('wl-swept'); sw.a.style.transition = 'none';
         if (!sw.a.querySelector('.wl-swx')) {
           var x = document.createElement('button'); x.type = 'button'; x.className = 'wl-swx'; x.textContent = 'Remove';
           x.setAttribute('aria-label', 'Remove ' + nameOf(sw.a.getAttribute('data-key'))); sw.a.appendChild(x);
         }
       }
+      if (ev.cancelable) ev.preventDefault();                        // the stroke is the row's: the page does not scroll with it
       var to = Math.min(0, sw.from + dx); if (to < -SWW) to = -SWW - (-SWW - to) * 0.25;       // past the button it drags stiffly
       sw.at = to; sw.a.style.transform = 'translateX(' + to + 'px)';
-    });
+    }, { passive: false });
     function swEnd(ev) {
-      if (!sw || ev.pointerId !== sw.id) return;
-      var s = sw; sw = null; if (!s.on) return;
+      var s = sw; sw = null; if (!s || !s.on) return;
       swAte = true;
-      if (ev.type === 'pointerup' && s.at <= -SWW / 2) {
+      if (ev.type === 'touchend' && s.at <= -SWW / 2) {
         if (swOpen && swOpen !== s.a) swShut();
         swOpen = s.a; s.a.style.transition = 'transform .18s ease-out'; s.a.style.transform = 'translateX(' + (-SWW) + 'px)';
       } else swShut(s.a);
+      if (ev.cancelable) ev.preventDefault();                        // no tap follows a sweep
     }
-    body.addEventListener('pointerup', swEnd); body.addEventListener('pointercancel', swEnd);
-    window.addEventListener('scroll', function () { if (swOpen && !sw) swShut(); }, true);
+    body.addEventListener('touchend', swEnd); body.addEventListener('touchcancel', swEnd);
+    body.addEventListener('scroll', function () { if (swOpen && !sw) swShut(); }, { passive: true });
 
     // a drag by the handle: the row follows the pointer among the rows
     var drag = null;
@@ -439,6 +469,8 @@
       if (c('.wl-bell')) { ev.preventDefault(); bell(c('.wl-r').getAttribute('data-key'), c('.wl-bell')); return; }
       var a = c('.wl-r'); if (!a) return;
       if (editing) { ev.preventDefault(); return; }             // in Edit a row is something to move or remove, not to open
+      var tk = shown[a.getAttribute('data-key')];
+      if (tk && tk.tickler) { if (!tk.url) { ev.preventDefault(); toast(tk.note); } return; }      // with a deal the row is a link to its presale report
       if (!opts.onOpen || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;   // a new tab is still the row's own page
       if (open(a.getAttribute('data-key'))) ev.preventDefault();
     });
@@ -458,7 +490,9 @@
       (feed.benchmarks || []).forEach(function (b) { if (m(b.name)) out.benchmark.push({ key: b.key, a: b.name, b: 'Sector benchmark' }); });
       (feed.items || []).forEach(function (it) {
         var sec = SECTOR[it.ac] || '';
-        if (it.kind === 'issuer' && m(it.ticker + ' ' + it.name)) out.issuer.push({ key: it.key, a: it.ticker, b: String(it.issuer || it.name).replace(/\s*\([A-Z0-9-]+\)\s*$/, '') + ' · ' + sec });
+        if (it.kind === 'issuer' && m(it.ticker + ' ' + it.name)) { var nm = String(it.issuer || it.name).replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
+          out.issuer.push({ key: it.key, a: it.ticker, b: nm + ' · ' + sec });
+          if (it.ac !== 'card') out.issuer.push({ key: it.key + '|' + DEALS, a: it.ticker, b: 'New deals from ' + nm }); }
         else if (it.kind === 'trust' && m(it.ticker + ' ' + it.name)) out.trust.push({ key: it.key, a: it.ticker, b: it.name });
         else if (it.kind === 'deal' && m(it.ticker + ' ' + (it.series || '') + ' ' + (it.name || ''))) out.deal.push({ key: it.key, a: it.ticker + ' ' + (it.series || ''), b: it.name || '', d: it.close || it.filed || '' });
       });
@@ -517,7 +551,8 @@
       order = keysNow().keys; var l = own();
       if (l.rows.indexOf(key) < 0) placeRow(l.rows, key);
       if (isStar(key) && W() && W().available) { try { if (!W().has(sk)) W().add(starItem(by[sk])); } catch (e) {} }
-      l.views[key] = q; l.starred = wkeys(); writeList(l); draw();
+      if (M(key) === DEALS) stamp(l, key); else l.views[key] = q;
+      l.starred = wkeys(); writeList(l); draw();
       return true;
     }
     api.ready = go(); api.subjects = subjectsOf; api.put = putChart;
