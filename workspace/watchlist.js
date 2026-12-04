@@ -212,6 +212,7 @@
       if (!rows.length) html = '<div class="wl-empty"><h3>Your watchlist is empty</h3><p>Search above to add an issuer, a deal, a card trust or a macro series.</p><button type="button" class="wl-restore">Restore the starter list</button></div>';
       if (rows.length) html += '<p class="wl-foot"><a class="wl-deals" href="/abs/issuance/index.html" target="_top">New deals and presale reports \u203a</a>' + (k.own ? '<button type="button" class="wl-restore">Restore the starter list</button>' : '') + '</p>';
       body.innerHTML = html;
+      swOpen = null; sw = null;      // the rows are new: none of them is swept open (a row removed by its swipe left the next tap swallowed)
       shown = {}; order = []; rows.forEach(function (r) { shown[r.key] = r; });
       Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) { order.push(a.getAttribute('data-key')); });   // as drawn: the reader's order
       bells();
@@ -462,7 +463,7 @@
     el.addEventListener('click', function (ev) {
       var t = ev.target, c = function (sel) { return t.closest ? t.closest(sel) : null; };
       if (c('.wl-restore')) { var l = readList(); l.rows = null; l.starred = []; writeList(l); setEdit(false); draw().then(function () { toast('The starter list is back.'); }); return; }
-      if (c('.wl-x') || c('.wl-swx')) { ev.preventDefault(); remove(c('.wl-r').getAttribute('data-key')); return; }
+      if (c('.wl-x') || c('.wl-swx')) { swAte = false; ev.preventDefault(); remove(c('.wl-r').getAttribute('data-key')); return; }
       if (swAte) { swAte = false; ev.preventDefault(); return; }
       if (swOpen) { swShut(); ev.preventDefault(); return; }               // a tap on the swept row itself shuts it      // the tap that ended a sweep, or shut a swept row
       if (c('.wl-grip')) { ev.preventDefault(); return; }
