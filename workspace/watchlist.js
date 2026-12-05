@@ -617,13 +617,14 @@
           keys.push('shelf:' + t);
         });
       } else if (kind === 'card') { if (!sel.length) sel = ['ALL']; sel.forEach(function (t) { keys.push('trust:' + t); }); }
+      else if (kind === 'macro') { var first = (p.get('series') || '').split(',').filter(Boolean)[0]; if (first) keys.push('macro:' + first); }      // the Macro page: the series it leads with
       // on the list means on the reader's own list: a starter list is not theirs, and its rows' stars are hollow
       var now = keysNow(), on = now.own ? now.keys : now.keys.filter(function (k) { return wkeys().indexOf(S(k)) > -1; }), lead1 = subjectOf(kind, q);
-      return keys.filter(function (k, i) { return by[k] && keys.indexOf(k) === i; })
-                 .map(function (k) { var id = idFor(by[k], q); return { key: id, name: nameOf(id), on: on.indexOf(id) > -1, lead: k === lead1 }; });
+      return keys.filter(function (k, i) { return (by[k] || k.indexOf('macro:') === 0) && keys.indexOf(k) === i; })
+                 .map(function (k) { var id = by[k] ? idFor(by[k], q) : k; return { key: id, name: nameOf(id), on: on.indexOf(id) > -1, lead: k === lead1 }; });
     }
     function putChart(key, q) {
-      var sk = S(key); if (!by[sk]) return false;
+      var sk = S(key); if (!by[sk] && sk.indexOf('macro:') !== 0) return false;
       order = keysNow().keys; var l = own();
       if (l.rows.indexOf(key) < 0) placeRow(l.rows, key);
       if (isStar(key) && W() && W().available) { try { if (!W().has(sk)) W().add(starItem(by[sk])); } catch (e) {} }

@@ -52,3 +52,19 @@ Promise.all([fetch('data/trusts.json?t='+Date.now()).then(r=>r.json()), loadFile
   buildIssPanel();
   return refresh();
 }).then(()=>{ if(metric==='deals') showLens('deals'); countView(); });
+
+/* ---------- the Watchlist's level (2026-12-05) ----------
+   A trust's row, or the sector's, may carry a level (an email when a figure crosses a value). The Watchlist tells
+   this page the level; while the chart is that figure the kit draws a line at the value, and a drag of its
+   handle is told back. Nothing is kept here. (The performance page has had this for a deal since stage 4.) */
+let refRule=null;
+const REF_METRIC={co:'charge_off_rate', dq30:'dq_30plus', pay:'payment_rate', yield:'portfolio_yield', excess:'excess_3mo'};
+function drawRef(){
+  const box=el('chart'); if(!box) return;
+  const on=refRule && REF_METRIC[refRule.metric]===metric && output==='chart' && isFinite(+refRule.value);
+  refLine(box, on ? {value:+refRule.value/100, step:0.0005, text:v=>'Your threshold \u00b7 '+(v*100).toFixed(2)+'%',
+    onSet:v=>{ refRule={...refRule, value:+(v*100).toFixed(2)};
+      try{ window.parent.postMessage({type:'ccm-refline-set', value:refRule.value}, location.origin); }catch(e){} }} : null);
+}
+window.addEventListener('message',e=>{ if(e.origin!==location.origin || !e.data || e.data.type!=='ccm-refline') return; refRule=e.data.rule||null; drawRef(); });
+document.addEventListener('ccm-chart-drawn',drawRef);

@@ -748,8 +748,10 @@
   //    over the chart, with the value to type, and a line the chart's own page draws at it, with a handle to drag
   //    (the kit's reference line: the page is told the rule, and says when the handle has been let go). ──
   var LONG = { dq30: '30+ day delinquency', dq60: '60+ day delinquency', cnl: 'cumulative net loss', factor: 'pool factor', gl: 'total gain/loss',
-               anl: 'annualized net loss', repo: 'the repossession rate', co: 'charge-offs', pay: 'the payment rate', excess: 'excess spread', 'yield': 'yield' };
+               anl: 'annualized net loss', repo: 'the repossession rate', co: 'the charge-off rate', pay: 'the payment rate', excess: 'excess spread', 'yield': 'yield' };
   var CHARTM = { cnl: 'cnl_ratio', dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct', repo: 'repo_rate' };
+  var CARDCM = { co: 'charge_off_rate', dq30: 'dq_30plus', pay: 'payment_rate', 'yield': 'portfolio_yield', excess: 'excess_3mo' };      // a card chart's names (2026-12-05: a trust's level has its line)
+  function chartOf(metric, row) { return ((row && row.pane && row.pane.kind === 'card') ? CARDCM : CHARTM)[metric]; }
   var thT = null;
   // a deal's threshold, and (when a row has a level of its own, migration 0007) an issuer's, a sector's or a trust's
   function ruleNow() { return listMode() && detail && wlApi && (detail.kind === 'deal' || (wlApi.levels && wlApi.levels())) ? wlApi.rule(detail.key) : null; }
@@ -766,7 +768,7 @@
         th.dataset.sig = sig;
         th.innerHTML = '<i class="wl-thl" aria-hidden="true"></i><label for="wl-thv"><b>Threshold</b> \u00b7 email me when ' + (LONG[rule.metric] || rule.metric) + ' is ' + (rule.op === 'below' ? 'below' : 'above') + '</label>' +
           '<span class="wl-thf"><input id="wl-thv" type="number" step="any" inputmode="decimal"><span>' + (fac ? '' : '%') + '</span></span>' +
-          (now ? '<em>Now ' + now + '</em>' : '') + (CHARTM[rule.metric] ? '' : '<em>Not drawn on a chart</em>') + '<span class="ws-sp"></span><button type="button" class="wl-thx">Remove</button>';
+          (now ? '<em>Now ' + now + '</em>' : '') + (chartOf(rule.metric, detail) ? '' : '<em>Not drawn on a chart</em>') + '<span class="ws-sp"></span><button type="button" class="wl-thx">Remove</button>';
         var inp = th.querySelector('input'); inp.value = fac ? rule.value : (+rule.value).toFixed(2);
         var save = function () { clearTimeout(thT); var v = parseFloat(inp.value), r = wlApi.rule(key); if (isNaN(v) || !r || +r.value === v) return; th.dataset.sig = key + '|' + r.metric + '|' + r.op + '|' + v; wlApi.setRule(key, Object.assign({}, r, { value: v })); tellLine(); };
         inp.addEventListener('input', function () { clearTimeout(thT); thT = setTimeout(save, 700); }); inp.addEventListener('change', save);
@@ -786,8 +788,8 @@
   function showLine(key) {
     var row = gridRows.filter(function (r) { return r.key === key; })[0], r = wlApi && wlApi.rule(key); if (!row || !r) return;
     if (view !== 'list') setView('list', true);
-    var q = row.pane.q, m = CHARTM[r.metric];
-    if (m) { var p = new URLSearchParams(q); p.set('m', m); p.set('view', 'vintage'); q = decodeURIComponent(p.toString()); }
+    var q = row.pane.q, m = chartOf(r.metric, row);
+    if (m) { var p = new URLSearchParams(q); p.set('m', m); if (row.kind === 'deal') p.set('view', 'vintage'); q = decodeURIComponent(p.toString()); }      // a deal's line is on its own curve by age
     openRow(row, { q: q });
   }
   function alertsChanged() { for (var i = 0; i < MAX; i++) if (els[i] && tileRow[i]) paintBell(els[i], tileRow[i]); drawThreshold(); }
