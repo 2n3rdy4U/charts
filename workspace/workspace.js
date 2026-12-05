@@ -747,11 +747,13 @@
   // ── a deal's threshold on its chart (stage 4). The row's rule is the star's store's (watch.js); here it is a strip
   //    over the chart, with the value to type, and a line the chart's own page draws at it, with a handle to drag
   //    (the kit's reference line: the page is told the rule, and says when the handle has been let go). ──
-  var LONG = { dq30: '30+ day delinquency', dq60: '60+ day delinquency', cnl: 'cumulative net loss', factor: 'pool factor', gl: 'total gain/loss' };
-  var CHARTM = { cnl: 'cnl_ratio', dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct' };
+  var LONG = { dq30: '30+ day delinquency', dq60: '60+ day delinquency', cnl: 'cumulative net loss', factor: 'pool factor', gl: 'total gain/loss',
+               anl: 'annualized net loss', repo: 'the repossession rate', co: 'charge-offs', pay: 'the payment rate', excess: 'excess spread', 'yield': 'yield' };
+  var CHARTM = { cnl: 'cnl_ratio', dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct', repo: 'repo_rate' };
   var thT = null;
-  function ruleNow() { return listMode() && detail && detail.kind === 'deal' && wlApi ? wlApi.rule(detail.key) : null; }
-  function tellLine() { var e = els[DET]; if (!e || !e.frame) return; try { e.frame.contentWindow.postMessage({ type: 'ccm-refline', rule: ruleNow() }, location.origin); } catch (x) {} }
+  // a deal's threshold, and (when a row has a level of its own, migration 0007) an issuer's, a sector's or a trust's
+  function ruleNow() { return listMode() && detail && wlApi && (detail.kind === 'deal' || (wlApi.levels && wlApi.levels())) ? wlApi.rule(detail.key) : null; }
+  function tellLine() { var e = els[DET]; if (!e || !e.frame) return; try { e.frame.contentWindow.postMessage({ type: 'ccm-refline', rule: ruleNow(), kind: detail ? detail.kind : null }, location.origin); } catch (x) {} }
   function drawThreshold() {
     var dh = $('wl-dh'); if (!dh) return;
     var th = $('wl-th'), rule = ruleNow();

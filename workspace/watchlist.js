@@ -64,6 +64,11 @@
     else if (kind === 'issuer') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + all + ',' + T + '&m=dq_60plus_pct&view=calendar' }; what = 'Issuer'; }
     else if (kind === 'deal') { pane = { kind: 'perf', q: 'ac=' + ac + '&sel=' + T + '&m=cnl_ratio&view=vintage' + (it.series ? '&deal=' + encodeURIComponent(it.series) : '') }; what = 'Deal'; }   // the deal bold against its shelf
     else { pane = { kind: 'card', q: 'sel=ALL,' + T + '&m=charge_off_rate' }; what = 'Card trust'; }
+    // The row's chart is of the figure the row shows (2026-12-05): a row of a metric of its own, or a row whose
+    // level is on another figure than its kind leads with, opened the kind's usual chart, and the level's line
+    // was not on it. The reader's own view of the row, when there is one, is still what opens (workspace.js).
+    var cm = (own || rule) && key ? (pane.kind === 'card' ? CARDM : PERFM)[key] : null;
+    if (cm) { var pq = new URLSearchParams(pane.q); pq.set('m', cm); pane = { kind: pane.kind, q: decodeURIComponent(pq.toString()) }; }
     var sector = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' }[ac] || '';
     return { key: it.key, kind: kind, ticker: T, pane: pane, kindLabel: what + (sector ? ' \u00b7 ' + sector : ''),
              title: kind === 'deal' ? tick : kind === 'benchmark' ? it.name : (name ? name + ' (' + T + ')' : T),
@@ -127,6 +132,9 @@
              chg: '', sp: null, st: d ? { k: 'deal', t: 'New deal' } : null, deal: d ? d.key : null,
              note: d ? '' : 'No new deal from ' + (name || T) + (since ? ' since ' + day(since) : ' yet') + '. This row will name it when one is announced.' };
   }
+  // the feed's name for a figure, as the chart pages name it (FEEDM the other way)
+  var PERFM = { dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct', cnl: 'cnl_ratio', repo: 'repo_rate', gl: 'rv_gl_cum_ratio' };
+  var CARDM = { co: 'charge_off_rate', dq30: 'dq_30plus', pay: 'payment_rate', 'yield': 'portfolio_yield', excess: 'excess_3mo' };
   function leadOf(it) { var m = it.m || {}, o = LEAD[it.kind] || []; for (var i = 0; i < o.length; i++) if (m[o[i]]) return o[i]; return Object.keys(m)[0] || ''; }
   // the row a chart of this subject, set this way, is: the subject's own row when the chart shows what that row leads with
   function idFor(it, q) {
@@ -370,7 +378,11 @@
     function account() { try { if (window.parent !== window && window.parent.CCMAccount) return window.parent.CCMAccount; } catch (e) {} return window.CCMAccount || null; }
     var leveled = function () { var w = W(); try { return !!(w && w.account && stored() && w.levels && w.levels()); } catch (e) { return false; } };
     // the metric a row's level is on: the row's own, or (a plain row) whichever of the subject's the reader picks
-    function levelOpts(id) { var it = by[S(id)] || {}, m = M(id); return m ? (it.m && it.m[m] ? [m] : null) : Object.keys(it.m || {}); }
+    function levelOpts(id) {
+      var it = by[S(id)] || {}, m = M(id); if (m) return it.m && it.m[m] ? [m] : null;
+      var lead = leadOf(it), all = Object.keys(it.m || {});
+      return (lead ? [lead] : []).concat(all.filter(function (k) { return k !== lead; }));      // the row's own figure first: what a new level starts on
+    }
     function canAlert(id) { return isStar(id) || (leveled() && M(id) !== DEALS && !!by[S(id)] && !!(levelOpts(id) || []).length); }
     function bellOn(key) { var w = W(); try { if (w && w.account && stored()) return w.bell(key) || (leveled() && !!w.level(key)); key = S(key); return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
     // The store as the alerts' sheet asks it, for one row (the account keeps rows): on and off are the row's bell.
@@ -627,7 +639,7 @@
     if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch && feed) draw(); });
     document.addEventListener('ccm-watch-session', function () { if (feed) { pull(); draw(); } });
     // what the Overview's Grid needs of a row's bell (workspace.js)
-    return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: canAlert, rule: function (key) { var w = W(); try { if (leveled()) return w.level(key); key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
+    return Object.assign(api, { levels: leveled, bell: bell, bellOn: bellOn, canBell: canAlert, rule: function (key) { var w = W(); try { if (leveled()) return w.level(key); key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
              setRule: function (key, rule) { var w = W(); if (leveled()) { var ok = w.setLevel(key, rule); repaint(); return ok; } key = S(key); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[S(key)] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
   }
   // a page with no list on it (a chart's page) asks through a list that is never shown
