@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=78693770"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0ea16134" defer></script><link rel="stylesheet" href="/watch/account.css?v=f31f91b4"><script src="/watch/watch.js?v=7592f525" defer></script><script src="/watch/account.js?v=04c8a44d" defer></script>
+<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=78693770"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0ea16134" defer></script><link rel="stylesheet" href="/watch/account.css?v=f31f91b4"><script src="/watch/watch.js?v=7b44cd08" defer></script><script src="/watch/account.js?v=04c8a44d" defer></script>
 <meta charset="UTF-8" />
     
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -175,13 +175,28 @@
         footer { margin-top: 32px; font-size: 11px; color: var(--muted);
                   border-top: 1px solid var(--border); padding-top: 10px; }
         /* Column picker */
-        .picker-wrap { position: relative; margin-left: auto; }
-        #col-picker-btn {
+        .picker-wrap { position: relative; margin-left: auto; display: flex; gap: 8px; }
+        /* New-deal alerts: the issuers, each with the bell of its New deals row (watch.js) */
+        #deal-alerts {
+            position: absolute; top: calc(100% + 4px); right: 0; z-index: 1000;
+            background: white; border: 1px solid var(--border); border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.12); padding: 16px 16px 10px; width: 360px; max-width: calc(100vw - 24px);
+        }
+        #deal-alerts.hidden { display: none; }
+        #deal-alerts .picker-header { margin-bottom: 6px; }
+        .da-note { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+        .da-list { max-height: min(52vh, 420px); overflow-y: auto; margin: 0 -6px; }
+        .da-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; font-size: 12.5px; border-radius: 5px; }
+        .da-row:hover { background: #f1f5f9; }
+        .da-row b { flex: none; width: 58px; font-weight: 600; }
+        .da-row > span:first-of-type { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .da-row .ccm-bell { flex: none; padding: 6px; } .da-row .ccm-bell-icon { width: 17px; height: 17px; }
+        #col-picker-btn, #deal-alerts-btn {
             background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
             padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--muted);
             display: flex; align-items: center; gap: 5px;
         }
-        #col-picker-btn:hover { background: #e2e8f0; color: var(--text); }
+        #col-picker-btn:hover, #deal-alerts-btn:hover { background: #e2e8f0; color: var(--text); }
         #col-picker {
             position: absolute; top: calc(100% + 4px); right: 0; z-index: 1000;
             background: white; border: 1px solid var(--border); border-radius: 8px;
@@ -446,6 +461,7 @@
         </div>
         <span class="meta-date">Filings through December 2, 2026</span>
         <div class="picker-wrap">
+            <button id="deal-alerts-btn" class="btn btn--icon" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg> New-deal alerts</button><div id="deal-alerts" class="hidden" role="dialog" aria-label="New-deal alerts"><div class="picker-header"><span>Email me when an issuer brings a new deal</span><button class="picker-close" id="deal-alerts-close" aria-label="Close">&times;</button></div><p class="da-note">Press a bell to put the issuer&rsquo;s new deals and presale reports on your Watchlist.</p><div class="da-list"><div class="da-row"><b>AART</b><span>Ally</span><span data-wl-deals="shelf:AART" data-wl-name="AART"></span></div><div class="da-row"><b>AMCAR</b><span>AmeriCredit</span><span data-wl-deals="shelf:AMCAR" data-wl-name="AMCAR"></span></div><div class="da-row"><b>BAAT</b><span>Bank of America Auto Trust</span><span data-wl-deals="shelf:BAAT" data-wl-name="BAAT"></span></div><div class="da-row"><b>BLAST</b><span>Bridgecrest</span><span data-wl-deals="shelf:BLAST" data-wl-name="BLAST"></span></div><div class="da-row"><b>BMWLT</b><span>BMW</span><span data-wl-deals="shelf:BMWLT" data-wl-name="BMWLT"></span></div><div class="da-row"><b>BMWOT</b><span>BMW</span><span data-wl-deals="shelf:BMWOT" data-wl-name="BMWOT"></span></div><div class="da-row"><b>CAOT</b><span>CarMax</span><span data-wl-deals="shelf:CAOT" data-wl-name="CAOT"></span></div><div class="da-row"><b>CFAST</b><span>Chrysler Financial Auto Securitization Trust</span><span data-wl-deals="shelf:CFAST" data-wl-name="CFAST"></span></div><div class="da-row"><b>CMXS</b><span>CarMax Select</span><span data-wl-deals="shelf:CMXS" data-wl-name="CMXS"></span></div><div class="da-row"><b>COPAR</b><span>Capital One Prime</span><span data-wl-deals="shelf:COPAR" data-wl-name="COPAR"></span></div><div class="da-row"><b>CRART</b><span>California Republic</span><span data-wl-deals="shelf:CRART" data-wl-name="CRART"></span></div><div class="da-row"><b>CRVNAN</b><span>Carvana N</span><span data-wl-deals="shelf:CRVNAN" data-wl-name="CRVNAN"></span></div><div class="da-row"><b>CRVNAP</b><span>Carvana P</span><span data-wl-deals="shelf:CRVNAP" data-wl-name="CRVNAP"></span></div><div class="da-row"><b>DRIVE</b><span>Santander</span><span data-wl-deals="shelf:DRIVE" data-wl-name="DRIVE"></span></div><div class="da-row"><b>EART</b><span>Exeter</span><span data-wl-deals="shelf:EART" data-wl-name="EART"></span></div><div class="da-row"><b>EARTS</b><span>Exeter Select</span><span data-wl-deals="shelf:EARTS" data-wl-name="EARTS"></span></div><div class="da-row"><b>FCALT</b><span>Ford</span><span data-wl-deals="shelf:FCALT" data-wl-name="FCALT"></span></div><div class="da-row"><b>FCAOT</b><span>Ford</span><span data-wl-deals="shelf:FCAOT" data-wl-name="FCAOT"></span></div><div class="da-row"><b>FRANK</b><span>Franklin Auto Trust</span><span data-wl-deals="shelf:FRANK" data-wl-name="FRANK"></span></div><div class="da-row"><b>FTAT</b><span>Fifth Third</span><span data-wl-deals="shelf:FTAT" data-wl-name="FTAT"></span></div><div class="da-row"><b>GMALT</b><span>GM Financial</span><span data-wl-deals="shelf:GMALT" data-wl-name="GMALT"></span></div><div class="da-row"><b>GMCAR</b><span>GM Financial</span><span data-wl-deals="shelf:GMCAR" data-wl-name="GMCAR"></span></div><div class="da-row"><b>HAROT</b><span>Honda</span><span data-wl-deals="shelf:HAROT" data-wl-name="HAROT"></span></div><div class="da-row"><b>HART</b><span>Hyundai</span><span data-wl-deals="shelf:HART" data-wl-name="HART"></span></div><div class="da-row"><b>HUNT</b><span>Huntington Auto Trust</span><span data-wl-deals="shelf:HUNT" data-wl-name="HUNT"></span></div><div class="da-row"><b>LBAAT</b><span>Long Beach Acceptance Corp. Auto Receivables Trust</span><span data-wl-deals="shelf:LBAAT" data-wl-name="LBAAT"></span></div><div class="da-row"><b>MBALT</b><span>Mercedes-Benz</span><span data-wl-deals="shelf:MBALT" data-wl-name="MBALT"></span></div><div class="da-row"><b>MBART</b><span>Mercedes-Benz</span><span data-wl-deals="shelf:MBART" data-wl-name="MBART"></span></div><div class="da-row"><b>NALT</b><span>Nissan</span><span data-wl-deals="shelf:NALT" data-wl-name="NALT"></span></div><div class="da-row"><b>NAROT</b><span>Nissan</span><span data-wl-deals="shelf:NAROT" data-wl-name="NAROT"></span></div><div class="da-row"><b>PILOT</b><span>Porsche</span><span data-wl-deals="shelf:PILOT" data-wl-name="PILOT"></span></div><div class="da-row"><b>SDART</b><span>Santander</span><span data-wl-deals="shelf:SDART" data-wl-name="SDART"></span></div><div class="da-row"><b>TAOT</b><span>Toyota</span><span data-wl-deals="shelf:TAOT" data-wl-name="TAOT"></span></div><div class="da-row"><b>TRIAD</b><span>Triad Automobile Receivables Trust</span><span data-wl-deals="shelf:TRIAD" data-wl-name="TRIAD"></span></div><div class="da-row"><b>UPFC</b><span>UPFC Auto Receivables Trust</span><span data-wl-deals="shelf:UPFC" data-wl-name="UPFC"></span></div><div class="da-row"><b>USAOT</b><span>USAA</span><span data-wl-deals="shelf:USAOT" data-wl-name="USAOT"></span></div><div class="da-row"><b>VALET</b><span>Volkswagen</span><span data-wl-deals="shelf:VALET" data-wl-name="VALET"></span></div><div class="da-row"><b>VWALT</b><span>Volkswagen</span><span data-wl-deals="shelf:VWALT" data-wl-name="VWALT"></span></div><div class="da-row"><b>WOALT</b><span>World Omni</span><span data-wl-deals="shelf:WOALT" data-wl-name="WOALT"></span></div><div class="da-row"><b>WOART</b><span>World Omni</span><span data-wl-deals="shelf:WOART" data-wl-name="WOART"></span></div><div class="da-row"><b>WOSAT</b><span>World Omni Select</span><span data-wl-deals="shelf:WOSAT" data-wl-name="WOSAT"></span></div></div></div>
             <button id="col-picker-btn" class="btn btn--icon">&#9881; Columns</button>
             <div id="col-picker" class="hidden">
                 <div class="picker-header">
@@ -2156,7 +2172,7 @@ $(document).ready(function () {
     applyPrefs(loadPrefs());
     // Gear button toggle
     $('#col-picker-btn').on('click', function(e) {
-        e.stopPropagation();
+        e.stopPropagation(); $('#deal-alerts').addClass('hidden');
         if ($('#col-picker').hasClass('hidden')) {
             renderPicker(loadPrefs());
             $('#col-picker').removeClass('hidden');
@@ -2168,7 +2184,13 @@ $(document).ready(function () {
     $(document).on('click', function(e) {
         if (!$(e.target).closest('#col-picker,#col-picker-btn').length)
             $('#col-picker').addClass('hidden');
+        if (!$(e.target).closest('#deal-alerts,#deal-alerts-btn').length) daShow(false);
     });
+    // ---- New-deal alerts: the issuers and their bells (the bells are watch.js's) ----
+    function daShow(on) { $('#deal-alerts').toggleClass('hidden', !on); $('#deal-alerts-btn').attr('aria-expanded', on ? 'true' : 'false'); }
+    $('#deal-alerts-btn').on('click', function(e) { e.stopPropagation(); $('#col-picker').addClass('hidden'); daShow($('#deal-alerts').hasClass('hidden')); });
+    $('#deal-alerts-close').on('click', function() { daShow(false); });
+    $(document).on('keydown', function(e) { if (e.key === 'Escape') daShow(false); });
     $('#col-picker-close').on('click', function() { $('#col-picker').addClass('hidden'); });
     // Reset
     $('#col-picker-reset').on('click', function() {

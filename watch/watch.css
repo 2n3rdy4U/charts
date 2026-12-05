@@ -6,6 +6,14 @@
 .ccm-star:hover .ccm-star-icon{transform:scale(1.12)}
 .ccm-star.on{color:var(--color-brand,#0034A5)} .ccm-star.on .ccm-star-icon{fill:currentColor}
 .ccm-star:focus-visible{outline:2px solid var(--color-accent-pill,#2563eb);outline-offset:1px}
+/* an issuer's bell beside its name on a page of deals: its New deals row of the Watchlist (watch.js upgradeBell) */
+.ccm-bell{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 2px;padding:2px 3px;border:0;background:none;
+  color:var(--color-border-strong,#94a3b8);cursor:pointer;border-radius:4px;line-height:1}
+.ccm-bell-icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.ccm-bell:hover{color:var(--color-brand,#0034A5);background:var(--color-accent-dim,rgba(59,126,255,.12))}
+.ccm-bell.on{color:var(--color-brand,#0034A5)} .ccm-bell.on .ccm-bell-icon path:first-child{fill:currentColor}
+.ccm-bell:focus-visible{outline:2px solid var(--color-accent-pill,#2563eb);outline-offset:1px}
+.ccm-bell.na{opacity:.4;cursor:default}
 .ccm-star.labeled{padding:5px 10px 5px 8px;border:1px solid var(--color-border,#dde2ed);color:var(--color-text,#111827);background:#fff}
 .ccm-star.labeled .ccm-star-icon{width:15px;height:15px;color:var(--color-border-strong,#94a3b8)}
 .ccm-star.labeled:hover{border-color:var(--color-brand,#0034A5);color:var(--color-brand,#0034A5)}

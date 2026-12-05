@@ -28,7 +28,17 @@
 .wl-meta{grid-area:meta;display:flex;align-items:center;gap:8px;min-width:0;font-size:11.5px;color:#5b6270;white-space:nowrap}
 .wl-meta > span{overflow:hidden;text-overflow:ellipsis}
 .wl-st{font-style:normal;flex:none;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px}
-.wl-st-line{background:#fdecea;color:#a3261c}
+/* a row's level (option A, 2026-12-05): a tag on its second line and a dashed line on its sparkline; red when the
+   figure is beyond it, and the value with them. What is new since the reader looked is a green dot. */
+.wl-lv{font-style:normal;flex:none;font-size:10.5px;font-weight:600;line-height:1.4;padding:0 4px;border:1px solid #c5d3f3;border-radius:3px;color:#0034a5;font-variant-numeric:tabular-nums}
+.wl-lv.hit{color:#fff;background:#b42318;border-color:#b42318}
+.wl-dot{flex:none;display:inline-block;width:7px;height:7px;border-radius:50%;background:#0a8a4a}
+.wl-sp .wl-lvl{fill:none;stroke:#0034a5;stroke-width:1;stroke-dasharray:3 2.5;opacity:.7}
+.wl-sp.hit .wl-lvl{stroke:#b42318;opacity:1}
+.wl-r.wl-hit .wl-v{color:#b42318}
+.wl-key{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11.5px;color:#5b6270}
+.wl-key i{font-style:normal;color:#b0b6c2}
+.wl-kb{width:13px;height:13px;fill:#0034a5;stroke:#0034a5;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .wl-st-deal{background:#e6f4ec;color:#17663c}
 .wl-st-rep{background:#e9eefb;color:#0034a5}
 .wl-tr{grid-area:tr;display:flex;align-items:center;justify-content:flex-end;gap:8px}
@@ -69,8 +79,6 @@ html.wl-pane .wl{height:100vh}
 .wl-none{padding:14px;font-size:13px;color:#5b6270}
 .wl-none b{color:#1a202e}
 .wl-foot{margin:0;padding:12px 14px 16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.wl-deals{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;text-decoration:none}
-.wl-deals:hover{text-decoration:underline}
 .wl-restore{font:600 12.5px Inter,system-ui,sans-serif;color:#0034a5;background:none;border:0;padding:0;cursor:pointer}
 .wl-empty{padding:34px 22px;text-align:center;color:#5b6270;font-size:13.5px;line-height:1.5}
 .wl-empty h3{margin:0 0 6px;font-size:16px;color:#1a202e}
@@ -123,10 +131,10 @@ html.wl-pane .wl{height:100vh}
 .wl-swx:active{background:#a3261c}
 
 /* an issuer's "New deals" row (watchlist.js dealsRow): with no deal it is a note, not a link */
-.wl-r.wl-tk .wl-v{font-size:13.5px}
-.wl-r.wl-tk-none{cursor:default} .wl-r.wl-tk-none .wl-v{color:#8a909c;font-weight:500}
+.wl-r.wl-tk .wl-v{font-size:12.5px;font-weight:600;color:#0034a5;display:inline-flex;align-items:center;gap:6px}
+.wl-r.wl-tk-none{cursor:default} .wl-r.wl-tk-none .wl-v{color:#5b6270;font-weight:500;grid-row:1 / 3;align-self:center}
+.wl-r.wl-tk-none .wl-tr{display:none}
 .wl-r.wl-tk-none:hover{background:none} .wl-r.wl-tk-none:hover .wl-nm b{color:inherit}
 /* the swept row's button lies beyond the rows' own edge until the row brings it in: the group of rows clips it, so the
    list's scroller has nothing to its right to scroll to (it measured 88px wider with a row open) */
 .wl-g{overflow-x:hidden;overflow-x:clip}
-.wl-r.wl-tk .wl-tr{display:none} .wl-r.wl-tk .wl-meta{grid-column:1 / 3}      /* no trend to draw: its line has the row's width */

@@ -31,13 +31,16 @@
     if (f === 'fac') return Math.abs(d) < 0.0005 ? 'unch.' : s + Math.abs(d).toFixed(3);
     return '';
   }
-  function spark(vals) {
+  // `lvl` (a row's level, fromItem): a dashed line at the level, where the figure's last 13 points put it; a level
+  // beyond what they span lies at the sparkline's edge, since stretching the scale to reach it would flatten the trend.
+  function spark(vals, lvl) {
     vals = (vals || []).filter(function (v) { return v != null && isFinite(v); }).slice(-13);
     if (vals.length < 3) return '<span class="wl-sp"></span>';
     var w = 72, h = 24, lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), r = (hi - lo) || 1;
     var pts = vals.map(function (v, i) { return (i * (w - 6) / (vals.length - 1) + 1).toFixed(1) + ',' + (h - 3 - (v - lo) / r * (h - 6)).toFixed(1); });
-    var last = pts[pts.length - 1].split(',');
-    return '<svg class="wl-sp" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true"><polyline points="' + pts.join(' ') + '"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.3"/></svg>';
+    var last = pts[pts.length - 1].split(','), line = '';
+    if (lvl && isFinite(lvl.lim)) { var y = Math.max(1, Math.min(h - 1, h - 3 - (lvl.lim - lo) / r * (h - 6))).toFixed(1); line = '<line class="wl-lvl" x1="0" x2="' + w + '" y1="' + y + '" y2="' + y + '"/>'; }
+    return '<svg class="wl-sp' + (lvl && lvl.hit ? ' hit' : '') + '" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' + line + '<polyline points="' + pts.join(' ') + '"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="2.3"/></svg>';
   }
   var load = function (url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
 
@@ -51,13 +54,16 @@
     var x = key ? m[key] : null, def = (key && metrics[key]) || {}, f = def.fmt || 'pct';
     var tick = kind === 'deal' ? (it.ticker || '') + (it.series ? ' ' + it.series : '') : kind === 'benchmark' ? it.name : (it.ticker || '');
     var name = kind === 'benchmark' ? '' : kind === 'deal' ? (it.name || '') : String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
-    var st = null;
+    var st = null, lvl = null;
     if (rule && x && rule.value != null && x.v != null && rule.metric === key) {      // said on the row that shows the rule's figure
       // the level is as the reader typed it, a percent ("7" is 7%) for every figure but the pool factor; the feed's
       // values are fractions. They were compared as they stood (2026-12-05): "above" was never said, "below" always.
-      var lim = f === 'fac' ? +rule.value : +rule.value / 100;
-      var beyond = rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? x.v < lim : x.v > lim;
-      if (beyond) st = { k: 'line', t: (rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? 'Below' : 'Above') + ' your threshold' };
+      var lim = f === 'fac' ? +rule.value : +rule.value / 100, below = rule.op === 'below' || rule.op === '<' || rule.op === 'lt';
+      var beyond = below ? x.v < lim : x.v > lim;
+      // The row's level as a tag (">5%") and a line on its sparkline, red when the figure is beyond it (option A,
+      // 2026-12-05). It was said only once breached, in words ("Above your threshold"); a level not yet reached was not shown.
+      lvl = { t: (below ? '<' : '>') + (+rule.value) + (f === 'fac' ? '' : '%'), hit: beyond, lim: lim,
+              says: beyond ? (below ? 'Below' : 'Above') + ' your threshold' : 'Your level: an email when it goes ' + (below ? 'below ' : 'above ') + (+rule.value) + (f === 'fac' ? '' : '%') };
     }
     if (!st && it.st && it.st.k !== 'deal') st = { k: 'rep', t: 'New report' };      // an issuer's new deal is its New deals row's to say (dealsRow)
     if (!st && kind === 'deal' && it.state === 'pending') st = { k: 'deal', t: 'Announced' };
@@ -76,7 +82,7 @@
     return { key: it.key, kind: kind, ticker: T, pane: pane, kindLabel: what + (sector ? ' \u00b7 ' + sector : ''),
              title: kind === 'deal' ? tick : kind === 'benchmark' ? it.name : (name ? name + ' (' + T + ')' : T),
              tick: tick, name: name, url: it.url, lab: def.label || '', val: x ? fmt(x.v, f) : '—',
-             chg: x ? change(x.v, x.p, f) : '', sp: x ? x.s : null, asof: x ? per(x.d) : '', st: st };
+             chg: x ? change(x.v, x.p, f) : '', sp: x ? x.s : null, asof: x ? per(x.d) : '', st: st, lvl: lvl };
   }
   function fromSeries(id, j) {
     var lin = (j.transforms && j.transforms.lin) || [], n = lin.length; if (!n) return null;
@@ -90,12 +96,19 @@
              url: '/macro/index.html?cat=' + encodeURIComponent(j.category || '').replace(/%20/g, '+') + '&series=' + encodeURIComponent(id),
              val: rate ? (+v).toFixed(dec) + '%' : fmt(v, 'num', Math.abs(v) >= 1000 ? 0 : dec), chg: chg, sp: lin.slice(-13).map(function (r) { return r[1]; }), asof: per(lin[n - 1][0]), st: null };
   }
+  // A row says what it is doing in symbols (option A, 2026-12-05; the reader's word: nothing crowded or wordy).
+  // Its level is a tag on its second line and a dashed line on its sparkline; what is new since the reader looked
+  // (a report, an issuer's deal) is a green dot where it was a badge in words; an event row (New deals) has its
+  // event where a figure row has its value. A deal not yet reporting keeps its word ("Announced"): it is a state.
   function rowHtml(r) {
-    return '<a class="wl-r' + (r.tickler ? ' wl-tk' + (r.url ? '' : ' wl-tk-none') : '') + '" role="row" href="' + esc(r.url || '#') + '" target="_top" data-key="' + esc(r.key) + '">' +
+    var tk = r.tickler, isNew = r.st && (r.st.k === 'rep' || (tk && r.st.k === 'deal'));
+    var dot = isNew ? '<em class="wl-dot" role="img" title="' + esc(r.st.t) + '" aria-label="' + esc(r.st.t) + '"></em>' : '';
+    var tag = r.lvl ? '<em class="wl-lv' + (r.lvl.hit ? ' hit' : '') + '" title="' + esc(r.lvl.says) + '" aria-label="' + esc(r.lvl.says) + '">' + esc(r.lvl.t) + '</em>' : '';
+    return '<a class="wl-r' + (tk ? ' wl-tk' + (r.url ? '' : ' wl-tk-none') : '') + (r.lvl && r.lvl.hit ? ' wl-hit' : '') + '" role="row" href="' + esc(r.url || '#') + '" target="_top" data-key="' + esc(r.key) + '">' +
       '<span class="wl-nm"><b>' + esc(r.tick) + '</b>' + (r.name ? '<i>' + esc(r.name) + '</i>' : '') + '</span>' +
-      '<strong class="wl-v">' + esc(r.val) + '</strong>' +
-      '<span class="wl-meta"><span>' + esc([r.lab, r.asof].filter(Boolean).join(' · ')) + '</span>' + (r.st ? '<em class="wl-st wl-st-' + r.st.k + '">' + esc(r.st.t) + '</em>' : '') + '</span>' +
-      '<span class="wl-tr">' + spark(r.sp) + '<span class="wl-c">' + esc(r.chg) + '</span></span></a>';
+      '<strong class="wl-v">' + (tk ? dot : '') + esc(r.val) + '</strong>' +
+      '<span class="wl-meta"><span>' + esc([r.lab, r.asof].filter(Boolean).join(' · ')) + '</span>' + tag + (tk ? '' : dot) + (r.st && !isNew ? '<em class="wl-st wl-st-' + r.st.k + '">' + esc(r.st.t) + '</em>' : '') + '</span>' +
+      '<span class="wl-tr">' + (tk ? '' : spark(r.sp, r.lvl)) + '<span class="wl-c">' + esc(r.chg) + '</span></span></a>';
   }
 
   var ROW = 'ccm.overview.row';      // the row a desktop last had open
@@ -129,10 +142,10 @@
     var d = open[0] || null, T = it.ticker, name = String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
     return { key: it.key + '|' + DEALS, skey: it.key, kind: 'issuer', tickler: true, ticker: T, pane: null, kindLabel: 'New deals',
              title: (name ? name + ' (' + T + ')' : T) + ' \u00b7 New deals', tick: T, name: name, lab: 'New deals',
-             url: d ? (d.url || '') : '', val: d ? (d.series || 'New') : '\u2014',
-             asof: d ? (d.filed ? 'announced ' + day(d.filed) : 'announced') + (d.close && d.close > (d.filed || '') ? ', closes ' + day(d.close) : '')
-                     : 'none' + (since ? ' since ' + day(since) : ' yet'),
-             chg: '', sp: null, st: d ? { k: 'deal', t: 'New deal' } : null, deal: d ? d.key : null,
+             // the event, where a figure row has its value and its change: the deal and when it was announced, or that there is none
+             url: d ? (d.url || '') : '', val: d ? (d.series || 'New') + (/\/presale\//.test(d.url || '') ? ' presale' : '') + ' \u203a' : 'None' + (since ? ' since ' + day(since) : ' yet'),
+             asof: '', chg: d ? (d.filed ? 'announced ' + day(d.filed) : 'announced') + (d.close && d.close > (d.filed || '') ? ', closes ' + day(d.close) : '') : '',
+             sp: null, st: d ? { k: 'deal', t: 'New deal' } : null, deal: d ? d.key : null,
              note: d ? '' : 'No new deal from ' + (name || T) + (since ? ' since ' + day(since) : ' yet') + '. This row will name it when one is announced.' };
   }
   // the feed's name for a figure, as the chart pages name it (FEEDM the other way)
@@ -169,6 +182,7 @@
     try { localStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {}
     return true;
   }
+  var KEYBELL = '<svg class="wl-kb" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
   var MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   var KIND = { benchmark: 'Sector', issuer: 'Issuer', deal: 'Deal', trust: 'Card trust', macro: 'Macro series' };
   var SECTOR = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' };
@@ -255,7 +269,12 @@
       // one list in the reader's order, with no headings by kind (stage 4): a row says what it is on its second line
       if (rows.length) html += '<div class="wl-g" role="rowgroup">' + rows.map(rowHtml).join('') + '</div>';
       if (!rows.length) html = '<div class="wl-empty"><h3>Your watchlist is empty</h3><p>Search above to add an issuer, a deal, a card trust or a macro series.</p><button type="button" class="wl-restore">Restore the starter list</button></div>';
-      if (rows.length) html += '<p class="wl-foot"><a class="wl-deals" href="/abs/issuance/index.html" target="_top">New deals and presale reports \u203a</a>' + (k.own ? '<button type="button" class="wl-restore">Restore the starter list</button>' : '') + '</p>';
+      // The foot held a link to the Issuance page, "New deals and presale reports" (to 2026-12-05). It read as a
+      // row that was not one, and led to deals already issued where the reader wanted to be told of the next:
+      // that is an issuer's New deals row, asked for in the search above or by the issuer's bell on the Issuance page.
+      // the foot: the key to the rows' symbols, and (a list the reader has made theirs) the way back to the starter list
+      if (rows.length) html += '<p class="wl-foot"><span class="wl-key">' + KEYBELL + ' emails you <i>\u00b7</i> <em class="wl-lv">&gt;5%</em> your level <i>\u00b7</i> <em class="wl-dot"></em> new</span>' +
+        (k.own ? '<button type="button" class="wl-restore">Restore the starter list</button>' : '') + '</p>';
       body.innerHTML = html;
       swOpen = null; sw = null;      // the rows are new: none of them is swept open (a row removed by its swipe left the next tap swallowed)
       shown = {}; order = []; rows.forEach(function (r) { shown[r.key] = r; });
@@ -570,7 +589,7 @@
         var sec = SECTOR[it.ac] || '';
         if (it.kind === 'issuer' && m(it.ticker + ' ' + it.name)) { var nm = String(it.issuer || it.name).replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
           out.issuer.push({ key: it.key, a: it.ticker, b: nm + ' · ' + sec });
-          if (it.ac !== 'card') out.issuer.push({ key: it.key + '|' + DEALS, a: it.ticker, b: 'New deals from ' + nm }); }
+          if (it.ac !== 'card') out.issuer.push({ key: it.key + '|' + DEALS, a: it.ticker, b: 'New deals and presale reports', alert: true }); }
         else if (it.kind === 'trust' && m(it.ticker + ' ' + it.name)) out.trust.push({ key: it.key, a: it.ticker, b: it.name });
         else if (it.kind === 'deal' && m(it.ticker + ' ' + (it.series || '') + ' ' + (it.name || ''))) out.deal.push({ key: it.key, a: it.ticker + ' ' + (it.series || ''), b: it.name || '', d: it.close || it.filed || '' });
       });
@@ -583,7 +602,7 @@
         html += '<div class="wl-rh">' + g[1] + (list.length > MAXN[g[0]] ? '<span>' + MAXN[g[0]] + ' of ' + list.length + '</span>' : '') + '</div>';
         list.slice(0, MAXN[g[0]]).forEach(function (h) {
           var have = order.indexOf(h.key) > -1; hits.push(h);
-          html += '<div class="wl-it" role="option" data-i="' + (hits.length - 1) + '" data-key="' + esc(h.key) + '"><b>' + esc2(h.a) + '</b><i>' + esc2(h.b) + '</i>' + (have ? '<span class="wl-have">✓ On your list</span>' : '<span class="wl-add">+ Add</span>') + '</div>';
+          html += '<div class="wl-it" role="option" data-i="' + (hits.length - 1) + '" data-key="' + esc(h.key) + '"><b>' + esc2(h.a) + '</b><i>' + esc2(h.b) + '</i>' + (have ? '<span class="wl-have">✓ On your list</span>' : '<span class="wl-add">' + (h.alert ? '+ Alert me' : '+ Add') + '</span>') + '</div>';
         });
       });
       res.innerHTML = html || '<div class="wl-none">Nothing on the site matches <b>' + esc(q.value.trim()) + '</b>. Try a ticker, an issuer or a series name.</div>';

@@ -534,7 +534,59 @@
       changed({ key: item.key, on: on, count: W.count() });
     });
   }
-  function scan(root) { (root || document).querySelectorAll("[data-watch]:not([data-watch-ready])").forEach(upgrade); }
+  function scan(root) {
+    (root || document).querySelectorAll("[data-watch]:not([data-watch-ready])").forEach(upgrade);
+    (root || document).querySelectorAll("[data-wl-deals]:not([data-wl-ready])").forEach(upgradeBell);
+  }
+
+  // An issuer's bell on a page of deals (2026-12-05; the Issuance table): "tell me when this issuer brings its
+  // next deal". It is the issuer's New deals row of the Watchlist ("shelf:EART|deals"), put there and taken off
+  // from here; the row's bell is on from its making for a signed-in reader (watchlist.js firstBell). The marker is
+  // <span data-wl-deals="shelf:EART" data-wl-name="EART"></span>. The Watchlist's script is fetched at the first press.
+  var BELL = '<svg class="ccm-bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
+  var WLIST = "ccm.watchlist.v1", listApi = null;
+  function dealsOn(key) { try { return ((JSON.parse(localStorage.getItem(WLIST) || "{}") || {}).rows || []).indexOf(key + "|deals") > -1; } catch (e) { return false; } }
+  function paintBell(btn) {
+    var on = dealsOn(btn.dataset.wlDeals), name = btn.dataset.wlName || "this issuer";
+    btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
+    var t = on ? "On your watchlist: new deals from " + name + " · click to remove" : "Tell me when " + name + " brings a new deal";
+    btn.title = t; btn.setAttribute("aria-label", t);
+  }
+  function paintBells(key) { document.querySelectorAll(".ccm-bell").forEach(function (b) { if (!key || b.dataset.wlDeals === key) paintBell(b); }); }
+  function withList() {
+    if (!listApi) listApi = new Promise(function (ok, no) {
+      var go = function () { window.CCMWatchlist.forChart().then(ok, no); };
+      if (window.CCMWatchlist && window.CCMWatchlist.forChart) { go(); return; }
+      var s = document.createElement("script"); s.src = "/workspace/watchlist.js"; s.onload = go; s.onerror = no; document.head.appendChild(s);
+    });
+    listApi.catch(function () { listApi = null; });
+    return listApi;
+  }
+  function upgradeBell(el) {
+    if (el.dataset.wlReady) return;
+    el.dataset.wlReady = "1";
+    ensureStylesheet();
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "ccm-bell"; btn.innerHTML = BELL;
+    btn.dataset.wlDeals = el.dataset.wlDeals; btn.dataset.wlName = el.dataset.wlName || ""; btn.dataset.wlReady = "1";      // the button carries the marker's name: it is not a marker to upgrade again
+    el.replaceWith(btn);
+    if (!W.available) { btn.disabled = true; btn.classList.add("na"); btn.title = "Watchlist unavailable: this browser is not storing site data"; return; }
+    paintBell(btn);
+    btn.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var key = btn.dataset.wlDeals, id = key + "|deals", name = btn.dataset.wlName || "this issuer";
+      withList().then(function (m) {
+        if (dealsOn(key)) { m.take(id); toast("Removed new deals from " + name + " from your watchlist."); }
+        else {
+          var r = m.put(id, "");
+          if (!r) { toast("Could not add " + name + " to your watchlist."); return; }
+          toast(r.bell ? "You will get an email when " + name + " announces a deal." :
+                sess ? "New deals from " + name + " is on your watchlist. Its bell there turns on email." :
+                       "New deals from " + name + " is on your watchlist. Sign in there to get the email.", PAGE);
+        }
+        paintBells(key);
+      }).catch(function () { toast("The watchlist could not be loaded. Try again."); });
+    });
+  }
 
   function ensureStylesheet() {
     if (document.querySelector('link[href="' + CSS_URL + '"]')) return;
@@ -545,9 +597,11 @@
   function reload() {
     cache = null; load(); loadSession();
     document.querySelectorAll(".ccm-star").forEach(function (b) { if (b.dataset.watch) paint(b, W.has(b.dataset.watch)); });
+    paintBells();
   }
   W.reload = reload;
   window.addEventListener("storage", function (e) {
+    if (e.key === WLIST) { paintBells(); return; }        // the list changed in another tab: the issuers' bells follow it
     if (e.key !== KEY && e.key !== SKEY && e.key !== null) return;
     var was = !!sess; reload();
     if (was !== !!sess) document.dispatchEvent(new CustomEvent("ccm-watch-session", { detail: { signedIn: !!sess, elsewhere: true } }));
@@ -557,7 +611,7 @@
     load(); probe(); loadSession(); landing(); scan();
     // Rows the page fetches later (the performance page's Deals table) get their star too.
     new MutationObserver(function (muts) {
-      muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches && n.matches("[data-watch]")) upgrade(n); scan(n); } }); });
+      muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches && n.matches("[data-watch]")) upgrade(n); if (n.matches && n.matches("[data-wl-deals]")) upgradeBell(n); scan(n); } }); });
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
