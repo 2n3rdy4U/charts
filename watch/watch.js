@@ -250,8 +250,16 @@
         // the list's rows, each with its own bell (migration 0006). A project without the table refuses the
         // question: the rows are then null, and everything is as it was (the list in each browser, a bell a subject)
         // with each row's own level (migration 0007) when the project has the column; without it a threshold is the item's
+        // A row or a bell written while this read is on its way would be lost to it (2026-12-05: a deal starred on
+        // another page got its row, and the read that had started first put the list back without it). So the
+        // read waits for the writes in hand, and is taken again when one began while it was out.
         var ask = function (cols) { return api("/rest/v1/watch_rows?select=" + cols + "&order=pos").then(function (rr) { return Array.isArray(rr) ? rr : null; }, function () { return null; }); };
-        return ask("id,pos,bell,view,since,level").then(function (rr) { c.levels = !!rr; return rr || ask("id,pos,bell,view,since"); })
+        var read = function (tries) {
+          var gen = rowsGen;
+          return rowsBusy.then(function () { return ask("id,pos,bell,view,since,level"); }).then(function (rr) { c.levels = !!rr; return rr || ask("id,pos,bell,view,since"); })
+            .then(function (rr) { return rowsGen !== gen && tries > 0 ? read(tries - 1) : rr; });
+        };
+        return read(3)
           .then(function (rr) {
             c.rows = rr ? rr.map(function (r) { return { id: r.id, pos: r.pos || 0, bell: !!r.bell, view: r.view || null, since: r.since || null, level: r.level || null }; }) : null;
             if (!c.rows) c.levels = false;
@@ -264,6 +272,7 @@
   // ── the list's rows in the account (0006). Null when signed out or when the project has no such table. ──
   function rowsOf() { return sess && Array.isArray(sess.cache.rows) ? sess.cache.rows : null; }
   var rowsBusy = Promise.resolve();       // writes to the rows go one after another: a row is made before its bell is set
+  var rowsGen = 0;                        // counts those writes, so a read can tell one began while it was out (sync)
   function rowQ(id) { return "/rest/v1/watch_rows?id=eq." + encodeURIComponent(id); }
   W.rows = function () { var rr = rowsOf(); return rr ? rr.map(function (r) { return Object.assign({}, r); }) : null; };
   W.bell = function (id) { var rr = rowsOf() || []; for (var i = 0; i < rr.length; i++) if (rr[i].id === id) return !!rr[i].bell; return false; };
@@ -273,7 +282,7 @@
   W.setLevel = function (id, level) {
     var rr = rowsOf(); if (!rr || !sess.cache.levels) return false;
     var row = rr.filter(function (r) { return r.id === id; })[0]; if (!row) return false;
-    var was = row.level || null; row.level = level || null; if (!saveSession()) return false;
+    var was = row.level || null; row.level = level || null; rowsGen++; if (!saveSession()) return false;
     var p = track(rowsBusy.then(function () { return api(rowQ(id), { method: "PATCH", prefer: "return=minimal", body: { level: level || null } }); }));
     rowsBusy = p.catch(function () {});
     remote(p, function () { row.level = was; }, id.split("|")[0]);
@@ -283,7 +292,7 @@
   W.setBell = function (id, on) {
     var rr = rowsOf(); if (!rr) return false;
     var row = rr.filter(function (r) { return r.id === id; })[0]; if (!row) return false;
-    var was = row.bell; row.bell = !!on; if (!saveSession()) return false;
+    var was = row.bell; row.bell = !!on; rowsGen++; if (!saveSession()) return false;
     var p = track(rowsBusy.then(function () { return api(rowQ(id), { method: "PATCH", prefer: "return=minimal", body: { bell: !!on } }); }));
     rowsBusy = p.catch(function () {});
     remote(p, function () { row.bell = was; }, id.split("|")[0]);
@@ -306,7 +315,7 @@
         api(rowQ(w.id), { method: "PATCH", prefer: "return=minimal", body: { pos: pos, view: row.view, since: row.since } }).catch(function () {});
     });
     var gone = rr.filter(function (r) { return !seen[r.id]; }).map(function (r) { return r.id; });
-    sess.cache.rows = next; saveSession();
+    sess.cache.rows = next; rowsGen++; saveSession();
     if (add.length) rowsBusy = track(rowsBusy.then(function () { return api("/rest/v1/watch_rows", { method: "POST", prefer: "return=minimal", body: add }); })).catch(function () {});
     gone.forEach(function (id) { rowsBusy = track(rowsBusy.then(function () { return api(rowQ(id), { method: "DELETE", prefer: "return=minimal" }); })).catch(function () {}); });
     return true;

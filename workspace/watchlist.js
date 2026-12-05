@@ -221,7 +221,9 @@
     // a new row of a subject already on the list goes under that subject's last row; anything else at the foot
     function placeRow(rows, id) { var at = -1; rows.forEach(function (k, i) { if (S(k) === S(id)) at = i; }); if (at < 0) rows.push(id); else rows.splice(at + 1, 0, id); }
     function stamp(l, id) { if (M(id) === DEALS) { l.since = l.since || {}; if (!l.since[id]) l.since[id] = new Date().toISOString().slice(0, 10); } }
-    function pull() { if (pullList()) { var l = readList(); l.starred = wkeys(); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} try { localStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {} return true; } return false; }
+    // After the account's list is taken, "starred" is the stars that have a row: one starred on another page since
+    // has none yet, and is given its row at the next draw (it was counted as already seen, and never got one).
+    function pull() { if (pullList()) { var l = readList(); l.starred = wkeys().filter(function (k) { return l.rows.some(function (r) { return S(r) === k; }); }); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} try { localStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {} return true; } return false; }
     var stored = function () { return acctRows() !== null; };
     // the row's own bell at its making, when the account keeps rows: an issuer's New deals row and a deal are
     // on the list to be told about, so their bell is on from the start (the reader's word, 2026-12-04)
