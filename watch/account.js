@@ -24,8 +24,9 @@
   if (window.CCMAccount) return;
   var FEED = "/abs/performance/data/watch.json", PEND = "ccm.alert.pending", FLASH = "ccm.account.flash";
   var RULE = { loan: ["dq30", "dq60", "cnl", "factor"], lease: ["dq30", "dq60", "gl", "factor"], card: ["dq30", "co", "pay", "excess"] };
-  var LONG = { dq30: "30+ day delinquency", dq60: "60+ day delinquency", cnl: "Cumulative net loss", factor: "Pool factor", anl: "Annualized net loss",
-               repo: "Repossession rate", gl: "Total gain/loss", co: "Charge-offs", pay: "Payment rate", excess: "Excess spread", "yield": "Yield" };
+  // the figures' names in the sheet, short as the list's rows say them (2026-12-05: "30+ DQ", not "30+ day delinquency")
+  var LONG = { dq30: "30+ DQ", dq60: "60+ DQ", cnl: "CNL", factor: "Pool factor", anl: "Ann. net loss",
+               repo: "Repos", gl: "Gain/loss", co: "Charge-offs", pay: "Payment rate", excess: "Excess spread", "yield": "Yield" };
   var INVITED = "Sign-in is by invitation for now. Email hello@consumercreditmatters.com if you'd like one.";
   var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
   var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500"/></svg>';
@@ -47,7 +48,8 @@
   }
   function ruleText(rule, metrics) {
     var m = metrics[rule.metric] || {}, fac = (rule.fmt || m.fmt) === "fac";
-    return (LONG[rule.metric] || m.label || rule.metric).toLowerCase() + " " + rule.op + " " + (fac ? rule.value : (+rule.value).toFixed(2) + "%");
+    var n = LONG[rule.metric] || m.label || rule.metric;
+    return (/[A-Z]{2}/.test(n) ? n : n.toLowerCase()) + " " + rule.op + " " + (fac ? rule.value : (+rule.value).toFixed(2) + "%");
   }
 
   // ── the one sheet ────────────────────────────────────────────────
@@ -143,7 +145,7 @@
   }
   function announce() { if (ctx && ctx.onChange) try { ctx.onChange(); } catch (e) {} }
   function drawAlerts(focus) {
-    var it = ctx.it || ctx.item, st = state(), iss = ctx.item.kind === "issuer", who = W().account || {};
+    var it = ctx.it || ctx.item, st = state(), iss = ctx.item.kind === "issuer";
     var title = "Email me about " + esc(nameOf(ctx.item)), sub = iss ? "Issuer · " + (ctx.item.ac === "lease" ? "auto lease" : "auto loan") : esc(ctx.item.kind === "deal" ? ctx.item.name || "" : "Card trust");
     var html = HEAD(title, sub);
     // the row's one switch (none on a row that cannot have a bell: a sector's line), then its threshold where it can have one
@@ -154,12 +156,12 @@
     else if (ctx.copy && ctx.copy.only) {
       html += '<div class="ac-row"><div><b>' + esc(ctx.copy.b) + "</b><small>" + esc(ctx.copy.small) + "</small></div>" + SW("on", st.on, ctx.copy.b) + "</div>";
     } else if (iss) {
-      html += '<div class="ac-row"><div><b>New deals</b><small>Email when it announces a deal, with the presale.</small></div>' + SW("on", st.on, "New deals") + "</div>";
+      html += '<div class="ac-row"><div><b>New deals</b><small>Email with PSR when filed</small></div>' + SW("on", st.on, "New deals") + "</div>";
     } else {
-      html += '<div class="ac-row"><div><b>New filings</b><small>Email when its monthly report' + (ctx.item.kind === "deal" ? " or loan tape" : "") + " is filed.</small></div>" + SW("on", st.on, "New filings") + "</div>";
+      html += '<div class="ac-row"><div><b>New filings</b><small>Email upon filing</small></div>' + SW("on", st.on, "New filings") + "</div>";
     }
     if (showRule) {
-      var opts = ctx.opts || RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
+      var opts = (ctx.opts && ctx.opts.length ? ctx.opts : null) || RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
       if (!waiting) opts = opts.filter(function (k) { return have[k]; });
       var r = draft || st.kept || { metric: opts[0], op: "above", value: "" }, m = ctx.metrics[r.metric] || {}, fac = m.fmt === "fac";
       var open = !!draft || !!st.rule;
@@ -178,7 +180,7 @@
       }
       html += "</div>" + SW("rule", open && (ctx.free || st.on), "Threshold", !(ctx.free || st.on)) + "</div>";
     }
-    html += '<div class="ac-f"><span>Only when it happens. Never more than one email a day' + (who.email ? " · to " + esc(who.email) : "") + '</span><button type="button" class="ac-btn ac-btn-quiet" data-ac="close">Done</button></div>';
+    html += '<div class="ac-f"><span>Only when it happens. Never more than one email a day</span><button type="button" class="ac-btn ac-btn-quiet" data-ac="close">Done</button></div>';
     show(html, { mode: "side", rect: ctx.rect, label: "Email alerts for " + nameOf(ctx.item), focus: focus || ".ac-sw", onClose: ctx.onClose });
     view = "alerts";
   }

@@ -422,9 +422,9 @@
     }
     function rowCopy(id) {      // what the row's one switch says
       var it = by[S(id)] || {};
-      if (M(id) === DEALS) return it.kind === 'trust' ? { only: true, b: 'New series', small: 'Email when it announces a new series.' }
-                                                       : { only: true, b: 'New deals', small: 'Email when it announces a deal, with the presale.' };
-      if (it.kind === 'issuer') return { only: true, b: 'New monthly data', small: 'Email when its monthly loan data is filed.' };
+      if (M(id) === DEALS) return it.kind === 'trust' ? { only: true, b: 'New series', small: 'Email upon filing' }
+                                                       : { only: true, b: 'New deals', small: 'Email with PSR when filed' };
+      if (it.kind === 'issuer') return { only: true, b: 'New monthly data', small: 'Email upon filing' };
       return null;
     }
     function paintBell(b, key) {
@@ -452,7 +452,7 @@
       // its bell on; off, that row goes. Where else would a reader look for "tell me when Santander brings a deal"?
       var dealsId = S(key) + '|' + DEALS;
       var extra = it.kind === 'issuer' && M(key) !== DEALS && it.ac !== 'card' && byRow ? {
-        b: 'New deals', small: 'Email when it announces a deal, with the presale. Adds its own row.',
+        b: 'New deals', small: 'Email with PSR when filed',
         on: function () { return keysNow().keys.indexOf(dealsId) > -1 && bellOn(dealsId); },
         toggle: function () {
           if (keysNow().keys.indexOf(dealsId) > -1) { if (bellOn(dealsId)) { order = keysNow().keys; own(); remove(dealsId, true); } else { W().setBell(dealsId, true); repaint(); } }
