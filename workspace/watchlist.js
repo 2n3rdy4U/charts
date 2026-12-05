@@ -53,7 +53,10 @@
     var name = kind === 'benchmark' ? '' : kind === 'deal' ? (it.name || '') : String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
     var st = null;
     if (rule && x && rule.value != null && x.v != null && rule.metric === key) {      // said on the row that shows the rule's figure
-      var beyond = rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? x.v < rule.value : x.v > rule.value;
+      // the level is as the reader typed it, a percent ("7" is 7%) for every figure but the pool factor; the feed's
+      // values are fractions. They were compared as they stood (2026-12-05): "above" was never said, "below" always.
+      var lim = f === 'fac' ? +rule.value : +rule.value / 100;
+      var beyond = rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? x.v < lim : x.v > lim;
       if (beyond) st = { k: 'line', t: (rule.op === 'below' || rule.op === '<' || rule.op === 'lt' ? 'Below' : 'Above') + ' your threshold' };
     }
     if (!st && it.st && it.st.k !== 'deal') st = { k: 'rep', t: 'New report' };      // an issuer's new deal is its New deals row's to say (dealsRow)

@@ -176,7 +176,7 @@
       }
       html += "</div>" + SW("rule", open && (ctx.free || st.on), "Threshold", !(ctx.free || st.on)) + "</div>";
     }
-    html += '<div class="ac-f"><span>One email a day at most' + (who.email ? " · to " + esc(who.email) : "") + '</span><button type="button" class="ac-btn ac-btn-quiet" data-ac="close">Done</button></div>';
+    html += '<div class="ac-f"><span>Only when it happens. Never more than one email a day' + (who.email ? " · to " + esc(who.email) : "") + '</span><button type="button" class="ac-btn ac-btn-quiet" data-ac="close">Done</button></div>';
     show(html, { mode: "side", rect: ctx.rect, label: "Email alerts for " + nameOf(ctx.item), focus: focus || ".ac-sw", onClose: ctx.onClose });
     view = "alerts";
   }
