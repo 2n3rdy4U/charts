@@ -249,9 +249,12 @@
         });
         // the list's rows, each with its own bell (migration 0006). A project without the table refuses the
         // question: the rows are then null, and everything is as it was (the list in each browser, a bell a subject)
-        return api("/rest/v1/watch_rows?select=id,pos,bell,view,since&order=pos").then(function (rr) { return Array.isArray(rr) ? rr : null; }, function () { return null; })
+        // with each row's own level (migration 0007) when the project has the column; without it a threshold is the item's
+        var ask = function (cols) { return api("/rest/v1/watch_rows?select=" + cols + "&order=pos").then(function (rr) { return Array.isArray(rr) ? rr : null; }, function () { return null; }); };
+        return ask("id,pos,bell,view,since,level").then(function (rr) { c.levels = !!rr; return rr || ask("id,pos,bell,view,since"); })
           .then(function (rr) {
-            c.rows = rr ? rr.map(function (r) { return { id: r.id, pos: r.pos || 0, bell: !!r.bell, view: r.view || null, since: r.since || null }; }) : null;
+            c.rows = rr ? rr.map(function (r) { return { id: r.id, pos: r.pos || 0, bell: !!r.bell, view: r.view || null, since: r.since || null, level: r.level || null }; }) : null;
+            if (!c.rows) c.levels = false;
             sess.cache = c; saveSession();
             changed({ sync: true });
             return sess.reader;
@@ -264,6 +267,19 @@
   function rowQ(id) { return "/rest/v1/watch_rows?id=eq." + encodeURIComponent(id); }
   W.rows = function () { var rr = rowsOf(); return rr ? rr.map(function (r) { return Object.assign({}, r); }) : null; };
   W.bell = function (id) { var rr = rowsOf() || []; for (var i = 0; i < rr.length; i++) if (rr[i].id === id) return !!rr[i].bell; return false; };
+  // a row's own level (0007): {metric, op, value}, or null. False from levels() means a threshold is still the item's.
+  W.levels = function () { return !!(rowsOf() && sess.cache.levels); };
+  W.level = function (id) { var rr = rowsOf() || []; for (var i = 0; i < rr.length; i++) if (rr[i].id === id) return rr[i].level || null; return null; };
+  W.setLevel = function (id, level) {
+    var rr = rowsOf(); if (!rr || !sess.cache.levels) return false;
+    var row = rr.filter(function (r) { return r.id === id; })[0]; if (!row) return false;
+    var was = row.level || null; row.level = level || null; if (!saveSession()) return false;
+    var p = track(rowsBusy.then(function () { return api(rowQ(id), { method: "PATCH", prefer: "return=minimal", body: { level: level || null } }); }));
+    rowsBusy = p.catch(function () {});
+    remote(p, function () { row.level = was; }, id.split("|")[0]);
+    changed({ row: id });
+    return true;
+  };
   W.setBell = function (id, on) {
     var rr = rowsOf(); if (!rr) return false;
     var row = rr.filter(function (r) { return r.id === id; })[0]; if (!row) return false;
@@ -283,7 +299,7 @@
     var next = [], add = [], seen = {};
     want.forEach(function (w, i) {
       if (seen[w.id]) return; seen[w.id] = 1;
-      var pos = (i + 1) * 10, h = have[w.id], row = { id: w.id, pos: pos, bell: h ? h.bell : false, view: w.view || null, since: w.since || (h && h.since) || null };
+      var pos = (i + 1) * 10, h = have[w.id], row = { id: w.id, pos: pos, bell: h ? h.bell : false, view: w.view || null, since: w.since || (h && h.since) || null, level: (h && h.level) || null };
       next.push(row);
       if (!h) add.push({ reader_id: sess.reader.id, id: row.id, pos: pos, bell: false, view: row.view, since: row.since });
       else if (h.pos !== pos || (h.view || null) !== row.view || (h.since || null) !== row.since)

@@ -125,7 +125,7 @@
   var view = null, ctx = null, draft = null, saveT = null;
   function state() {
     var w = ctx.W, k = ctx.item.key, rule = w.rule(k), on = w.has(k) && w.emailOn(k);
-    return { on: on, rule: on ? rule : null, kept: rule };
+    return { on: on, rule: on || ctx.free ? rule : null, kept: rule };      // free: the threshold is the row's own, with or without its bell (0007)
   }
   function ensureOn() {      // the row is on the account with its email on; false when the account is full
     var w = ctx.W, k = ctx.item.key;
@@ -146,18 +146,23 @@
     var it = ctx.it || ctx.item, st = state(), iss = ctx.item.kind === "issuer", who = W().account || {};
     var title = "Email me about " + esc(nameOf(ctx.item)), sub = iss ? "Issuer · " + (ctx.item.ac === "lease" ? "auto lease" : "auto loan") : esc(ctx.item.kind === "deal" ? ctx.item.name || "" : "Card trust");
     var html = HEAD(title, sub);
-    if (ctx.copy && ctx.copy.only) {      // the account keeps rows (0006): the row's one bell, named for what the row is
+    // the row's one switch (none on a row that cannot have a bell: a sector's line), then its threshold where it can have one
+    var showRule = ctx.free ? !!ctx.opts : !(ctx.copy && ctx.copy.only) && !iss;
+    if (ctx.nobell) { /* a threshold alone */ }
+    else if (ctx.copy && ctx.copy.only) {
       html += '<div class="ac-row"><div><b>' + esc(ctx.copy.b) + "</b><small>" + esc(ctx.copy.small) + "</small></div>" + SW("on", st.on, ctx.copy.b) + "</div>";
     } else if (iss) {
       html += '<div class="ac-row"><div><b>New deals</b><small>An email when it files a new deal, with the presale report.</small></div>' + SW("on", st.on, "New deals") + "</div>";
     } else {
-      var opts = RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
+      html += '<div class="ac-row"><div><b>New filings</b><small>An email when its monthly report' + (ctx.item.kind === "deal" ? " or loan tape" : "") + " is published.</small></div>" + SW("on", st.on, "New filings") + "</div>";
+    }
+    if (showRule) {
+      var opts = ctx.opts || RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
       if (!waiting) opts = opts.filter(function (k) { return have[k]; });
       var r = draft || st.kept || { metric: opts[0], op: "above", value: "" }, m = ctx.metrics[r.metric] || {}, fac = m.fmt === "fac";
       var open = !!draft || !!st.rule;
-      html += '<div class="ac-row"><div><b>New filings</b><small>An email when its monthly report' + (ctx.item.kind === "deal" ? " or loan tape" : "") + " is published.</small></div>" + SW("on", st.on, "New filings") + "</div>";
-      html += '<div class="ac-row' + (st.on ? "" : " ac-off") + '"><div><b>Threshold</b>';
-      if (!st.on) html += "<small>An email when a figure you choose crosses a value you set. It is sent with the deal's filings, so turn New filings on first.</small>";
+      html += '<div class="ac-row' + ((ctx.free || st.on) ? "" : " ac-off") + '"><div><b>Threshold</b>';
+      if (!(ctx.free || st.on)) html += "<small>An email when a figure you choose crosses a value you set. It is sent with the deal's filings, so turn New filings on first.</small>";
       else if (!open) html += "<small>An email when a figure you choose crosses a value you set.</small>";
       else {
         var cur = have[r.metric], now = cur && cur.v != null ? (fac ? (+cur.v).toFixed(3) : (cur.v * 100).toFixed(2) + "%") : "";
@@ -169,7 +174,7 @@
           ' <span class="ac-saved" id="ac-saved" role="status">' + (st.rule && !draft ? "Saved." : "") + "</span>" +
           (ctx.onLine && st.rule ? '<br><button type="button" class="ac-link" data-ac="line">Show it on the chart ›</button>' : "") + "</p>";
       }
-      html += "</div>" + SW("rule", open && st.on, "Threshold", !st.on) + "</div>";
+      html += "</div>" + SW("rule", open && (ctx.free || st.on), "Threshold", !(ctx.free || st.on)) + "</div>";
     }
     html += '<div class="ac-f"><span>One email a day at most' + (who.email ? " · to " + esc(who.email) : "") + '</span><button type="button" class="ac-btn ac-btn-quiet" data-ac="close">Done</button></div>';
     show(html, { mode: "side", rect: ctx.rect, label: "Email alerts for " + nameOf(ctx.item), focus: focus || ".ac-sw", onClose: ctx.onClose });
@@ -186,7 +191,7 @@
     var r = readRule(); if (!r || r.value === "") return;
     var was = ctx.W.rule(ctx.item.key);
     if (was && was.metric === r.metric && was.op === r.op && +was.value === +r.value) { draft = null; return; }
-    if (!ensureOn()) return;
+    if (!ctx.free && !ensureOn()) return;          // the item's rule goes with its filings; a row's own level does not
     ctx.W.setRule(ctx.item.key, r); draft = null; announce();
     var s = el.querySelector("#ac-saved"); if (s) s.textContent = "Saved.";
     var hint = el.querySelector(".ac-hint");      // a threshold just made can be seen on the chart: the way there appears with it
@@ -196,9 +201,9 @@
     var w = o.W || W(); if (!w) return;
     if (!w.account) { signIn({ pending: { item: o.item } }); return; }
     feed().then(function (f) {
-      ctx = { copy: o.copy || null, W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
+      ctx = { copy: o.copy || null, free: !!o.free, opts: o.opts || null, nobell: !!o.nobell, W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
       draft = null;
-      if (o.turnOn) ensureOn();          // an empty bell's first tap: the row's own email goes on, and the sheet opens to add to it
+      if (o.turnOn && !ctx.nobell) ensureOn();          // an empty bell's first tap: the row's own email goes on, and the sheet opens to add to it
       drawAlerts();
     });
   }
@@ -353,7 +358,7 @@
         drawAlerts('[data-sw="on"]');
       } else {
         if (st.rule || draft) { clearTimeout(saveT); draft = null; if (st.rule) { cw.setRule(k, null); announce(); } drawAlerts('[data-sw="rule"]'); }
-        else { draft = cw.rule(k) || { metric: (RULE[groupOf(ctx.item)] || RULE.loan).filter(function (m) { return !ctx.it || !ctx.it.m || !Object.keys(ctx.it.m).length || ctx.it.m[m]; })[0], op: "above", value: "" }; drawAlerts('#ac-rule input[name="value"]'); }
+        else { draft = cw.rule(k) || { metric: (ctx.opts || RULE[groupOf(ctx.item)] || RULE.loan).filter(function (m) { return !ctx.it || !ctx.it.m || !Object.keys(ctx.it.m).length || ctx.it.m[m]; })[0], op: "above", value: "" }; drawAlerts('#ac-rule input[name="value"]'); }
       }
       return;
     }

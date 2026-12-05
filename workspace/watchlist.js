@@ -233,7 +233,7 @@
         if (key.indexOf('macro:') === 0) { if (series[key]) rows.push(series[key]); return; }
         var it = by[S(key)]; if (!it) return;
         if (M(key) === DEALS) { if (it.kind === 'issuer') rows.push(dealsRow(it, feed, (readList().since || {})[key] || '')); return; }
-        var rule = null; try { rule = it.kind !== 'benchmark' && W() && W().rule ? W().rule(S(key)) : null; } catch (e) {}
+        var rule = null; try { rule = leveled() ? W().level(key) : it.kind !== 'benchmark' && W() && W().rule ? W().rule(S(key)) : null; } catch (e) {}
         var row = fromItem(it, feed.metrics || {}, rule, M(key)); row.key = key; row.skey = S(key);
         rows.push(row);
       });
@@ -368,7 +368,11 @@
     //    page's account script draws (site/shell/watch/account.js): the Overview's own when this list is a pane ──
     var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
     function account() { try { if (window.parent !== window && window.parent.CCMAccount) return window.parent.CCMAccount; } catch (e) {} return window.CCMAccount || null; }
-    function bellOn(key) { var w = W(); try { if (w && w.account && stored()) return w.bell(key); key = S(key); return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
+    var leveled = function () { var w = W(); try { return !!(w && w.account && stored() && w.levels && w.levels()); } catch (e) { return false; } };
+    // the metric a row's level is on: the row's own, or (a plain row) whichever of the subject's the reader picks
+    function levelOpts(id) { var it = by[S(id)] || {}, m = M(id); return m ? (it.m && it.m[m] ? [m] : null) : Object.keys(it.m || {}); }
+    function canAlert(id) { return isStar(id) || (leveled() && M(id) !== DEALS && !!by[S(id)] && !!(levelOpts(id) || []).length); }
+    function bellOn(key) { var w = W(); try { if (w && w.account && stored()) return w.bell(key) || (leveled() && !!w.level(key)); key = S(key); return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
     // The store as the alerts' sheet asks it, for one row (the account keeps rows): on and off are the row's bell.
     // A threshold is still the subject's (change 2 gives it to the row).
     function rowStore(id) {
@@ -377,6 +381,7 @@
       w.emailOn = function () { return base.bell(id); };
       w.setEmail = function (k, on) { return base.setBell(id, on); };
       w.add = function (item, o) { base.setBell(id, !!(o && o.email)); return true; };
+      if (leveled()) { w.rule = function () { return base.level(id); }; w.setRule = function (k, r) { return base.setLevel(id, r); }; }
       return w;
     }
     function rowCopy(id) {      // what the row's one switch says
@@ -393,7 +398,7 @@
     }
     function bells() {
       Array.prototype.forEach.call(body.querySelectorAll('.wl-r'), function (a) {
-        var key = a.getAttribute('data-key'); if (!isStar(key) || a.querySelector('.wl-bell')) return;
+        var key = a.getAttribute('data-key'); if (!canAlert(key) || a.querySelector('.wl-bell')) return;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'ac-bell wl-bell'; b.innerHTML = BELL; paintBell(b, key); a.appendChild(b);
       });
     }
@@ -403,10 +408,14 @@
       return { top: r.top + y, bottom: r.bottom + y, left: r.left + x, right: r.right + x, width: r.width, height: r.height };
     }
     function bell(key, node) {
-      var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !isStar(key)) return false;
+      var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !canAlert(key)) return false;
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       var byRow = !!w.account && stored();
-      A.alerts({ W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, item: starItem(it), it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key),
+      var lv = byRow && leveled(), sector = it.kind === 'benchmark';
+      A.alerts({ W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, free: lv, opts: lv && M(key) !== DEALS ? levelOpts(key) : null, nobell: sector,
+                 item: sector ? { key: it.key, kind: 'benchmark', ac: it.ac || '', ticker: '', name: it.name || it.key, series: null, url: it.url || '' } : starItem(it),
+                 // an empty bell's first tap turns the row's one email on; where the sheet has a level as well, the reader chooses
+                 it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key) && !(lv && M(key) !== DEALS),
                  onChange: function () {
                    var l = readList(), id = S(key) + '|' + DEALS;
                    if (l.rows) { l.starred = wkeys(); if (!byRow && it.kind === 'issuer' && bellOn(key) && l.rows.indexOf(id) < 0) { placeRow(l.rows, id); stamp(l, id); writeList(l); draw(); return; } writeList(l); }
@@ -618,8 +627,8 @@
     if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch && feed) draw(); });
     document.addEventListener('ccm-watch-session', function () { if (feed) { pull(); draw(); } });
     // what the Overview's Grid needs of a row's bell (workspace.js)
-    return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: isStar, rule: function (key) { var w = W(); try { key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
-             setRule: function (key, rule) { var w = W(); key = S(key); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[S(key)] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
+    return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: canAlert, rule: function (key) { var w = W(); try { if (leveled()) return w.level(key); key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
+             setRule: function (key, rule) { var w = W(); if (leveled()) { var ok = w.setLevel(key, rule); repaint(); return ok; } key = S(key); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[S(key)] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });
   }
   // a page with no list on it (a chart's page) asks through a list that is never shown
   var apart = null;
