@@ -212,6 +212,8 @@
     });
   }
   function capMessage(e) {   // "cap: this account holds 3 deals and allows 3"
+    var a = /has (\d+) alerts/.exec(e.message || "");
+    if (a) return "Your account has " + a[1] + " alerts. Turn one off to add this one.";
     var m = /holds (\d+) (deals|issuers)/.exec(e.message), lim = limits();
     var iss = m ? m[2] === "issuers" : false;
     return iss ? "Your account follows " + lim.issuers + " issuers. Unfollow one to add this one."
@@ -245,11 +247,54 @@
           c.items[it.key] = Object.assign({ name: it.key }, old[it.key] || {}, { key: it.key, kind: it.kind, email_on: it.email_on !== false, added: it.added_at });
           if (it.rule) c.rules[it.key] = it.rule;
         });
-        sess.cache = c; saveSession();
-        changed({ sync: true });
-        return sess.reader;
+        // the list's rows, each with its own bell (migration 0006). A project without the table refuses the
+        // question: the rows are then null, and everything is as it was (the list in each browser, a bell a subject)
+        return api("/rest/v1/watch_rows?select=id,pos,bell,view,since&order=pos").then(function (rr) { return Array.isArray(rr) ? rr : null; }, function () { return null; })
+          .then(function (rr) {
+            c.rows = rr ? rr.map(function (r) { return { id: r.id, pos: r.pos || 0, bell: !!r.bell, view: r.view || null, since: r.since || null }; }) : null;
+            sess.cache = c; saveSession();
+            changed({ sync: true });
+            return sess.reader;
+          });
       });
   }
+  // ── the list's rows in the account (0006). Null when signed out or when the project has no such table. ──
+  function rowsOf() { return sess && Array.isArray(sess.cache.rows) ? sess.cache.rows : null; }
+  var rowsBusy = Promise.resolve();       // writes to the rows go one after another: a row is made before its bell is set
+  function rowQ(id) { return "/rest/v1/watch_rows?id=eq." + encodeURIComponent(id); }
+  W.rows = function () { var rr = rowsOf(); return rr ? rr.map(function (r) { return Object.assign({}, r); }) : null; };
+  W.bell = function (id) { var rr = rowsOf() || []; for (var i = 0; i < rr.length; i++) if (rr[i].id === id) return !!rr[i].bell; return false; };
+  W.setBell = function (id, on) {
+    var rr = rowsOf(); if (!rr) return false;
+    var row = rr.filter(function (r) { return r.id === id; })[0]; if (!row) return false;
+    var was = row.bell; row.bell = !!on; if (!saveSession()) return false;
+    var p = track(rowsBusy.then(function () { return api(rowQ(id), { method: "PATCH", prefer: "return=minimal", body: { bell: !!on } }); }));
+    rowsBusy = p.catch(function () {});
+    remote(p, function () { row.bell = was; }, id.split("|")[0]);
+    changed({ row: id });
+    return true;
+  };
+  // The list as the page has it: [{id, view, since}] in the reader's order. What is new is added (its bell off: a
+  // bell is turned on by itself, so a full account refuses the bell and not the row), what is gone is removed,
+  // what moved or changed is written. Returns false when the account does not keep rows.
+  W.saveRows = function (want) {
+    var rr = rowsOf(); if (!rr) return false;
+    var have = {}; rr.forEach(function (r) { have[r.id] = r; });
+    var next = [], add = [], seen = {};
+    want.forEach(function (w, i) {
+      if (seen[w.id]) return; seen[w.id] = 1;
+      var pos = (i + 1) * 10, h = have[w.id], row = { id: w.id, pos: pos, bell: h ? h.bell : false, view: w.view || null, since: w.since || (h && h.since) || null };
+      next.push(row);
+      if (!h) add.push({ reader_id: sess.reader.id, id: row.id, pos: pos, bell: false, view: row.view, since: row.since });
+      else if (h.pos !== pos || (h.view || null) !== row.view || (h.since || null) !== row.since)
+        api(rowQ(w.id), { method: "PATCH", prefer: "return=minimal", body: { pos: pos, view: row.view, since: row.since } }).catch(function () {});
+    });
+    var gone = rr.filter(function (r) { return !seen[r.id]; }).map(function (r) { return r.id; });
+    sess.cache.rows = next; saveSession();
+    if (add.length) rowsBusy = track(rowsBusy.then(function () { return api("/rest/v1/watch_rows", { method: "POST", prefer: "return=minimal", body: add }); })).catch(function () {});
+    gone.forEach(function (id) { rowsBusy = track(rowsBusy.then(function () { return api(rowQ(id), { method: "DELETE", prefer: "return=minimal" }); })).catch(function () {}); });
+    return true;
+  };
   // The browser's list joins the account up to its caps, in the order it was starred; the account
   // wins a conflict, and a browser rule fills an account item that has none. What did not fit
   // stays in the browser and is counted for the page's notice.

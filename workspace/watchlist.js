@@ -113,6 +113,7 @@
   // new: named, not yet reporting) the row names it and is a link to its presale report. The issuer's bell is
   // this row's: an email when that happens. The "New deal" badge is this row's alone; a metric row has "New report".
   var DEALS = 'deals';
+  var BELLSAYS = { deals: 'an email when it announces a deal', data: 'an email when its monthly report is filed' };
   var day = function (d) { return d ? MON[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)) : ''; };
   function dealsRow(it, feed, since) {
     var open = (feed.items || []).filter(function (d) { return d.kind === 'deal' && d.ticker === it.ticker && (d.state === 'pending' || d.state === 'new'); });
@@ -135,7 +136,28 @@
     return f && (it.m || {})[f] && f !== leadOf(it) ? it.key + '|' + f : it.key;
   }
   function readList() { try { var j = JSON.parse(localStorage.getItem(LIST) || 'null'); if (j && typeof j === 'object') return { rows: Array.isArray(j.rows) ? j.rows : null, starred: Array.isArray(j.starred) ? j.starred : [], views: j.views && typeof j.views === 'object' ? j.views : {}, who: j.who || '', since: j.since && typeof j.since === 'object' ? j.since : {} }; } catch (e) {} return { rows: null, starred: [], views: {}, since: {} }; }
-  function writeList(l) { try { localStorage.setItem(LIST, JSON.stringify(l)); return true; } catch (e) { return false; } }
+  // The list is kept in the account as well when the account keeps rows (migration 0006, change 1): the same
+  // list on every device, and a bell for each row. A project without the table, or a reader signed out, has
+  // the browser's copy alone, as before. The browser's copy is still what the page reads; it follows the account.
+  function acctRows() { var w = window.CCMWatch; try { return w && w.rows ? w.rows() : null; } catch (e) { return null; } }
+  function pushList(l) {
+    var w = window.CCMWatch; if (!l.rows || acctRows() === null) return;
+    try { w.saveRows(l.rows.map(function (id) { return { id: id, view: (l.views || {})[id] || null, since: (l.since || {})[id] || null }; })); } catch (e) {}
+  }
+  function writeList(l) { try { localStorage.setItem(LIST, JSON.stringify(l)); pushList(l); return true; } catch (e) { return false; } }
+  // the account's list becomes the browser's (true when that changed it); an account with none yet is given the browser's
+  function pullList() {
+    var rr = acctRows(); if (rr === null) return false;
+    var l = readList();
+    if (!rr.length) { if (l.rows) pushList(l); return false; }
+    rr.sort(function (a, b) { return a.pos - b.pos; });
+    var rows = rr.map(function (r) { return r.id; }), views = {}, since = {};
+    rr.forEach(function (r) { if (r.view) views[r.id] = r.view; if (r.since) since[r.id] = r.since; });
+    if (l.rows && l.rows.join('\n') === rows.join('\n') && JSON.stringify(l.views) === JSON.stringify(views) && JSON.stringify(l.since || {}) === JSON.stringify(since)) return false;
+    l.rows = rows; l.views = views; l.since = since;
+    try { localStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {}
+    return true;
+  }
   var MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
   var KIND = { benchmark: 'Sector', issuer: 'Issuer', deal: 'Deal', trust: 'Card trust', macro: 'Macro series' };
   var SECTOR = { loan: 'Auto loan', lease: 'Auto lease', card: 'Credit card' };
@@ -188,6 +210,16 @@
     // a new row of a subject already on the list goes under that subject's last row; anything else at the foot
     function placeRow(rows, id) { var at = -1; rows.forEach(function (k, i) { if (S(k) === S(id)) at = i; }); if (at < 0) rows.push(id); else rows.splice(at + 1, 0, id); }
     function stamp(l, id) { if (M(id) === DEALS) { l.since = l.since || {}; if (!l.since[id]) l.since[id] = new Date().toISOString().slice(0, 10); } }
+    function pull() { if (pullList()) { var l = readList(); l.starred = wkeys(); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} try { localStorage.setItem(LIST, JSON.stringify(l)); } catch (e) {} return true; } return false; }
+    var stored = function () { return acctRows() !== null; };
+    // the row's own bell at its making, when the account keeps rows: an issuer's New deals row and a deal are
+    // on the list to be told about, so their bell is on from the start (the reader's word, 2026-12-04)
+    function firstBell(id) {
+      if (!stored() || !W().account) return null;
+      var it = by[S(id)], what = M(id) === DEALS ? 'deals' : it && it.kind === 'deal' ? 'data' : null;
+      if (!what || W().bell(id)) return null;
+      return W().setBell(id, true) ? what : null;
+    }
     function own() { var l = readList(); if (!l.rows) { l.rows = order.slice(); l.starred = wkeys(); try { l.who = (W() && W().account && W().account.id) || ''; } catch (e) {} writeList(l); } return l; }
 
     function draw() {
@@ -271,7 +303,7 @@
     // the Grid draws these same rows as charts, in this order (workspace.js)
     function tell() { if (opts.onRows) opts.onRows(order.filter(function (k) { return shown[k] && !shown[k].tickler; }).map(function (key) { var r = shown[key]; return { key: r.key, skey: r.skey || r.key, kind: r.kind, ticker: r.ticker, title: r.title, kindLabel: r.kindLabel, url: r.url, pane: r.pane }; })); }
     function go() {
-      return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); intake(); })).then(draw).then(function () {
+      return (feed ? Promise.resolve() : load(FEED).then(function (f) { feed = f; by = {}; (f.items || []).forEach(function (it) { by[it.key] = it; }); (f.benchmarks || []).forEach(function (b) { by[b.key] = b; }); pull(); intake(); })).then(draw).then(function () {
         if (justAdded === null) return;
         var key = justAdded; justAdded = null;
         if (key === false) { toast('That chart has no row of its own to add.'); return; }
@@ -297,12 +329,13 @@
       var l = own(), starred = false, full = false, sk = S(key);
       if (isStar(key) && W() && W().available) { try { starred = W().has(sk) || W().add(starItem(by[sk])); full = !starred; } catch (e) {} }
       placeRow(l.rows, key); stamp(l, key); l.starred = wkeys(); writeList(l);
+      var rung = firstBell(key);
       draw().then(function () {
         var a = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
         if (a) { a.classList.add('wl-just'); try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(function () { a.classList.remove('wl-just'); }, 2400); }
         var m = readList(); if (m.rows) { m.rows = order.slice(); writeList(m); }      // kept as it is shown
         if (opts.select) open(key);
-        toast('Added ' + nameOf(key) + (full ? '. Your account is full, so its bell cannot be turned on.' : '.'), function () { remove(key, true); });
+        toast('Added ' + nameOf(key) + (rung ? '. Its bell is on: ' + BELLSAYS[rung] + '.' : full && !stored() ? '. Your account is full, so its bell cannot be turned on.' : '.'), function () { remove(key, true); });
       });
     }
     function remove(key, quiet) {
@@ -335,7 +368,24 @@
     //    page's account script draws (site/shell/watch/account.js): the Overview's own when this list is a pane ──
     var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
     function account() { try { if (window.parent !== window && window.parent.CCMAccount) return window.parent.CCMAccount; } catch (e) {} return window.CCMAccount || null; }
-    function bellOn(key) { var w = W(); key = S(key); try { return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
+    function bellOn(key) { var w = W(); try { if (w && w.account && stored()) return w.bell(key); key = S(key); return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
+    // The store as the alerts' sheet asks it, for one row (the account keeps rows): on and off are the row's bell.
+    // A threshold is still the subject's (change 2 gives it to the row).
+    function rowStore(id) {
+      var base = W(), w = Object.create(base);
+      w.has = function () { return true; };
+      w.emailOn = function () { return base.bell(id); };
+      w.setEmail = function (k, on) { return base.setBell(id, on); };
+      w.add = function (item, o) { base.setBell(id, !!(o && o.email)); return true; };
+      return w;
+    }
+    function rowCopy(id) {      // what the row's one switch says
+      var it = by[S(id)] || {};
+      if (M(id) === DEALS) return it.kind === 'trust' ? { only: true, b: 'New series', small: 'An email when the trust announces a new series.' }
+                                                       : { only: true, b: 'New deals', small: 'An email when it announces a new deal, with the presale report.' };
+      if (it.kind === 'issuer') return { only: true, b: 'New monthly data', small: "An email when the issuer's monthly loan data is filed." };
+      return null;
+    }
     function paintBell(b, key) {
       var on = bellOn(key), name = nameOf(key);
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
@@ -355,10 +405,11 @@
     function bell(key, node) {
       var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !isStar(key)) return false;
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
-      A.alerts({ W: w, item: starItem(it), it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key),
+      var byRow = !!w.account && stored();
+      A.alerts({ W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, item: starItem(it), it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key),
                  onChange: function () {
                    var l = readList(), id = S(key) + '|' + DEALS;
-                   if (l.rows) { l.starred = wkeys(); if (it.kind === 'issuer' && bellOn(key) && l.rows.indexOf(id) < 0) { placeRow(l.rows, id); stamp(l, id); writeList(l); draw(); return; } writeList(l); }
+                   if (l.rows) { l.starred = wkeys(); if (!byRow && it.kind === 'issuer' && bellOn(key) && l.rows.indexOf(id) < 0) { placeRow(l.rows, id); stamp(l, id); writeList(l); draw(); return; } writeList(l); }
                    repaint(); },
                  onLine: it.kind === 'deal' && opts.onLine ? function () { opts.onLine(key); } : null,
                  onClose: node && node.classList.contains('wl-bell') ? function () { var b = body.querySelector('.wl-r[data-key="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"] .wl-bell'); if (b) b.focus(); }
@@ -552,18 +603,20 @@
       order = keysNow().keys; var l = own();
       if (l.rows.indexOf(key) < 0) placeRow(l.rows, key);
       if (isStar(key) && W() && W().available) { try { if (!W().has(sk)) W().add(starItem(by[sk])); } catch (e) {} }
+      var isNew = !(acctRows() || []).some(function (r) { return r.id === key; });
       if (M(key) === DEALS) stamp(l, key); else l.views[key] = q;
-      l.starred = wkeys(); writeList(l); draw();
-      return true;
+      l.starred = wkeys(); writeList(l);
+      var rung = isNew ? firstBell(key) : null; draw();
+      return { bell: rung };
     }
     api.ready = go(); api.subjects = subjectsOf; api.put = putChart;
     api.take = function (key) { order = keysNow().keys; own(); remove(key, true); };
     api.ready.catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. Reload the page to try again.</p>'; });
     // a star pressed anywhere (this page, a pane, another tab) redraws the list
-    document.addEventListener('ccm-watch-change', function () { if (feed) draw(); });
+    document.addEventListener('ccm-watch-change', function () { if (feed) { pull(); draw(); } });
     window.addEventListener('storage', function (e) { if (feed && e.key && (e.key.indexOf('ccm.watch') === 0)) draw(); });
     if (!window.CCMWatch) window.addEventListener('load', function () { if (window.CCMWatch && feed) draw(); });
-    document.addEventListener('ccm-watch-session', function () { if (feed) draw(); });
+    document.addEventListener('ccm-watch-session', function () { if (feed) { pull(); draw(); } });
     // what the Overview's Grid needs of a row's bell (workspace.js)
     return Object.assign(api, { bell: bell, bellOn: bellOn, canBell: isStar, rule: function (key) { var w = W(); try { key = S(key); return w && w.account && w.has(key) && w.emailOn(key) ? w.rule(key) : null; } catch (e) { return null; } },
              setRule: function (key, rule) { var w = W(); key = S(key); if (!w || !w.has(key)) return false; w.setRule(key, rule); repaint(); return true; }, item: function (key) { return by[S(key)] || null; }, metrics: function () { return (feed && feed.metrics) || {}; } });

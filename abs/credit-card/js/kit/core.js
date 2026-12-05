@@ -156,7 +156,8 @@ function starToast(text){ try{ if(window.CCMWatch && window.CCMWatch.toast) wind
 function flipSubject(sub){
   const c=chartAsSet();
   if(sub.on){ _wlApi.take(sub.key); starToast('Removed '+sub.name+' from your watchlist'); }
-  else if(_wlApi.put(sub.key, c.q)) starToast('Added '+sub.name+' to your watchlist');
+  else { const r=_wlApi.put(sub.key, c.q);
+    if(r) starToast('Added '+sub.name+' to your watchlist'+(r.bell ? '. Its bell is on: '+(r.bell==='deals' ? 'an email when it announces a deal' : 'an email when its monthly report is filed') : '')); }
 }
 function starPressed(b){
   wlList().then(api=>{

@@ -146,7 +146,9 @@
     var it = ctx.it || ctx.item, st = state(), iss = ctx.item.kind === "issuer", who = W().account || {};
     var title = "Email me about " + esc(nameOf(ctx.item)), sub = iss ? "Issuer · " + (ctx.item.ac === "lease" ? "auto lease" : "auto loan") : esc(ctx.item.kind === "deal" ? ctx.item.name || "" : "Card trust");
     var html = HEAD(title, sub);
-    if (iss) {
+    if (ctx.copy && ctx.copy.only) {      // the account keeps rows (0006): the row's one bell, named for what the row is
+      html += '<div class="ac-row"><div><b>' + esc(ctx.copy.b) + "</b><small>" + esc(ctx.copy.small) + "</small></div>" + SW("on", st.on, ctx.copy.b) + "</div>";
+    } else if (iss) {
       html += '<div class="ac-row"><div><b>New deals</b><small>An email when it files a new deal, with the presale report.</small></div>' + SW("on", st.on, "New deals") + "</div>";
     } else {
       var opts = RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
@@ -194,7 +196,7 @@
     var w = o.W || W(); if (!w) return;
     if (!w.account) { signIn({ pending: { item: o.item } }); return; }
     feed().then(function (f) {
-      ctx = { W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
+      ctx = { copy: o.copy || null, W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
       draft = null;
       if (o.turnOn) ensureOn();          // an empty bell's first tap: the row's own email goes on, and the sheet opens to add to it
       drawAlerts();
