@@ -422,9 +422,9 @@
     }
     function rowCopy(id) {      // what the row's one switch says
       var it = by[S(id)] || {};
-      if (M(id) === DEALS) return it.kind === 'trust' ? { only: true, b: 'New series', small: 'An email when the trust announces a new series.' }
-                                                       : { only: true, b: 'New deals', small: 'An email when it announces a new deal, with the presale report.' };
-      if (it.kind === 'issuer') return { only: true, b: 'New monthly data', small: "An email when the issuer's monthly loan data is filed." };
+      if (M(id) === DEALS) return it.kind === 'trust' ? { only: true, b: 'New series', small: 'Email when it announces a new series.' }
+                                                       : { only: true, b: 'New deals', small: 'Email when it announces a deal, with the presale.' };
+      if (it.kind === 'issuer') return { only: true, b: 'New monthly data', small: 'Email when its monthly loan data is filed.' };
       return null;
     }
     function paintBell(b, key) {
@@ -448,7 +448,17 @@
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       var byRow = !!w.account && stored();
       var lv = byRow && leveled(), sector = it.kind === 'benchmark';
-      A.alerts({ W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, free: lv, opts: lv && M(key) !== DEALS ? levelOpts(key) : null, nobell: sector,
+      // An issuer's row: its new deals are switched here too (2026-12-05). On, the issuer's New deals row is made with
+      // its bell on; off, that row goes. Where else would a reader look for "tell me when Santander brings a deal"?
+      var dealsId = S(key) + '|' + DEALS;
+      var extra = it.kind === 'issuer' && M(key) !== DEALS && it.ac !== 'card' && byRow ? {
+        b: 'New deals', small: 'Email when it announces a deal, with the presale. Adds its own row.',
+        on: function () { return keysNow().keys.indexOf(dealsId) > -1 && bellOn(dealsId); },
+        toggle: function () {
+          if (keysNow().keys.indexOf(dealsId) > -1) { if (bellOn(dealsId)) { order = keysNow().keys; own(); remove(dealsId, true); } else { W().setBell(dealsId, true); repaint(); } }
+          else putChart(dealsId, '');
+        } } : null;
+      A.alerts({ extra: extra, W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, free: lv, opts: lv && M(key) !== DEALS ? levelOpts(key) : null, nobell: sector,
                  item: sector ? { key: it.key, kind: 'benchmark', ac: it.ac || '', ticker: '', name: it.name || it.key, series: null, url: it.url || '' } : starItem(it),
                  // an empty bell's first tap turns the row's one email on; where the sheet has a level as well, the reader chooses
                  it: it, rect: node ? rectOf(node) : null, turnOn: !!w.account && !bellOn(key) && !(lv && M(key) !== DEALS),

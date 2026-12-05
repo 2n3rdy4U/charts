@@ -149,6 +149,12 @@ function paintStar(){
   b.hidden=!subs.length; if(!lead) return;
   const on=subs.length>1 ? subs.every(x=>x.on) : lead.on;
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  // An issuer's chart: beside the star, the bell of its new deals (2026-12-05), the same one as on the Issuance
+  // page's New-deal alerts (watch.js upgradeBell): the star puts the issuer on the list, the bell is the email.
+  const iss=subs.map(x=>String(x.key).split('|')[0]).filter((k,i,a)=>/^shelf:/.test(k) && !/^shelf:ALL/.test(k) && a.indexOf(k)===i);
+  const want=iss.length===1 && c.kind==='perf' ? iss[0] : '', w=b.parentNode, had=w.querySelector('[data-wl-deals]');
+  if(!had || had.getAttribute('data-wl-deals')!==want){ if(had) had.remove();
+    if(want){ const s=document.createElement('span'); s.setAttribute('data-wl-deals', want); s.setAttribute('data-wl-name', want.slice(6)); w.appendChild(s); } }
   const t=subs.length>1 ? 'Add to your watchlist' : (on ? 'On your watchlist: press to remove ' : 'Add to your watchlist: ')+lead.name;
   b.title=t; b.setAttribute('aria-label', t);
 }

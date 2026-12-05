@@ -148,13 +148,15 @@
     var html = HEAD(title, sub);
     // the row's one switch (none on a row that cannot have a bell: a sector's line), then its threshold where it can have one
     var showRule = ctx.free ? !!ctx.opts : !(ctx.copy && ctx.copy.only) && !iss;
+    // first, a switch the list asks for (an issuer's row: its new deals, which are the issuer's New deals row; watchlist.js)
+    if (ctx.extra) html += '<div class="ac-row"><div><b>' + esc(ctx.extra.b) + "</b><small>" + esc(ctx.extra.small) + "</small></div>" + SW("deals", ctx.extra.on(), ctx.extra.b) + "</div>";
     if (ctx.nobell) { /* a threshold alone */ }
     else if (ctx.copy && ctx.copy.only) {
       html += '<div class="ac-row"><div><b>' + esc(ctx.copy.b) + "</b><small>" + esc(ctx.copy.small) + "</small></div>" + SW("on", st.on, ctx.copy.b) + "</div>";
     } else if (iss) {
-      html += '<div class="ac-row"><div><b>New deals</b><small>An email when it files a new deal, with the presale report.</small></div>' + SW("on", st.on, "New deals") + "</div>";
+      html += '<div class="ac-row"><div><b>New deals</b><small>Email when it announces a deal, with the presale.</small></div>' + SW("on", st.on, "New deals") + "</div>";
     } else {
-      html += '<div class="ac-row"><div><b>New filings</b><small>An email when its monthly report' + (ctx.item.kind === "deal" ? " or loan tape" : "") + " is published.</small></div>" + SW("on", st.on, "New filings") + "</div>";
+      html += '<div class="ac-row"><div><b>New filings</b><small>Email when its monthly report' + (ctx.item.kind === "deal" ? " or loan tape" : "") + " is filed.</small></div>" + SW("on", st.on, "New filings") + "</div>";
     }
     if (showRule) {
       var opts = ctx.opts || RULE[groupOf(ctx.item)] || RULE.loan, have = (ctx.it && ctx.it.m) || {}, waiting = !Object.keys(have).length;
@@ -162,8 +164,8 @@
       var r = draft || st.kept || { metric: opts[0], op: "above", value: "" }, m = ctx.metrics[r.metric] || {}, fac = m.fmt === "fac";
       var open = !!draft || !!st.rule;
       html += '<div class="ac-row' + ((ctx.free || st.on) ? "" : " ac-off") + '"><div><b>Threshold</b>';
-      if (!(ctx.free || st.on)) html += "<small>An email when a figure you choose crosses a value you set. It is sent with the deal's filings, so turn New filings on first.</small>";
-      else if (!open) html += "<small>An email when a figure you choose crosses a value you set.</small>";
+      if (!(ctx.free || st.on)) html += "<small>Email when a figure crosses your level; turn New filings on first.</small>";
+      else if (!open) html += "<small>Email when a figure crosses your level.</small>";
       else {
         var cur = have[r.metric], now = cur && cur.v != null ? (fac ? (+cur.v).toFixed(3) : (cur.v * 100).toFixed(2) + "%") : "";
         html += '<small id="ac-when">An email when</small><form class="ac-rule" id="ac-rule" novalidate aria-labelledby="ac-when">' +
@@ -201,7 +203,7 @@
     var w = o.W || W(); if (!w) return;
     if (!w.account) { signIn({ pending: { item: o.item } }); return; }
     feed().then(function (f) {
-      ctx = { copy: o.copy || null, free: !!o.free, opts: o.opts || null, nobell: !!o.nobell, W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
+      ctx = { extra: o.extra || null, copy: o.copy || null, free: !!o.free, opts: o.opts || null, nobell: !!o.nobell, W: w, item: o.item, it: o.it || f.by[o.item.key] || null, metrics: f.metrics, rect: o.rect || null, onLine: o.onLine || null, onChange: o.onChange || null, onClose: o.onClose || null };
       draft = null;
       if (o.turnOn && !ctx.nobell) ensureOn();          // an empty bell's first tap: the row's own email goes on, and the sheet opens to add to it
       drawAlerts();
@@ -352,6 +354,7 @@
     if (off) { w.setEmail(off.dataset.off, false); document.dispatchEvent(new CustomEvent("ccm-watch-change", { detail: { key: off.dataset.off } })); drawAccount(".ac-x"); return; }
     if (sw && view === "alerts") {
       var k = ctx.item.key, st = state(), cw = ctx.W;
+      if (sw.dataset.sw === "deals" && ctx.extra) { ctx.extra.toggle(); drawAlerts('[data-sw="deals"]'); return; }
       if (sw.dataset.sw === "on") {
         clearTimeout(saveT); draft = null;
         if (st.on) { cw.setEmail(k, false); announce(); } else if (!ensureOn()) return;

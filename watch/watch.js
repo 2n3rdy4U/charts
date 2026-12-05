@@ -549,7 +549,7 @@
   function paintBell(btn) {
     var on = dealsOn(btn.dataset.wlDeals), name = btn.dataset.wlName || "this issuer";
     btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
-    var t = on ? "On your watchlist: new deals from " + name + " · click to remove" : "Tell me when " + name + " brings a new deal";
+    var t = on ? "Alerts on for " + name + "'s new deals · click to remove" : "Tell me when " + name + " brings a new deal";
     btn.title = t; btn.setAttribute("aria-label", t);
   }
   function paintBells(key) { document.querySelectorAll(".ccm-bell").forEach(function (b) { if (!key || b.dataset.wlDeals === key) paintBell(b); }); }
@@ -575,13 +575,13 @@
       e.preventDefault(); e.stopPropagation();
       var key = btn.dataset.wlDeals, id = key + "|deals", name = btn.dataset.wlName || "this issuer";
       withList().then(function (m) {
-        if (dealsOn(key)) { m.take(id); toast("Removed new deals from " + name + " from your watchlist."); }
+        if (dealsOn(key)) { m.take(id); toast("Removed " + name + "'s new deals."); }
         else {
           var r = m.put(id, "");
           if (!r) { toast("Could not add " + name + " to your watchlist."); return; }
-          toast(r.bell ? "You will get an email when " + name + " announces a deal." :
-                sess ? "New deals from " + name + " is on your watchlist. Its bell there turns on email." :
-                       "New deals from " + name + " is on your watchlist. Sign in there to get the email.", PAGE);
+          toast(r.bell ? "You'll get an email when " + name + " announces a deal." :
+                sess ? name + "'s new deals added. Turn on its bell for email." :
+                       name + "'s new deals added. Sign in for email.", PAGE);
         }
         paintBells(key);
       }).catch(function () { toast("The watchlist could not be loaded. Try again."); });
