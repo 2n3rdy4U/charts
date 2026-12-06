@@ -140,13 +140,16 @@
     var open = (feed.items || []).filter(function (d) { return d.kind === 'deal' && d.ticker === it.ticker && (d.state === 'pending' || d.state === 'new'); });
     open.sort(function (a, b) { var x = a.filed || a.close || '', y = b.filed || b.close || ''; return x < y ? 1 : x > y ? -1 : 0; });
     var d = open[0] || null, T = it.ticker, name = String(it.issuer || it.name || '').replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
+    // the row opens the deal's PSR, and nothing else (2026-12-06: a deal without one linked to the issuer's charts)
+    var psr = d && /\/presale\/|lease_psr_/.test(d.url || '') ? d.url : '';
     return { key: it.key + '|' + DEALS, skey: it.key, kind: 'issuer', tickler: true, ticker: T, pane: null, kindLabel: 'New deals',
              title: (name ? name + ' (' + T + ')' : T) + ' \u00b7 New deals', tick: T, name: name, lab: 'New deals',
              // the event, where a figure row has its value and its change: the deal and when it was announced, or that there is none
-             url: d ? (d.url || '') : '', val: d ? (d.series || 'New') + (/\/presale\//.test(d.url || '') ? ' presale' : '') + ' \u203a' : 'None' + (since ? ' since ' + day(since) : ' yet'),
+             url: psr, val: d ? (d.series || 'New') + (psr ? ' PSR \u203a' : '') : 'None' + (since ? ' since ' + day(since) : ' yet'),
              asof: '', chg: d ? (d.filed ? 'announced ' + day(d.filed) : 'announced') + (d.close && d.close > (d.filed || '') ? ', closes ' + day(d.close) : '') : '',
              sp: null, st: d ? { k: 'deal', t: 'New deal' } : null, deal: d ? d.key : null,
-             note: d ? '' : 'No new deal from ' + (name || T) + (since ? ' since ' + day(since) : ' yet') + '. This row will name it when one is announced.' };
+             note: d ? (psr ? '' : T + ' ' + (d.series || '') + ' was announced' + (d.filed ? ' ' + day(d.filed) : '') + '. Its PSR is not out yet; this row will open it when it is.')
+                     : 'No new deal from ' + (name || T) + (since ? ' since ' + day(since) : ' yet') + '. This row will name it when one is announced.' };
   }
   // the feed's name for a figure, as the chart pages name it (FEEDM the other way)
   var PERFM = { dq60: 'dq_60plus_pct', dq30: 'dq_30plus_pct', cnl: 'cnl_ratio', repo: 'repo_rate', gl: 'rv_gl_cum_ratio' };
@@ -448,15 +451,15 @@
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       var byRow = !!w.account && stored();
       var lv = byRow && leveled(), sector = it.kind === 'benchmark';
-      // An issuer's row: its new deals are switched here too (2026-12-05). On, the issuer's New deals row is made with
-      // its bell on; off, that row goes. Where else would a reader look for "tell me when Santander brings a deal"?
+      // An issuer's row offers its new deals too (2026-12-05), as a shortcut that makes the issuer's New deals row
+      // with its bell on (2026-12-06). It is not a second switch: once the row is there, its bell is the one
+      // place that email is turned on and off, and the sheet only says where it is.
       var dealsId = S(key) + '|' + DEALS;
       var extra = it.kind === 'issuer' && M(key) !== DEALS && it.ac !== 'card' && byRow ? {
-        b: 'New deals', small: 'Email with PSR when filed',
-        on: function () { return keysNow().keys.indexOf(dealsId) > -1 && bellOn(dealsId); },
-        toggle: function () {
-          if (keysNow().keys.indexOf(dealsId) > -1) { if (bellOn(dealsId)) { order = keysNow().keys; own(); remove(dealsId, true); } else { W().setBell(dealsId, true); repaint(); } }
-          else putChart(dealsId, '');
+        state: function () { return keysNow().keys.indexOf(dealsId) < 0 ? 'none' : bellOn(dealsId) ? 'on' : 'off'; },
+        add: function () {
+          if (keysNow().keys.indexOf(dealsId) < 0) putChart(dealsId, '');
+          if (keysNow().keys.indexOf(dealsId) > -1 && !bellOn(dealsId)) { W().setBell(dealsId, true); repaint(); }
         } } : null;
       A.alerts({ extra: extra, W: byRow ? rowStore(key) : w, copy: byRow ? rowCopy(key) : null, free: lv, opts: lv && M(key) !== DEALS ? levelOpts(key) : null, nobell: sector,
                  item: sector ? { key: it.key, kind: 'benchmark', ac: it.ac || '', ticker: '', name: it.name || it.key, series: null, url: it.url || '' } : starItem(it),
@@ -599,7 +602,7 @@
         var sec = SECTOR[it.ac] || '';
         if (it.kind === 'issuer' && m(it.ticker + ' ' + it.name)) { var nm = String(it.issuer || it.name).replace(/\s*\([A-Z0-9-]+\)\s*$/, '');
           out.issuer.push({ key: it.key, a: it.ticker, b: nm + ' · ' + sec });
-          if (it.ac !== 'card') out.issuer.push({ key: it.key + '|' + DEALS, a: it.ticker, b: 'New deals and presale reports', alert: true }); }
+          if (it.ac !== 'card') out.issuer.push({ key: it.key + '|' + DEALS, a: it.ticker, b: 'New deals and PSRs', alert: true }); }
         else if (it.kind === 'trust' && m(it.ticker + ' ' + it.name)) out.trust.push({ key: it.key, a: it.ticker, b: it.name });
         else if (it.kind === 'deal' && m(it.ticker + ' ' + (it.series || '') + ' ' + (it.name || ''))) out.deal.push({ key: it.key, a: it.ticker + ' ' + (it.series || ''), b: it.name || '', d: it.close || it.filed || '' });
       });

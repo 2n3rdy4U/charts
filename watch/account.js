@@ -151,7 +151,13 @@
     // the row's one switch (none on a row that cannot have a bell: a sector's line), then its threshold where it can have one
     var showRule = ctx.free ? !!ctx.opts : !(ctx.copy && ctx.copy.only) && !iss;
     // first, a switch the list asks for (an issuer's row: its new deals, which are the issuer's New deals row; watchlist.js)
-    if (ctx.extra) html += '<div class="ac-row"><div><b>' + esc(ctx.extra.b) + "</b><small>" + esc(ctx.extra.small) + "</small></div>" + SW("deals", ctx.extra.on(), ctx.extra.b) + "</div>";
+    // (a shortcut, not a switch: once made, the New deals row's own bell turns that email on and off; 2026-12-06)
+    if (ctx.extra) {
+      var xs = ctx.extra.state();
+      html += xs === "none"
+        ? '<div class="ac-row ac-deals"><div><b>New deals</b><small>Email with PSR when filed. Adds its own row.</small></div><button type="button" class="ac-btn ac-add" data-ac="deals">+ Add</button></div>'
+        : '<div class="ac-row ac-deals ac-kept' + (xs === "on" ? "" : " ac-kept-off") + '"><div><b>New deals</b><small>' + (xs === "on" ? "On, in its own row on your list." : "In its own row on your list. Its bell turns the email on.") + "</small></div></div>";
+    }
     if (ctx.nobell) { /* a threshold alone */ }
     else if (ctx.copy && ctx.copy.only) {
       html += '<div class="ac-row"><div><b>' + esc(ctx.copy.b) + "</b><small>" + esc(ctx.copy.small) + "</small></div>" + SW("on", st.on, ctx.copy.b) + "</div>";
@@ -356,7 +362,6 @@
     if (off) { w.setEmail(off.dataset.off, false); document.dispatchEvent(new CustomEvent("ccm-watch-change", { detail: { key: off.dataset.off } })); drawAccount(".ac-x"); return; }
     if (sw && view === "alerts") {
       var k = ctx.item.key, st = state(), cw = ctx.W;
-      if (sw.dataset.sw === "deals" && ctx.extra) { ctx.extra.toggle(); drawAlerts('[data-sw="deals"]'); return; }
       if (sw.dataset.sw === "on") {
         clearTimeout(saveT); draft = null;
         if (st.on) { cw.setEmail(k, false); announce(); } else if (!ensureOn()) return;
@@ -370,6 +375,7 @@
     if (!b) return;
     var what = b.dataset.ac;
     if (what === "close") close();
+    else if (what === "deals" && ctx && ctx.extra) { ctx.extra.add(); drawAlerts(".ac-f [data-ac=close]"); }
     else if (what === "line") { flushRule(); var go = ctx.onLine; onClose = null; close(); if (go) go(); }
     else if (what === "form") drawAuth("form");
     else if (what === "again") sendLink(true);
