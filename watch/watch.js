@@ -546,10 +546,13 @@
   var BELL = '<svg class="ccm-bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
   var WLIST = "ccm.watchlist.v1", listApi = null;
   function dealsOn(key) { try { return ((JSON.parse(localStorage.getItem(WLIST) || "{}") || {}).rows || []).indexOf(key + "|deals") > -1; } catch (e) { return false; } }
+  // A filled bell is an email that will go (2026-12-06): the row on the list is not enough, the reader is signed in
+  // and the row's bell is on. Signed out, the bell is empty whatever the list holds.
+  function emailing(key) { try { return !!sess && dealsOn(key) && W.bell(key + "|deals"); } catch (e) { return false; } }
   function paintBell(btn) {
-    var on = dealsOn(btn.dataset.wlDeals), name = btn.dataset.wlName || "this issuer";
+    var on = emailing(btn.dataset.wlDeals), name = btn.dataset.wlName || "this issuer";
     btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
-    var t = on ? "Alerts on for " + name + "'s new deals · click to remove" : "Tell me when " + name + " brings a new deal";
+    var t = on ? "Emailing you " + name + "'s new deals · click to stop" : "Tell me when " + name + " brings a new deal";
     btn.title = t; btn.setAttribute("aria-label", t);
   }
   function paintBells(key) { document.querySelectorAll(".ccm-bell").forEach(function (b) { if (!key || b.dataset.wlDeals === key) paintBell(b); }); }
@@ -575,13 +578,22 @@
       e.preventDefault(); e.stopPropagation();
       var key = btn.dataset.wlDeals, id = key + "|deals", name = btn.dataset.wlName || "this issuer";
       withList().then(function (m) {
-        if (dealsOn(key)) { m.take(id); toast("Removed " + name + "'s new deals."); }
+        // signed out: the email needs an account. The row goes on the list (it is the reader's to keep), the bell
+        // stays empty, and the sign-in opens
+        if (!sess) {
+          if (!dealsOn(key) && !m.put(id, "")) { toast("Could not add " + name + " to your watchlist."); return; }
+          paintBells(key);
+          if (window.CCMAccount && window.CCMAccount.signIn) window.CCMAccount.signIn({});
+          else toast("Sign in to get an email when " + name + " announces a deal.");
+          return;
+        }
+        if (emailing(key)) { W.setBell(id, false); toast("No more emails about " + name + "'s new deals. It stays on your watchlist.", PAGE); }
+        else if (dealsOn(key)) { W.setBell(id, true); toast("You'll get an email when " + name + " announces a deal."); }
         else {
           var r = m.put(id, "");
           if (!r) { toast("Could not add " + name + " to your watchlist."); return; }
-          toast(r.bell ? "You'll get an email when " + name + " announces a deal." :
-                sess ? name + "'s new deals added. Turn on its bell for email." :
-                       name + "'s new deals added. Sign in for email.", PAGE);
+          if (!r.bell) W.setBell(id, true);
+          toast("You'll get an email when " + name + " announces a deal.");
         }
         paintBells(key);
       }).catch(function () { toast("The watchlist could not be loaded. Try again."); });

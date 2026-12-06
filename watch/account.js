@@ -222,7 +222,7 @@
   function drawAuth(stateName) {
     var html;
     if (stateName === "form") {
-      html = HEAD("Sign in to get email alerts", "Free. We email you a sign-in link.") + pendingLine() +
+      html = HEAD("Sign in to get email alerts", "By invitation for now, open to everyone soon. Invited? Sign in below.") + pendingLine() +
         '<form class="ac-form" id="ac-form" novalidate>' +
         '<div class="full"><label for="ac-email">Email</label><input id="ac-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required value="' + esc(auth.email) + '"></div>' +
         '<div><label for="ac-first">First name</label><input id="ac-first" name="first" type="text" autocomplete="given-name" required value="' + esc(auth.first) + '"></div>' +
