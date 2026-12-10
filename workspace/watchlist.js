@@ -410,7 +410,10 @@
       var lead = leadOf(it), all = Object.keys(it.m || {});
       return (lead ? [lead] : []).concat(all.filter(function (k) { return k !== lead; }));      // the row's own figure first: what a new level starts on
     }
-    function canAlert(id) { return isStar(id) || (leveled() && M(id) !== DEALS && !!by[S(id)] && !!(levelOpts(id) || []).length); }
+    // A reader signed out sees the bell on every row that can carry a level as well (2026-12-10): a sector's only
+    // alert is a level, which an account keeps, so its bell leads to the sign-in. A macro series has no alert at all.
+    var signedOut = function () { var w = W(); try { return !!(w && !w.account); } catch (e) { return false; } };
+    function canAlert(id) { return isStar(id) || ((leveled() || signedOut()) && M(id) !== DEALS && !!by[S(id)] && !!(levelOpts(id) || []).length); }
     function bellOn(key) { var w = W(); try { if (w && w.account && stored()) return w.bell(key) || (leveled() && !!w.level(key)); key = S(key); return !!(w && w.account && w.has(key) && w.emailOn(key)); } catch (e) { return false; } }
     // The store as the alerts' sheet asks it, for one row (the account keeps rows): on and off are the row's bell.
     // A threshold is still the subject's (change 2 gives it to the row).
@@ -448,6 +451,7 @@
     }
     function bell(key, node) {
       var A = account(), w = W(), it = by[S(key)]; if (!A || !w || !it || !canAlert(key)) return false;
+      if (!w.account && !isStar(key)) { A.signIn({ pending: { level: { name: nameOf(key) } } }); return true; }      // nothing to switch on yet: a level is set once the reader is in
       own();        // the list is the reader's from here: turning a bell on stars the row, and a starter list would otherwise give way to it
       var byRow = !!w.account && stored();
       var lv = byRow && leveled(), sector = it.kind === 'benchmark';

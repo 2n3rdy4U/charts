@@ -221,7 +221,9 @@
   // ── sign-in: the form, check your email, the code, an expired link ──
   var auth = { email: "", first: "", last: "", again: null, pending: null };
   function pendingLine() {
-    var p = auth.pending; if (!p || !p.item) return "";
+    var p = auth.pending;
+    if (p && p.level) return '<div class="ac-kept">' + BELL + "<span>Once you're in, set a level on <b>" + esc(p.level.name || "this row") + "</b> and get an email when it is crossed.</span></div>";
+    if (!p || !p.item) return "";
     var what = p.item.kind === "issuer" ? "New deals" : "New filings";
     return '<div class="ac-kept">' + BELL + "<span><b>" + what + "</b> from <b>" + esc(nameOf(p.item)) + "</b> is switched on as soon as you're in.</span></div>";
   }
@@ -273,7 +275,7 @@
   }
   function sendLink(again) {
     var w = W(), btn = document.getElementById("ac-send") || document.getElementById("ac-verify"); if (btn) btn.disabled = true;
-    try { if (auth.pending) localStorage.setItem(PEND, JSON.stringify({ item: auth.pending.item, at: Date.now() })); else localStorage.removeItem(PEND); } catch (e) {}
+    try { if (auth.pending && auth.pending.item) localStorage.setItem(PEND, JSON.stringify({ item: auth.pending.item, at: Date.now() })); else localStorage.removeItem(PEND); } catch (e) {}
     return (again ? Promise.resolve(true) : w.canRegister(auth.email)).then(function (may) {
       if (!may) { if (btn) btn.disabled = false; authError(INVITED, document.getElementById("ac-email")); return; }
       return w.signIn({ email: auth.email, first_name: auth.first, last_name: auth.last }).then(function () {

@@ -2,12 +2,12 @@
  "deals": [
   {
    "close": "2026-12-16",
-   "date": "2026-12-02",
+   "date": "2026-12-10",
    "name": "Exeter Automobile Receivables Trust 2026-5",
    "sector": "Auto Loan",
    "series": "2026-5",
    "size": 967080000.0,
-   "status": "announced",
+   "status": "priced",
    "ticker": "EART",
    "url": "/abs/issuance/presale/exeter-automobile-receivables-trust-2026-5.html"
   },
@@ -1101,5 +1101,5 @@
    "url": "/abs/issuance/presale/capital-one-multi-asset-execution-trust-2025-3.html"
   }
  ],
- "through": "2026-12-02"
+ "through": "2026-12-10"
 }
