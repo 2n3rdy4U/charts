@@ -111,7 +111,7 @@
   function close() {
     if (!el || el.hidden) return;
     flushRule();
-    el.hidden = scrim.hidden = true; el.innerHTML = ""; document.documentElement.classList.remove("ac-open"); clearInterval(auth.again); view = null;
+    el.hidden = scrim.hidden = true; el.innerHTML = ""; document.documentElement.classList.remove("ac-open"); clearInterval(auth.again); view = null; resumed = false;
     lift();
     // the focus goes back where it came from: the caller says where (a bell the list has since redrawn), else what held it
     var done = onClose; onClose = null; if (done) try { done(); } catch (e) {}
@@ -316,7 +316,7 @@
   }
 
   // ── the account ──────────────────────────────────────────────────
-  var editing = "", emailSent = "";
+  var editing = "", emailSent = "", resumed = false;   // resumed: the alerts were just turned back on (said until the sheet closes)
   function drawAccount(focus) {
     var w = W(), a = w.account; if (!a) return;
     feed().then(function (f) {
@@ -326,6 +326,7 @@
         var rule = w.rule(x.key), what = it.kind === "issuer" ? "New deals" : "New filings" + (rule ? " · Threshold: " + ruleText(rule, f.metrics) : "");
         return '<li><div><b>' + esc(it.kind === "issuer" ? it.name || nameOf(it) : nameOf(it)) + "</b><small>" + esc(what) + '</small></div><button type="button" class="ac-bell on" data-off="' + esc(x.key) + '" aria-label="Turn off email for ' + esc(nameOf(it)) + '" title="Turn off">' + BELL + "</button></li>";
       });
+      var paused = a.status === "unsubscribed";          // the unsubscribe link in an alert email: nothing is sent, the alerts are kept
       var html = HEAD("Account", esc(a.label || "")) +
         '<div class="ac-sec">' +
         (editing === "name" ? '<form class="ac-edit" id="ac-name"><input name="first" aria-label="First name" value="' + esc(a.first_name) + '" required><input name="last" aria-label="Last name" value="' + esc(a.last_name) + '" required><button type="submit" class="ac-btn">Save</button><button type="button" class="ac-btn ac-btn-quiet" data-ac="edit-cancel">Cancel</button></form>'
@@ -333,8 +334,11 @@
         (editing === "email" ? '<form class="ac-edit" id="ac-newmail"><input name="email" type="email" inputmode="email" autocomplete="email" aria-label="New email address" placeholder="new@example.com" required><button type="submit" class="ac-btn">Send the link</button><button type="button" class="ac-btn ac-btn-quiet" data-ac="edit-cancel">Cancel</button></form>'
                              : '<div class="ac-field"><span>' + esc(a.email) + (emailSent ? "<small>We sent a link to " + esc(emailSent) + " and one to this address. The change takes effect when both are opened.</small>" : "") + '</span><button type="button" class="ac-link" data-ac="edit-email">Change</button></div>') +
         "</div>" +
-        '<h3 class="ac-h3">Your alerts<span>' + (rows.length ? rows.length + " on" : "") + "</span></h3>" +
-        (rows.length ? '<ul class="ac-list">' + rows.join("") + "</ul>" : '<p class="ac-p ac-none">None yet. Tap a bell on your watchlist to get an email about a deal, a card trust or an issuer.</p>') +
+        '<h3 class="ac-h3">Your alerts<span>' + (rows.length ? rows.length + (paused ? " paused" : " on") : "") + "</span></h3>" +
+        (paused ? '<div class="ac-paused"><b>Alert emails are off</b><span>You unsubscribed from all alerts, so nothing is being sent. Your watchlist and the alerts below are kept.</span>' +
+                  '<button type="button" class="ac-btn ac-btn-primary" data-ac="resume">Turn alert emails back on</button></div>'
+                : resumed ? '<div class="ac-kept ac-resumed" role="status"><span><b>Alert emails are back on.</b> You\'ll hear from us the next time something on your watchlist changes.</span></div>' : "") +
+        (rows.length ? '<ul class="ac-list' + (paused ? " ac-dim" : "") + '">' + rows.join("") + "</ul>" : '<p class="ac-p ac-none">None yet. Tap a bell on your watchlist to get an email about a deal, a card trust or an issuer.</p>') +
         '<h3 class="ac-h3">How often</h3>' +
         '<label class="ac-radio"><input type="radio" name="cad" value="daily"' + (a.cadence === "daily" ? " checked" : "") + "><span><b>As it happens</b><small>One message a day at most, after the day's filings are published.</small></span></label>" +
         '<label class="ac-radio"><input type="radio" name="cad" value="monthly"' + (a.cadence === "monthly" ? " checked" : "") + "><span><b>Monthly digest</b><small>One message at the start of each month, with the month before.</small></span></label>" +
@@ -384,6 +388,11 @@
     else if (what === "edit-email") { editing = "email"; drawAccount('#ac-newmail input'); }
     else if (what === "edit-cancel") { editing = ""; drawAccount(".ac-x"); }
     else if (what === "signout") { close(); w.signOut(); toast("Signed out. Your watchlist in this browser is as it was."); paintButton(); }
+    else if (what === "resume") {
+      b.disabled = true;
+      w.resumeAlerts().then(function () { resumed = true; drawAccount(".ac-x"); },
+                            function () { b.disabled = false; toast("Couldn't turn your alert emails back on. Try again in a moment."); });
+    }
     else if (what === "delete") drawDelete();
     else if (what === "keep") drawAccount("[data-ac=delete]");
     else if (what === "delete-confirm") {
@@ -477,7 +486,11 @@
                        function (e) { toast(e.reason === "expired" ? "That link has expired. Links work once, for 15 minutes; ask for the change again in your account." : "Couldn't confirm the address. Try the link again in a moment."); });
       } else if (w.landing) {
         w.landing.then(function (res) { landed(res); }, function (e) { if (e.reason === "expired") signIn({ state: "expired" }); else toast("Couldn't sign you in. Try the link again in a moment, or ask for a new one."); });
-      } else if (w.account && isTop()) w.sync().catch(function () {});      // a tile or a pane reads the page's copy: see isTop
+      } else if (w.account && isTop()) w.sync().then(function () {       // a tile or a pane reads the page's copy: see isTop
+        // the account, already open on the browser's copy ("#settings"), is drawn again from the tables: an
+        // unsubscribe made from an email is news to this browser. Not over a field being edited.
+        if (el && !el.hidden && view === "account" && !editing) drawAccount(".ac-x");
+      }).catch(function () {});
       if ((location.hash === "#account" || location.hash === "#settings") && !w.landing) {
         try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
         if (w.account) open(); else signIn({});

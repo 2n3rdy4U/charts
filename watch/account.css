@@ -83,6 +83,12 @@
 .ac-h3{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:12px 16px 6px;border-top:1px solid #eef0f3;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6270}
 .ac-h3 span{font-weight:600;letter-spacing:.02em;text-transform:none;color:#9aa3b2}
 .ac-list{list-style:none;margin:0;padding:0 0 6px}
+/* the reader unsubscribed from the alerts (0009): said in the account, with the way back */
+.ac-paused{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin:2px 16px 10px;padding:11px 12px 12px;border:1px solid #e6c36a;border-radius:8px;background:#fff8e6}
+.ac-paused b{font-size:13px;color:#5a4300} .ac-paused span{font-size:12.5px;color:#4b4020;line-height:1.45} .ac-paused .ac-btn{margin-top:4px}
+.ac-foot .ac-paused b{font-size:15px} .ac-foot .ac-paused span{font-size:14px}
+.ac-list.ac-dim li{opacity:.5}
+.ac-kept.ac-resumed{background:#eaf6ee;color:#14532d}
 .ac-list li{display:flex;align-items:center;gap:10px;padding:6px 16px}
 .ac-list li > div{flex:1;min-width:0}
 .ac-list b{display:block;font-weight:600}

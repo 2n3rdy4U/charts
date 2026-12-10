@@ -445,6 +445,17 @@
       return sess.reader;
     });
   };
+  // An unsubscribe from the alerts, lifted by the reader (migration 0009: the status is not the reader's to
+  // write, so a function does it, and notes when; the sender then clears the address at the mail provider).
+  W.resumeAlerts = function () {
+    if (!sess) return Promise.reject(new Error("signed out"));
+    return api("/rest/v1/rpc/resume_alerts", { method: "POST", body: {} }).then(function (res) {
+      if (!res || !res.ok || res.status !== "active") throw new Error("not resumed");
+      sess.reader.status = "active"; saveSession();
+      document.dispatchEvent(new CustomEvent("ccm-watch-session", { detail: { signedIn: true, updated: ["status"] } }));
+      return sess.reader;
+    });
+  };
   W.deleteAccount = function () {
     if (!sess) return Promise.resolve();
     return api("/rest/v1/rpc/delete_my_account", { method: "POST", body: {} }).then(function () { dropSession("deleted"); });
