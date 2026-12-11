@@ -484,13 +484,13 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
       </div>
       <div class="masthead-meta">
         <div class="issue-meta">June 22, 2026</div>
-        <div class="masthead-actions"><a class="nl-side" href="/newsletter/library/">Library</a><button type="button" class="nl-search-toggle" aria-label="Search the archive" aria-controls="nl-panel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><a class="subscribe-btn" href="https://www.consumercreditmatters.com/subscribe">Subscribe</a></div>
+        <div class="masthead-actions"><a class="nl-side" href="/newsletter/library/">Library</a><a class="subscribe-btn" href="https://www.consumercreditmatters.com/subscribe">Subscribe</a></div>
       </div>
     </div>
     <div class="tagline">Every Monday, 6:30 AM ET &middot; 8-minute read &middot; No paywall</div>
-  </header><div id="nl-panel" class="nl-panel nl-search-root" data-primary hidden><div class="nl-panel-row"><form class="nl-search" role="search" autocomplete="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search articles in the Briefings archive by issuer, topic, or month" data-ph-full="Search articles in the Briefings archive by issuer, topic, or month" data-ph-short="Search the Briefings archive" aria-label="Search articles in the Briefings archive" spellcheck="false" enterkeyhint="search"></form><button type="button" class="nl-panel-close" aria-label="Close search">&times;</button></div><div class="nl-status" aria-live="polite"></div><ol class="nl-results" hidden></ol></div>
+  </header></div><div class="nl-bar"><div class="wide nl-bar-in"><nav class="nl-switch" aria-label="Newsletter sections"><a href="/newsletter/">This week</a><a href="/newsletter/library/">Library</a></nav><div id="nl-bar-search" class="nl-search-root nl-bar-search" data-primary><form class="nl-search" role="search" autocomplete="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Search articles in the Briefings archive by issuer, topic, or month" data-ph-full="Search articles in the Briefings archive by issuer, topic, or month" data-ph-short="Search the Briefings archive" aria-label="Search articles in the Briefings archive" spellcheck="false" enterkeyhint="search"></form><div class="nl-drop"><div class="nl-status" aria-live="polite"></div><ol class="nl-results" hidden></ol></div></div></div></div><div class="wide">
 
-  <nav class="nl-switch" aria-label="Newsletter sections"><a href="/newsletter/">This week</a><a href="/newsletter/library/">Library</a></nav><nav class="toc">
+  <nav class="toc">
     <span class="toc-label">In this issue</span>
     <div class="toc-links">
       <a href="#lead"><span class="num">01</span>Briefings</a>
@@ -1042,13 +1042,7 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
 .nl-switch a + a{border-left:1px solid var(--rule)}
 .nl-switch a:hover{color:var(--brand)}
 .nl-switch a.on,.nl-switch a.on:hover{background:var(--brand);color:#fff}
-.nl-switch + .toc{margin-top:0}
 @media (max-width:700px){ .nl-switch{max-width:none;margin:14px 0 4px} }
-.nl-search-toggle{-webkit-appearance:none;appearance:none;background:transparent;border:1px solid var(--rule);
-  border-radius:999px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
-  color:var(--ink-soft);cursor:pointer;padding:0;margin:0;flex:none}
-.nl-search-toggle svg{width:16px;height:16px}
-.nl-search-toggle:hover,.nl-search-toggle:focus-visible,.nl-search-toggle[aria-expanded="true"]{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);outline:none}
 @media (max-width:700px){
   .masthead-meta{width:100%;flex-direction:row;justify-content:space-between;align-items:center;gap:12px}
 }
@@ -1091,20 +1085,24 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
     .dn-short{display:inline}
     .dn-short + .dn-full{display:none}
 }
-/* panel under the masthead */
-.nl-panel{background:var(--brand-soft);border-radius:6px;padding:14px 18px 16px;margin:0 0 24px}
-.nl-panel-row{display:flex;align-items:center;gap:10px}
-.nl-panel-row .nl-search{flex:1;margin:0}
-.nl-panel-close{-webkit-appearance:none;appearance:none;background:transparent;border:none;color:var(--ink-faint);
-  font-size:26px;line-height:1;cursor:pointer;padding:4px 6px;margin:0;border-radius:4px;flex:none}
-.nl-panel-close:hover,.nl-panel-close:focus-visible{color:var(--ink);outline:none;background:var(--paper)}
-/* the panel has its own close control; WebKit's in-field clear beside it read as two ×s */
-.nl-panel input::-webkit-search-cancel-button{display:none}
-.nl-panel .nl-search{margin:0}
-.nl-panel .nl-status{margin:8px 0 6px}
-.nl-panel .nl-status:empty{display:none}   /* no dead space under an untouched field */
-.nl-panel .nl-results{margin-top:2px}
-/* the field, shared by both instances */
+/* the search bar: under the masthead, at the top of the window while the page scrolls (2026-12-10) */
+html{scroll-padding-top:78px}
+.nl-bar{position:sticky;top:0;z-index:60;background:var(--paper);border-bottom:1px solid var(--rule);margin:0 0 18px}
+.nl-bar-in{display:flex;align-items:center;gap:16px;padding-top:10px;padding-bottom:10px}
+.nl-bar .nl-switch{flex:0 0 300px;margin:0}
+.nl-bar-search{flex:1;min-width:0;position:relative}
+.nl-bar .nl-search{margin:0}
+.nl-bar + .wide > .toc{margin-top:0}
+.nl-drop{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--rule);border-radius:8px;
+  box-shadow:0 14px 34px rgba(14,26,48,.16);padding:10px 18px 8px;max-height:min(70vh,560px);overflow-y:auto;overscroll-behavior:contain}
+.nl-open > .nl-drop{display:block}
+.nl-drop .nl-status{margin:2px 0 8px}
+.nl-drop .nl-status:empty{display:none}
+.nl-drop .nl-results li:first-child{border-top:none}
+.nl-out .nl-status:empty{display:none}
+.nl-out .nl-status{margin:0 0 10px}
+@media (max-width:700px){ html{scroll-padding-top:70px} .nl-bar{margin-bottom:12px} .nl-bar-in{padding-top:8px;padding-bottom:8px} }
+/* the field */
 .nl-search{position:relative;margin:0 0 6px}
 .nl-search svg{position:absolute;left:14px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--ink-faint);pointer-events:none}
 .nl-search input{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;
@@ -1127,7 +1125,6 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
 .nl-title{font-family:Georgia,serif;font-size:15.5px;line-height:1.45;color:var(--ink);margin:0 0 4px}
 .nl-snip{font-size:14px;line-height:1.55;color:var(--ink-soft);margin:0}
 .nl-results mark{background:var(--brand-soft);color:var(--ink);border-radius:2px;padding:0 1px}
-.nl-panel .nl-results mark{background:var(--paper)}
 .nl-title mark{background:transparent!important;color:var(--brand)}
 .nl-empty{padding:18px 0 6px;font-size:14.5px;color:var(--ink-soft);font-style:italic}
 .nl-empty b{font-style:normal;color:var(--ink)}
@@ -1213,8 +1210,10 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
   function setUrl(q){ try{ history.replaceState(null,'',q?('?q='+encodeURIComponent(q)):location.pathname+location.hash); }catch(e){} }
 
   function instance(root){
-    var input=root.querySelector('.nl-search input'), status=root.querySelector('.nl-status'),
-        results=root.querySelector('.nl-results'), form=root.querySelector('form'),
+    // where the matches go: the root's own drop-down, or (data-out, the Library) a place in the page
+    var out=root.getAttribute('data-out')?document.getElementById(root.getAttribute('data-out')):null, box=out||root;
+    var input=root.querySelector('.nl-search input'), status=box.querySelector('.nl-status'),
+        results=box.querySelector('.nl-results'), form=root.querySelector('form'),
         list=root.getAttribute('data-list')?document.getElementById(root.getAttribute('data-list')):null,
         cards=root.hasAttribute('data-cards');
     if(!input||!status||!results) return null;
@@ -1236,9 +1235,13 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
           results.appendChild(li);
         });
       }
-      results.hidden=false; if(list) list.hidden=true;
+      results.hidden=false; if(list) list.hidden=true; root.classList.add('nl-open');
+      // typed from far down the Library: the matches begin under the bar, not above the window
+      if(out){ var bar=root.closest('.nl-bar'), h=bar?bar.offsetHeight:0, y=out.getBoundingClientRect().top;
+        if(y<h||y>window.innerHeight*0.6){ try{ window.scrollTo(0, Math.max(0, window.pageYOffset+y-h-14)); }catch(e){} } }
     }
-    function clear(){ results.hidden=true; results.innerHTML=''; if(list) list.hidden=false; status.textContent=''; }
+    function clear(){ results.hidden=true; results.innerHTML=''; if(list) list.hidden=false; status.textContent=''; root.classList.remove('nl-open'); }
+    function shut(){ root.classList.remove('nl-open'); }
     function run(){
       var q=input.value.trim(); setUrl(q);
       var terms=tokens(q).filter(function(t){ return t.length>1||/^\d$/.test(t); });
@@ -1249,9 +1252,9 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
         d.forEach(function(e){ var s=score(e,terms); if(s) hits.push({e:e,s:s}); });
         hits.sort(function(a,b){ return b.s-a.s || (a.e.date<b.e.date?1:a.e.date>b.e.date?-1:0); });
         render(q, hits.map(function(h){return h.e;}), re);
-      }).catch(function(){ status.textContent='Search is unavailable right now.'; });
+      }).catch(function(){ status.textContent='Search is unavailable right now.'; root.classList.add('nl-open'); });
     }
-    input.addEventListener('focus', function(){ load().catch(function(){}); });
+    input.addEventListener('focus', function(){ load().catch(function(){}); if(input.value.trim()&&!root.classList.contains('nl-open')) run(); });
     input.addEventListener('input', function(){ clearTimeout(timer); timer=setTimeout(run,110); });
     input.addEventListener('keydown', function(ev){
       if(ev.key==='Enter'){ ev.preventDefault(); clearTimeout(timer);
@@ -1261,7 +1264,7 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
         var touch=false; try{ touch=window.matchMedia('(pointer:coarse)').matches; }catch(e){}
         run().then(function(){ if(touch){ input.blur(); return; } var first=results.querySelector('a'); if(first&&!results.hidden) first.click(); }); }
       else if(ev.key==='ArrowDown'){ var f=results.querySelector('a'); if(f){ ev.preventDefault(); f.focus(); } }
-      else if(ev.key==='Escape'){ if(input.value){ ev.stopPropagation(); input.value=''; run(); } }
+      else if(ev.key==='Escape'){ if(input.value){ ev.stopPropagation(); input.value=''; run(); } else input.blur(); }
     });
     results.addEventListener('keydown', function(ev){
       var links=Array.prototype.slice.call(results.querySelectorAll('a')), i=links.indexOf(document.activeElement);
@@ -1271,6 +1274,8 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
       else if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); input.focus(); }
     });
     if(form) form.addEventListener('submit', function(ev){ ev.preventDefault(); });
+    // a drop-down gives way to a click elsewhere on the page; the words stay in the field, and a return to it lists them again
+    if(!out) document.addEventListener('click', function(ev){ if(!root.contains(ev.target)) shut(); });
     return {input:input, run:run, clear:clear};
   }
 
@@ -1293,17 +1298,8 @@ if (window !== window.top) document.documentElement.classList.add('embedded');
     roots.forEach(function(r){ var i=instance(r); if(i) inst[r.id||'archive']=i; });
     placeholders(); window.addEventListener('resize', placeholders);
 
-    // Masthead panel: the magnifier opens it and focuses the field; × or Esc closes it.
-    var panel=document.getElementById('nl-panel'), toggle=document.querySelector('.nl-search-toggle'),
-        closeBtn=panel?panel.querySelector('.nl-panel-close'):null, pi=inst['nl-panel'];
-    function open(){ if(!panel) return; panel.hidden=false; placeholders(); if(toggle) toggle.setAttribute('aria-expanded','true'); if(pi) pi.input.focus(); }
-    function close(){ if(!panel) return; panel.hidden=true; if(toggle) toggle.setAttribute('aria-expanded','false'); if(pi){ pi.input.value=''; pi.clear(); } setUrl(''); if(toggle) toggle.focus(); }
-    if(toggle) toggle.addEventListener('click', function(){ panel.hidden?open():close(); });
-    if(closeBtn) closeBtn.addEventListener('click', close);
-    if(panel) panel.addEventListener('keydown', function(ev){ if(ev.key==='Escape'){ ev.preventDefault(); close(); } });
-
-    // A shared ?q= link opens the panel with its results showing.
-    try{ var q0=new URLSearchParams(location.search).get('q'); if(q0){ var t=pi||inst['archive']; if(t){ if(t===pi) open(); t.input.value=q0; t.run(); } } }catch(e){}
+    // A shared ?q= link arrives with its matches showing.
+    try{ var q0=new URLSearchParams(location.search).get('q'), t=inst['nl-bar-search']||inst['archive']; if(q0&&t){ t.input.value=q0; t.run(); } }catch(e){}
   }
 })();
 (function(){var h=location.hash||'';if(h.indexOf('#b-')!==0)return;var el=document.getElementById(h.slice(1));if(!el)return;var card=el.closest('.briefing')||el;function land(){card.classList.add('briefing-landed');}if(window===window.top){window.addEventListener('load',land);return;}window.addEventListener('load',function(){setTimeout(function(){var y=el.getBoundingClientRect().top+window.pageYOffset-18;try{window.parent.postMessage({type:'ccm-scroll-to',y:y,section:h.slice(1)},'*');}catch(e){}land();},250);});})();</script><nav id="mobile-nav" aria-label="Site sections"><div class="mnav-shade" id="mobile-nav-shade" aria-hidden="true"></div><div class="mnav-sheet" id="mobile-nav-sheet" role="dialog" aria-label="Markets" data-section-id="abs-data" aria-hidden="true"><div class="mnav-sheet-head">Markets</div><a class="mobile-nav-sub" data-item-id="abs-auto" href="/abs/performance/index.html?ac=loan"><span>Auto Loan</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-auto-lease" href="/abs/performance/index.html?ac=lease"><span>Auto Lease</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-credit-card" href="/abs/credit-card/index.html"><span>Credit Card</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="abs-issuance" href="/abs/issuance/index.html"><span>Issuance &amp; Presales</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="macro-data" href="/macro/index.html"><span>Macro</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-item-id="data-calendar" href="/abs/schedule/Data_Cal_Calendar.html"><span>Data Calendar</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><div class="mnav-sheet-label">Insights</div><a class="mobile-nav-sub" data-section-id="library" href="/newsletter/library/"><span>Library</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><a class="mobile-nav-sub" data-section-id="podcast" href="/podcasts/"><span>Podcast</span><svg class="mnav-mark mnav-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" points="5,12.5 10,17.5 19,7.5"/></svg><svg class="mnav-mark mnav-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="2" points="9,18 15,12 9,6"/></svg></a><p class="mnav-sheet-legal">&copy; Black Analytics LLC &middot; For informational purposes only, not investment advice. <a href="/disclaimer/">Disclaimer</a></p></div><div id="mobile-nav-tabs"><a class="mnav-tab" data-section-id="workspace" href="/workspace/index.html"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3.2l2.7 5.6 6.2.8-4.5 4.3 1.2 6.1L12 17.1 6.4 20l1.2-6.1L3.1 9.6l6.2-.8z"/></svg><span class="mnav-label">Watchlist</span></a><button type="button" class="mnav-tab" data-section-id="abs-data" aria-expanded="false" aria-controls="mobile-nav-sheet"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 13.5h3v4.5H3v-4.5zm4.5-4.5h3v9h-3V9zm4.5-3h3v12h-3V6zm4.5-3h3v15h-3V3z"/></svg><span class="mnav-label">Markets</span></button><a class="mnav-tab" data-section-id="newsletter" href="/newsletter/"><svg class="mnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/><polyline stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" points="14,2 14,8 20,8"/><line x1="8" y1="13" x2="16" y2="13" stroke-linecap="round" stroke-width="1.8"/><line x1="8" y1="17" x2="16" y2="17" stroke-linecap="round" stroke-width="1.8"/></svg><span class="mnav-label">Weekly</span></a></div></nav><style>
