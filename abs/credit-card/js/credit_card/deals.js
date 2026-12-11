@@ -7,7 +7,7 @@ function renderCtx(){
   const through = `reports through <b>${fmtMonth(s.through)}</b>`;
   const more = selected.length>1 ? ` &middot; +${selected.length-1} comparison${selected.length>2?'s':''} on the chart` : '';
   if(isAll(d.ticker)){
-    el('ctxline').innerHTML=`${s.n_trusts} trusts weighted by receivables &middot; ${through}${more}`;
+    el('ctxline').innerHTML=`Every reporting trust, weighted by receivables &middot; ${through}${more}`;
     return;
   }
   if(d.earlier){     // a trust no longer reporting (src/metrics/cc_history.EARLIER): its span, not a series count

@@ -45,6 +45,8 @@ const isPort=t=>!!(AVAIL.find(a=>a.t===t)||{}).portfolio;
 function updateIssBtn(){
   const parts = selected.map(t=>issText(AVAIL.find(x=>x.t===t)||{label:t}));
   const b = el('issbtn');
+  // The exhibit look: the lead issuer is the page's heading, comparisons are chips beside it (kit: lookHeading).
+  if(lookHeading({names:parts, keys:selected, multi:issMulti(), color:seriesColorOf, kind:'issuer'})) return;
   if(!parts.length)        b.textContent = 'Select issuers \u25be';
   else if(parts.length<=2) b.textContent = parts.join(', ') + ' \u25be';
   else                     b.textContent = parts[0] + ', +' + (parts.length-1) + ' more \u25be';

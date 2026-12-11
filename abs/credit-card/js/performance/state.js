@@ -181,6 +181,24 @@ function notesFor(){
 const AUTO=()=>assetClass==='lease'?'Auto Lease ABS':'Auto ABS';
 // The tile's and the phone's picker button, when the view has no series chips (a vintage view,
 // a table): the one issuer shown is the button ("Ford (FCAOT) ▾"); several, or All, is "Issuers ▾".
+// This page draws its chart in the exhibit look (kit/core.js, LOOK).
+window.KIT_LOOK='exhibit';
+// The headline's subject for a view the newsletter's rule can describe: one series by calendar month, a
+// delinquency rate or the annualized net loss. Null for every other view, which keeps its label for a title.
+function headNoun(){
+  if(mode!=='calendar' || output!=='chart' || macroId || selected.length!==1) return null;
+  if(isRepo() || isRecov() || isTurn() || isResid()) return null;
+  const t=selected[0], dq=isDQ(), loss=metric==='cnl_ratio'; if(!dq && !loss) return null;
+  const what=dq ? `${DQ_LAB[metric]} day delinquency rate` : `annualized ${lossName().toLowerCase()} rate`;
+  const phrase=dq ? `${isPhone()?'':(assetClass==='lease'?'leases ':'loans ')}${DQ_LAB[metric]} days past due` : `annualized ${lossName().toLowerCase()}`;
+  const ax=[].concat(metricAxis()), den=yoyActive() ? (useAbsee()?'% of active loans':'% of pool balance') : String(ax[1]||'').replace(/^\(|\)$/g,'');
+  const name=isPhone() ? lab(t) : labCode(t), poss=n=>n+(/s$/i.test(n)?'\u2019':'\u2019s');
+  const noun=isAll(t) ? `The ${what} on auto ${assetClass==='lease'?'leases':'loans'}` : `${poss(name)} ${what}`;
+  const yoy=yoyActive() ? (transform==='yoy-delta' ? 'change from a year earlier, percentage points' : '% change from a year earlier') : '';
+  const up=x=>x.charAt(0).toUpperCase()+x.slice(1);   // a phone's caption leaves the issuer to the headline and the chip, so its date fits
+  const cap=[(isPhone() ? up(phrase) : labCode(t)+': '+phrase)+(den?', '+den:''), yoy, ...subtitleFor().split(' \u00b7 '), isPhone() ? (window.kitThrough ? window.kitThrough() : '') : 'monthly'].filter(Boolean).join(' \u00b7 ');
+  return {noun, cap};
+}
 window.kitSubject=()=>selected.length===1 && !isAll(selected[0]) ? labCode(selected[0]) : '';
 function titleFor(){
   const one=selected.length===1 && !isAll(selected[0]), who=labCode(selected[0]);

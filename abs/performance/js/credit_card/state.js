@@ -27,7 +27,7 @@ const METRIC_META={
   portfolio_yield:   {tab:'yld',   title:'Portfolio Yield',          axis:['Portfolio Yield','(annualized, % of receivables)'], unit:'rate'},
   excess_3mo:        {tab:'xs',    title:'Excess Spread, 3-Month Average', axis:['Excess Spread, 3-month average','(annualized, % of receivables)'], unit:'rate'},
   excess_weakest:    {tab:'xs',    title:'Excess Spread, Weakest Series',  axis:['Excess Spread, one month','(weakest series tested, annualized)'], unit:'rate'},
-  trust_balance:     {tab:'bal',   title:'Trust Receivables Balance',axis:['Receivables Balance','($ billions)'],             unit:'usd_bn'},
+  trust_balance:     {tab:'bal',   title:'Receivables Balance',     axis:['Receivables Balance','($ billions)'],             unit:'usd_bn'},
 };
 const TAB_DEFAULT={dq:'dq_30plus', co:'charge_off_rate', pr:'payment_rate', yld:'portfolio_yield', xs:'excess_3mo', bal:'trust_balance'};
 // A label the data overrides (trust_detail `labels`: e.g. "Gross Portfolio Yield" once the trust-level
@@ -119,6 +119,34 @@ function notesFor(){
 const CARD=()=>isEmbed() ? 'Credit Card' : 'Credit Card ABS';
 const DQ_SHORT={dq_30plus:'30+', dq_30_60:'30\u201360', dq_61_90:'61\u201390', dq_91_120:'91\u2013120', dq_120plus:'120+'};
 const paneTitle=()=>isEmbed() && DQ_SHORT[metric] ? 'DQ '+DQ_SHORT[metric] : metricTitle();
+// The exhibit look (2026-12-11, as on the auto pages; mock approved the same day). The headline's subject and the
+// caption for a view the newsletter's rule can describe: one series of a rate over time. Null for every other view
+// (several trusts, the balance, a macro overlay, the table, the year overlay), which keeps its label for a title.
+window.KIT_LOOK='exhibit';
+const HEAD_NOUN={dq_30plus:'30+ day delinquency rate', dq_30_60:'30 to 60 day delinquency rate', dq_61_90:'61 to 90 day delinquency rate',
+  dq_91_120:'91 to 120 day delinquency rate', dq_120plus:'120+ day delinquency rate', charge_off_rate:'net charge-off rate',
+  payment_rate:'monthly payment rate', portfolio_yield:'portfolio yield', excess_3mo:'three-month average excess spread', excess_weakest:'weakest-series excess spread'};
+const HEAD_CAP={dq_30plus:'receivables 30+ days past due', dq_30_60:'receivables 30 to 60 days past due', dq_61_90:'receivables 61 to 90 days past due',
+  dq_91_120:'receivables 91 to 120 days past due', dq_120plus:'receivables 120+ days past due', charge_off_rate:'net charge-offs, annualized',
+  payment_rate:'payments collected in the month', portfolio_yield:'portfolio yield, annualized', excess_3mo:'excess spread, three-month average, annualized',
+  excess_weakest:'excess spread of the weakest series tested, one month, annualized'};
+const HEAD_CAP_PHONE={dq_30plus:'30+ days past due', dq_30_60:'30 to 60 days past due', dq_61_90:'61 to 90 days past due', dq_91_120:'91 to 120 days past due',
+  dq_120plus:'120+ days past due', charge_off_rate:'Net charge-offs', payment_rate:'Payments', portfolio_yield:'Yield', excess_3mo:'3-month average', excess_weakest:'Weakest series'};
+// The heading's name for a trust: its ticker in brackets, and the year it stopped reporting where it has.
+const headName=t=>{ if(isAll(t)) return 'All Trusts'; const a=AVAIL.find(x=>x.t===t)||{}; return `${bare(t)} (${t}${a.ended ? ', to '+a.ended : ''})`; };
+function headNoun(){
+  if(output!=='chart' || macroId || selected.length!==1 || !isRate() || !HEAD_NOUN[metric]) return null;
+  // a trust that reports its charge-offs before recoveries is never called net (FNBO; snapshot.charge_off_basis)
+  const gross=metric==='charge_off_rate' && ((SHELVES[selected[0]]||{}).snapshot||{}).charge_off_basis==='gross';
+  const yld=metric==='portfolio_yield';   // the yield takes the name the records give it ("Gross Portfolio Yield" where the trusts' definitions are on)
+  const t=selected[0], what=gross ? 'gross charge-off rate' : yld ? metricLabel() : HEAD_NOUN[metric], poss=n=>n+(/s$/i.test(n)?'’':'’s');
+  const den=metric==='payment_rate' ? '% of beginning receivables' : '% of receivables';
+  const noun=isAll(t) ? `The ${what} across credit card trusts` : `${poss(isPhone()?bare(t):labCode(t))} ${what}`;
+  const yoy=yoyActive() ? (transform==='yoy-delta' ? 'change from a year earlier, percentage points' : '% change from a year earlier') : '';
+  const up=x=>x.charAt(0).toUpperCase()+x.slice(1);
+  const cap=[(isPhone() ? (gross ? 'Gross charge-offs' : HEAD_CAP_PHONE[metric])+', '+(metric==='payment_rate'?'% of receivables':den) : labCode(t)+': '+(gross ? 'charge-offs before recoveries, annualized' : yld ? metricLabel()+', annualized' : HEAD_CAP[metric])+', '+den), yoy, isPhone() ? (window.kitThrough ? window.kitThrough() : '') : 'monthly'].filter(Boolean).join(' · ');
+  return {noun, cap};
+}
 function titleFor(){
   const one=selected.length===1 && !isAll(selected[0]), who=labCode(selected[0]);
   if(macroId){ const m=MACRO&&MACRO.find(x=>x.id===macroId); return `${who} vs ${m?m.name:'macro'}`; }

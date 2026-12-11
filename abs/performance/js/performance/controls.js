@@ -45,31 +45,11 @@ const isPort=t=>!!(AVAIL.find(a=>a.t===t)||{}).portfolio;
 function updateIssBtn(){
   const parts = selected.map(t=>issText(AVAIL.find(x=>x.t===t)||{label:t}));
   const b = el('issbtn');
-  // The exhibit look: the lead issuer is the page's heading and opens the list; the issuers it is
-  // compared with are chips beside it, each removed with its own cross (renderCompare).
-  if(LOOK() && parts.length){
-    b.innerHTML = `<span class="xlead">${esc(parts[0])}</span><span class="xmore">${parts.length>1 ? ', +'+(parts.length-1)+' more' : ''}</span>`
-      + '<span class="xchev" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></span>';
-    b.setAttribute('aria-label', (issMulti() ? 'Issuers: ' : 'Issuer: ') + parts.join(', ') + '. Change');
-    renderCompare(); return;
-  }
+  // The exhibit look: the lead issuer is the page's heading, comparisons are chips beside it (kit: lookHeading).
+  if(lookHeading({names:parts, keys:selected, multi:issMulti(), color:seriesColorOf, kind:'issuer'})) return;
   if(!parts.length)        b.textContent = 'Select issuers \u25be';
   else if(parts.length<=2) b.textContent = parts.join(', ') + ' \u25be';
   else                     b.textContent = parts[0] + ', +' + (parts.length-1) + ' more \u25be';
-}
-
-function renderCompare(){
-  let box = el('xcmp');
-  if(!box){ box=document.createElement('div'); box.id='xcmp'; box.className='xcmp'; el('isswrap').insertAdjacentElement('afterend', box);
-    box.addEventListener('click', e=>{ const x=e.target.closest('.xcx'), add=e.target.closest('.xadd');
-      if(x){ window.unsel(x.dataset.tk); updateIssBtn(); }
-      else if(add){ e.stopPropagation(); el('issbtn').click(); } }); }
-  if(!issMulti()){ box.innerHTML=''; return; }   // curves by deal age and Deals are one issuer at a time
-  const rest = selected.slice(1);
-  box.innerHTML = (rest.length ? '<span class="xvs">compared with</span>' : '')
-    + rest.map(t=>{ const n=issText(AVAIL.find(x=>x.t===t)||{label:t});
-        return `<span class="xchip"><i style="background:${seriesColorOf(t)}"></i>${esc(n)}<button type="button" class="xcx" data-tk="${esc(t)}" aria-label="Remove ${esc(n)}" title="Remove">\u00d7</button></span>`; }).join('')
-    + '<button type="button" class="xadd" aria-label="Compare with another issuer">+ Compare</button>';
 }
 
 function buildIssPanel(){

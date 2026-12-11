@@ -14,8 +14,10 @@ function renderCtx(){
   const through = useAbsee()
     ? `loan tape through <b>${fmtMonth(ps.absee_through)}</b>`
     : `data through <b>${fmtMonth(ps.data_through||ps.as_of)}</b>` + (ps.as_of?` (reported ${fmtDate(ps.as_of)})`:'');
+  // No count of issuers (2026-12-11): the set changes over the years the line covers, so one number describes no
+  // month but its own. The hover box gives the count behind each point.
   if(isAll(d.ticker)){   // the market series: shelves, not deals
-    el('ctxline').innerHTML=`${ps.n_shelves} ${assetClass==='lease'?'lease':'loan'} shelves added together &middot; ${through}`
+    el('ctxline').innerHTML=`Every reporting issuer, ${assetClass==='lease'?'leases':'loans'} added together &middot; ${through}`
       + (selected.length>1?` &middot; +${selected.length-1} comparison${selected.length>2?'s':''} on the chart`:'');
     return;
   }

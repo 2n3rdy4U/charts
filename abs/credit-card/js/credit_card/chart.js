@@ -51,10 +51,20 @@ function renderChart(){
   syncAddress();
   if(_focusNext){ _focusNext=false; requestAnimationFrame(focusChart); }
   const _src = sourceFor(), _notes = notesFor();
-  el('chartsrc').innerHTML = '<button type="button" class="src-toggle" onclick="this.parentNode.classList.toggle(\'open\')">Source &amp; notes ›</button>'
+  const _meth = '<a href="../methodology.html#credit-card">Methodology ›</a>';
+  // The look: the source on one short line with the logo at its right; the full source and the notes open beneath it.
+  el('chartsrc').innerHTML = LOOK()
+    ? '<span class="xsrc">Source: ' + esc(_src) + ', EDGAR &middot; '
+      + '<button type="button" class="src-toggle" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\', String(this.closest(\'.chart-src\').classList.toggle(\'open\')))">Notes and methodology ›</button></span>'
+      + '<img class="xlogo" src="/assets/brand/logo-horizontal-primary-tight.png" alt="Consumer Credit Matters">'
+      + '<span class="src-full">' + (_notes.length ? esc(_notes.join(' ')) + ' &middot; ' : '') + _meth + '</span>'
+    : '<button type="button" class="src-toggle" onclick="this.parentNode.classList.toggle(\'open\')">Source &amp; notes ›</button>'
     + '<span class="src-full">Source: ' + esc(_src) + '.'
     + (_notes.length ? ' ' + esc(_notes.join(' ')) : '')
-    + ' <a href="../methodology.html#credit-card">Methodology ›</a></span>';
+    + ' ' + _meth + '</span>';
+  // a charge-off rate that is gross of recoveries is a caveat the reader must not have to look for: its note starts open
+  if(LOOK() && !isPhone() && _notes.some(n=>/gross of recoveries/.test(n))){ el('chartsrc').classList.add('open'); const tg=el('chartsrc').querySelector('.src-toggle'); if(tg) tg.setAttribute('aria-expanded','true'); }
+  else if(LOOK()) el('chartsrc').classList.remove('open');
   addOvLink();
   window.CC_CHART_SOURCE = _src + (_notes.length ? '. ' + _notes.join(' ') : '');
   const box=el('chart');
@@ -67,10 +77,15 @@ function renderChart(){
     box.innerHTML = `<div class="chartph">${esc(who)} does not report ${esc(metricLabel())}.</div>`;
     return; }
   if(yoyActive()) S=S.map(s=>({...s, pts:applyYoy(s.pts)}));
+  const S0=S;
   S=applyRange(S,false);
   if(S.every(x=>!x.pts.length)){ hideChips(); box.innerHTML='<div class="chartph">Not enough history for a year-over-year comparison.</div>'; return; }
   if(output==='table'){ hideChips(); return renderCalendarTable(box,S); }
+  // The look: where the newsletter's rule can state the finding, it is the title, and the caption names the series.
+  const hn=LOOK() ? headNoun() : null;
+  if(hn){ const hl=findingHeadline(hn.noun, S.flatMap(x=>x.pts), S0.flatMap(x=>x.pts), {yoy:yoyActive()?transform:null});
+    if(hl){ el('viewTitle').textContent=hl; el('chartcap').textContent=hn.cap; } }
   return calendarChart(box,S,{axisTitle:metricAxis(), axisFormat:vals=>yoyActive() ? (transform==='yoy-delta' ? '+.2%' : '+.1%') : axFmt(vals),
     tip:tipLabels(), valueFormat:valueFormat(), labelFormat:isRate() ? undefined : '$,.1f',   // a balance is labelled to the tenth of a billion (2026-12-01, the owner's request)
-     extraRows:extraRows(), boldTest:"datum.series === 'All Trusts'", nEntries:selected.length, xTitle:'Collection Month'});
+     extraRows:extraRows(), boldTest:"datum.series === 'All Trusts'", nEntries:selected.length, xTitle:LOOK()?undefined:'Collection Month', unit:isRate()?undefined:{prefix:'$', suffix:' bn'}});
 }

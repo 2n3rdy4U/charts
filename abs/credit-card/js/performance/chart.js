@@ -121,10 +121,17 @@ function renderChart(){
   const _src = sourceFor(), _notes = notesFor().concat(isPhone() && !isEmbed() && window.kitReported ? [window.kitReported()].filter(Boolean) : []);
   // On a phone the full line (source + every disclosure) would run several
   // lines under the chart, so it collapses to one tappable "Source & notes".
-  el('chartsrc').innerHTML = '<button type="button" class="src-toggle" onclick="this.parentNode.classList.toggle(\'open\')">Source &amp; notes ›</button>'
+  const _meth = '<a href="../methodology.html' + (hasHistory() ? '#loss-history' : '') + '">Methodology ›</a>';
+  // The look: the source on one short line with the logo at its right; the disclosures open beneath it.
+  el('chartsrc').innerHTML = LOOK()
+    ? '<span class="xsrc">Source: ' + esc(_src) + ' &middot; '
+      + (_notes.length ? '<button type="button" class="src-toggle" aria-expanded="false" onclick="this.setAttribute(\'aria-expanded\', String(this.closest(\'.chart-src\').classList.toggle(\'open\')))">Notes and methodology ›</button>' : _meth) + '</span>'
+      + '<img class="xlogo" src="/assets/brand/logo-horizontal-primary-tight.png" alt="Consumer Credit Matters">'
+      + (_notes.length ? '<span class="src-full">' + esc(_notes.join(' ')) + ' &middot; ' + _meth + '</span>' : '')
+    : '<button type="button" class="src-toggle" onclick="this.parentNode.classList.toggle(\'open\')">Source &amp; notes ›</button>'
     + '<span class="src-full">Source: ' + esc(_src)
     + (_notes.length ? ' &middot; ' + esc(_notes.join(' ')) : '')
-    + ' &middot; <a href="../methodology.html' + (hasHistory() ? '#loss-history' : '') + '">Methodology ›</a></span>';
+    + ' &middot; ' + _meth + '</span>';
   window.CC_CHART_SOURCE = _src + (_notes.length ? '. ' + _notes.join(' ') : '');
   addOvLink();
   const box=el('chart');
@@ -160,6 +167,7 @@ function renderChart(){
       : '<div class="chartph">no curve data wired for this view yet</div>';
     return; }
   if(yoyActive()) S=S.map(s=>({...s, pts:applyYoy(s.pts)}));
+  const S0=S;
   S=applyRange(S,isVin);
   if(!isVin && S.every(x=>!x.pts.length)){ hideChips(); box.innerHTML='<div class="chartph">Not enough history for a year-over-year comparison.</div>'; return; }
   if(output==='table'){ hideChips(); return isRecov() ? renderRecoveryTable(box,S) : renderTable(box,S,isVin); }
@@ -213,6 +221,10 @@ function renderChart(){
         ...hoverLayers(data.filter(d=>isLoss||d.xl), X, Y, {color:C, rows}, "hover")
       ], config:CHART_CFG });
   }
+  // The look: where the newsletter's rule can state the finding, it is the title, and the caption names the series.
+  const hn=LOOK() ? headNoun() : null;
+  if(hn && new Set(S.map(s=>s.grp)).size===1){ const hl=findingHeadline(hn.noun, S.flatMap(s=>s.pts), S0.flatMap(s=>s.pts), {yoy:yoyActive()?transform:null});
+    if(hl){ el('viewTitle').textContent=hl; el('chartcap').textContent=hn.cap; } }
   return calendarChart(box,S,{axisTitle:metricAxis(), axisFormat:vals=>yoyActive() ? (transform==='yoy-delta' ? '+.2%' : '+.1%') : axFmt(vals),
     tip:tipLabels(), extraRows:extraRows(), boldTest:"datum.series === 'All Issuers'", nEntries:selected.length,
     band:isRecov(), points:isRecov(), valueFormat:isRecov()?'.1%':undefined, yZero:!isRecov(),

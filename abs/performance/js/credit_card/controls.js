@@ -19,7 +19,8 @@ const PICK = kitPicker({btn:'issbtn', panel:'isspanel', wrap:'isswrap', followKe
   hint:()=>issMulti() ? '' : 'Deals describes one trust at a time',
   get:()=>selected, set:v=>{ selected=v; },
   onChange:why=>{ refresh(); if(why==='pick') countView(); }});
-function updateIssBtn(){ PICK.updateBtn(); }
+function updateIssBtn(){ PICK.updateBtn();   // then, under the look, the lead trust as the page's heading and the rest as chips
+  lookHeading({names:selected.map(headName), keys:selected, multi:issMulti(), color:seriesColorOf, kind:'trust'}); }
 function buildIssPanel(){ PICK.build(); }
 function closeAdd(){ PICK.close(); }
 
