@@ -368,14 +368,18 @@
   W.config = function () {
     if (config !== null) return Promise.resolve(config || null);
     return fetch(CONFIG_URL, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-      .then(function (c) { config = c && c.url && c.key ? { url: c.url, key: c.key } : false; return config || null; });
+      .then(function (c) { config = c && c.url && c.key ? { url: c.url, key: c.key, signup: c.signup === "open" } : false; return config || null; });
   };
   Object.defineProperty(W, "account", { get: function () { return sess ? sess.reader : null; } });
   // Ask for the sign-in email. first_name and last_name create the account on a first sign-in.
+  // With the one sign-up open (cfg.signup, roadmap 4.0a) a new account is a newsletter subscriber too:
+  // the project reads "newsletter" from the data when it makes the reader (migration 0008).
   W.signIn = function (who) {
     return W.config().then(function (cfg) {
       if (!cfg) throw signInError(Object.assign(new Error("accounts are off"), { status: 0 }));
-      return anon(cfg, "/auth/v1/otp", { email: who.email, create_user: true, data: { first_name: who.first_name || "", last_name: who.last_name || "" } })
+      var data = { first_name: who.first_name || "", last_name: who.last_name || "" };
+      if (cfg.signup) data.newsletter = true;
+      return anon(cfg, "/auth/v1/otp", { email: who.email, create_user: true, data: data })
         .then(function () { return true; }, function (e) { throw signInError(e); });
     });
   };
@@ -435,9 +439,9 @@
     dropSession("signed out");
     return p;
   };
-  W.setAccount = function (fields) {   // first_name, last_name, cadence
+  W.setAccount = function (fields) {   // first_name, last_name, cadence, newsletter
     if (!sess) return Promise.reject(new Error("signed out"));
-    var body = {}; ["first_name", "last_name", "cadence"].forEach(function (k) { if (fields[k] !== undefined) body[k] = fields[k]; });
+    var body = {}; ["first_name", "last_name", "cadence", "newsletter"].forEach(function (k) { if (fields[k] !== undefined) body[k] = fields[k]; });
     return api("/rest/v1/readers?id=eq." + sess.reader.id, { method: "PATCH", prefer: "return=representation",
                                                               body: body }).then(function (rows) {
       if (rows && rows[0]) { Object.keys(body).forEach(function (k) { sess.reader[k] = rows[0][k]; }); saveSession(); }
@@ -455,6 +459,14 @@
       document.dispatchEvent(new CustomEvent("ccm-watch-session", { detail: { signedIn: true, updated: ["status"] } }));
       return sess.reader;
     });
+  };
+  // When the reader's newsletter subscription began and where (migration 0008's columns): the
+  // Subscribe page tells a reader who was on the list already from one who has just joined.
+  // null when it cannot be read.
+  W.subscription = function () {
+    if (!sess) return Promise.resolve(null);
+    return api("/rest/v1/readers?select=newsletter,newsletter_since,newsletter_source&id=eq." + sess.reader.id)
+      .then(function (rows) { return (rows && rows[0]) || null; }, function () { return null; });
   };
   W.deleteAccount = function () {
     if (!sess) return Promise.resolve();

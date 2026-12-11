@@ -23,6 +23,10 @@
   "use strict";
   if (window.CCMAccount) return;
   var FEED = "/abs/performance/data/watch.json", PEND = "ccm.alert.pending", FLASH = "ccm.account.flash";
+  // The one sign-up (roadmap 4.0a): /watch/alerts.json says "signup": "open" from the cutover. The sheet is then
+  // open to everyone and a new address that uses it is a newsletter subscriber too (watch.js: W.signIn). SUB is
+  // the Subscribe page's note that the reader asked for the newsletter there (signup.js), read where a link lands.
+  var signup = false, SUB = "ccm.signup.pending";
   var RULE = { loan: ["dq30", "dq60", "cnl", "factor"], lease: ["dq30", "dq60", "gl", "factor"], card: ["dq30", "co", "pay", "excess"] };
   // the figures' names in the sheet, short as the list's rows say them (2026-12-05: "30+ DQ", not "30+ day delinquency")
   var LONG = { dq30: "30+ DQ", dq60: "60+ DQ", cnl: "CNL", factor: "Pool factor", anl: "Ann. net loss",
@@ -230,14 +234,20 @@
   function drawAuth(stateName) {
     var html;
     if (stateName === "form") {
-      html = HEAD("Sign in to get email alerts", "By invitation for now, open to everyone soon. Invited? Sign in below.") + pendingLine() +
+      var bell = !!auth.pending;
+      html = (!signup ? HEAD("Sign in to get email alerts", "By invitation for now, open to everyone soon. Invited? Sign in below.")
+              : bell ? HEAD("Sign in to get email alerts", "New here? The same form subscribes you. No password.")
+                     : HEAD("Sign in or subscribe", "One form for both. No password: we email you a link.")) + pendingLine() +
         '<form class="ac-form" id="ac-form" novalidate>' +
         '<div class="full"><label for="ac-email">Email</label><input id="ac-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required value="' + esc(auth.email) + '"></div>' +
         '<div><label for="ac-first">First name</label><input id="ac-first" name="first" type="text" autocomplete="given-name" required value="' + esc(auth.first) + '"></div>' +
         '<div><label for="ac-last">Last name</label><input id="ac-last" name="last" type="text" autocomplete="family-name" required value="' + esc(auth.last) + '"></div>' +
         '<p class="ac-err full" id="ac-err" role="alert" hidden></p>' +
-        '<div class="full"><button type="submit" class="ac-btn ac-btn-primary ac-wide" id="ac-send">Email me a sign-in link</button></div></form>' +
-        '<p class="ac-small">One message a day at most. Your alerts are kept on the account, so they follow you to any device. We hold your name and email address, nothing else. <a class="ac-link" href="/privacy/">Privacy ›</a></p>';
+        '<div class="full"><button type="submit" class="ac-btn ac-btn-primary ac-wide" id="ac-send">' + (signup ? "Email me a link" : "Email me a sign-in link") + "</button></div></form>" +
+        '<p class="ac-small">' + (!signup ? "One message a day at most. Your alerts are kept on the account, so they follow you to any device. We hold your name and email address, nothing else."
+                                  : bell ? "One alert email a day at most. New here? This also subscribes you to CCM Weekly, one email each Monday; unsubscribe with one click."
+                                         : "New here? This also subscribes you to CCM Weekly, one email each Monday; unsubscribe with one click. We hold your name and email address, nothing else.") +
+        ' <a class="ac-link" href="/privacy/">Privacy ›</a></p>';
       show(html, { mode: "mid", label: "Sign in", focus: "#ac-email" });
     } else if (stateName === "check") {
       // One email, two ways in, both always offered (2026-12-03): the link, or the six-digit code typed here. The code
@@ -311,9 +321,20 @@
       said = ok ? hi + " Email is on for " + nameOf(p.item) + "." : hi + " Your account is full, so " + nameOf(p.item) + " was not added.";
     }
     var l = (res && res.left) || {}, left = (l.deals || 0) + (l.issuers || 0);
+    // asked for on the Subscribe page, the link opened elsewhere (a returning reader's sign-in email lands on the
+    // home page): an account whose newsletter was off has it on again
+    var sub = null; try { sub = JSON.parse(localStorage.getItem(SUB) || "null"); localStorage.removeItem(SUB); } catch (e) {}
+    var page = window.CCMSignup && window.CCMSignup.landed ? window.CCMSignup : null;
+    if (!page && signup && sub && Date.now() - (sub.at || 0) < 864e5 && w.account && !w.account.newsletter) {
+      w.setAccount({ newsletter: true }).catch(function () {});
+      if (!said) said = hi + " CCM Weekly is on again; the next issue arrives Monday morning.";
+    }
+    var note = said ? said.slice(hi.length + 1) : "";
     if (!said) said = hi + " Tap a bell on your watchlist to get email.";
-    if (left) said += " " + left + " from this browser didn't fit on the account and " + (left === 1 ? "is" : "are") + " still saved here.";
-    toast(said); paintButton();
+    if (left) { var over = left + " from this browser didn't fit on the account and " + (left === 1 ? "is" : "are") + " still saved here."; said += " " + over; note += (note ? " " : "") + over; }
+    // the Subscribe page says it in its own card (signup.js); everywhere else it is the toast
+    if (page) page.landed({ note: note, asked: !!sub }); else toast(said);
+    paintButton();
     document.dispatchEvent(new CustomEvent("ccm-watch-change", { detail: { account: true } }));
   }
 
@@ -481,7 +502,7 @@
     btn = document.getElementById("ccm-acct");
     if (btn) btn.addEventListener("click", function () { if (el && !el.hidden && (view === "account" || view === "delete")) close(); else open(); });
     w.config().then(function (cfg) {
-      accounts = !!cfg; paintButton(); flash();
+      accounts = !!cfg; signup = !!(cfg && cfg.signup); paintButton(); flash();
       if (!accounts) return;
       if (w.landing && w.landingType === "email_change") {
         w.landing.then(function (res) { emailSent = ""; toast(res.pending ? "One more step: open the link we sent to the other address and the change takes effect." : "Your email address is now " + (w.account ? w.account.email : res.changed) + ". Alerts go there from now on."); paintButton(); },
