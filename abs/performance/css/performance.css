@@ -494,3 +494,73 @@ html.ccm-embed.ws-pick-desk .chart-title,html.ccm-embed.ws-pick-desk .chart-cap{
 html.ccm-embed.ws-pick-desk.pick-pop .tilepanel{top:27px}
 /* a phone: the star's list of subjects sits over the tab bar, the screen's width (the title is too near the edge for a menu under it) */
 @media (max-width:700px){ .wlstar-menu{position:fixed;left:12px;right:12px;top:auto;bottom:calc(68px + env(safe-area-inset-bottom,0px));white-space:normal;padding:8px;z-index:300} .wlstar-it{min-height:46px;font-size:16px} }
+
+/* ---------- the exhibit look (2026-12-11, charts roadmap row 1.6; kit/core.js LOOK) ----------
+   The auto performance page's chart as the newsletter draws an exhibit. html.look-x is never on a pane. */
+html.look-x .xhead{display:flex;align-items:flex-start;gap:20px;margin:10px 0 0}
+html.look-x .xtitles{flex:1 1 auto;min-width:0}
+html.look-x .xtitles::before{content:"";display:block;width:38px;height:5px;background:#0034a5;margin:0 0 12px}
+html.look-x .chart-title{font-size:27px;font-weight:800;line-height:1.18;letter-spacing:-.01em;margin:0;max-width:34em;text-wrap:balance}
+html.look-x .chart-cap{font-size:15px;padding:7px 0 0}
+/* one group of buttons: the star, the bell, Customize; each the same box */
+html.look-x .xacts{flex:none;display:flex;align-items:center;gap:6px}
+html.look-x .xacts .wlstar-wrap, html.look-x .tilebar .wlstar-wrap{display:flex;align-items:center;gap:6px;margin:0;flex:none}
+html.look-x .xacts .wlstar, html.look-x .xacts .ccm-bell, html.look-x .tilebar .wlstar, html.look-x .tilebar .ccm-bell{width:34px;height:34px;border:1px solid #cfd5de;border-radius:8px;background:#fff}
+html.look-x .xacts .wlstar:hover, html.look-x .xacts .ccm-bell:hover{background:#eef2fb}
+html.look-x .wlstar-menu{left:auto;right:0}
+.xcust{display:inline-flex;align-items:center;gap:6px;height:34px;box-sizing:border-box;padding:0 12px 0 9px;border:1px solid #cfd5de;border-radius:8px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.xcust svg{color:#5b6472} .xcust:hover{background:#eef2fb}
+.xcust:focus-visible, .xdone:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+html.look-x.x-rail .xcust{background:var(--accent);border-color:var(--accent);color:#fff} html.look-x.x-rail .xcust svg{color:#fff}
+/* the range stays in view under the caption */
+html.look-x .xtools{display:flex;align-items:center;gap:8px;margin:12px 0 2px;min-height:28px}
+html.look-x .xtools .cgroup{display:flex;flex-direction:row;align-items:center;gap:10px;margin:0}
+html.look-x .xtools .cglabel{display:none;margin:0} html.look-x .xtools.xvin .cglabel{display:block}
+html.look-x .xtools .rangebar{padding:0}
+/* a desktop: the settings come out over the chart's right side and go back */
+.xdone{display:none}
+html.look-x:not(.bb-phone) .chartwrap{grid-template-columns:1fr;position:relative}
+html.look-x:not(.bb-phone) .chartwrap>.chartrail{display:none}
+html.look-x.x-rail:not(.bb-phone) .chartwrap>.chartrail{display:flex;position:absolute !important;top:0;right:0;bottom:0;width:276px;box-sizing:border-box;background:#fff;border-left:1px solid var(--line);border-top:0;
+  box-shadow:-10px 0 26px rgba(20,30,50,.12);padding:12px 18px 16px;overflow-y:auto;z-index:30;border-radius:0 8px 8px 0}
+html.look-x.x-rail:not(.bb-phone) .xdone{display:inline-flex;align-self:flex-end;align-items:center;height:28px;padding:0 14px;border:1px solid #cfd5de;border-radius:999px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;margin-bottom:-6px}
+/* the source: one short line and the logo; the disclosures open beneath */
+html.look-x .chart-src{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 14px;border-top:1px solid #e4e6ea;margin:10px 0 0;padding:10px 0 0;font-size:13px;color:#8b919c;text-align:left}
+html.look-x .chart-src .xsrc{flex:1 1 0;min-width:0}
+html.look-x .chart-src .src-toggle{display:inline;order:0}
+html.look-x .chart-src .xlogo{flex:none;height:30px;width:auto}
+html.look-x .chart-src .src-full{display:none;order:3;flex:1 1 100%;color:var(--muted);margin:0}
+html.look-x .chart-src.open .src-full{display:block}
+/* a phone: the compact header, and the buttons at the right of the picker's row */
+html.look-x.bb-phone .xhead{display:block;margin:6px 0 0}
+html.look-x.bb-phone .xacts, html.look-x.bb-phone .xtools{display:none}
+html.look-x.bb-phone .xtitles::before{width:30px;height:4px;margin:0 0 9px}
+html.look-x.bb-phone .chart-title{font-size:17px;font-weight:700;line-height:1.25;letter-spacing:0;margin:0;padding-right:0}
+html.look-x.bb-phone .chart-cap{font-size:12.5px;padding:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.look-x.bb-phone:not(.bb-land) #tilectl{position:static}
+html.look-x.bb-phone .tilebar{align-items:flex-start;gap:6px;margin:9px 0 4px}
+html.look-x.bb-phone .tilebar .tilechips{flex:1 1 auto;min-width:0}
+html.look-x.bb-phone .tilegear{flex:none;width:34px;height:34px;border:1px solid #cfd5de;border-radius:8px;background:#fff}
+html.look-x.bb-phone .chart-src{font-size:11.5px;gap:4px 10px} html.look-x.bb-phone .chart-src .xlogo{height:26px}
+
+/* the page's top (2026-12-11): the sidebar and the breadcrumb say which market this is, so the Loans | Leases
+   toggle is not drawn; the lead issuer is the page's heading and opens the list; comparisons are chips beside it */
+html.look-x #assetseg, html.look-x .sellabel{display:none}
+html.look-x #issbtn .xchev{display:inline-flex;align-items:center;margin-left:6px;vertical-align:-1px;color:#5b6472}
+html.look-x.bb-phone .xcmp{display:none}
+html.look-x:not(.bb-phone) .selector{gap:10px;margin:8px 0 3px}
+html.look-x:not(.bb-phone) #issbtn{display:inline-flex;align-items:center;gap:9px;border:0;background:none;padding:2px 0;min-width:0;max-width:none;overflow:visible;
+  font:800 26px/1.15 var(--sans);letter-spacing:-.3px;color:var(--ink)}
+html.look-x:not(.bb-phone) #issbtn .xmore{display:none}
+html.look-x:not(.bb-phone) #issbtn .xchev{justify-content:center;width:26px;height:26px;margin:0;border:1px solid #cfd5de;border-radius:7px;background:#fff}
+html.look-x:not(.bb-phone) #issbtn:hover .xchev{background:#eef2fb}
+html.look-x:not(.bb-phone) #issbtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+html.look-x .xcmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html.look-x .xcmp .xvs{font-size:13px;color:#8b919c;margin:0 0 0 6px}
+html.look-x .xcmp .xchip{display:inline-flex;align-items:center;gap:7px;height:30px;box-sizing:border-box;padding:0 4px 0 10px;border:1px solid #cfd5de;border-radius:8px;background:#fff;font:600 13px var(--sans);color:var(--ink)}
+html.look-x .xcmp .xchip i{width:12px;height:3px;border-radius:2px}
+html.look-x .xcmp .xcx{border:0;background:none;padding:0 5px;font-size:16px;line-height:1;color:#8b919c;cursor:pointer;border-radius:5px}
+html.look-x .xcmp .xcx:hover{color:var(--ink);background:#eef2fb}
+html.look-x .xcmp .xadd{height:30px;padding:0 12px;border:1px dashed #b8c0cd;border-radius:8px;background:none;font:500 13px var(--sans);color:#3b4658;cursor:pointer}
+html.look-x .xcmp .xadd:hover{background:#fff;border-style:solid}
+html.look-x:not(.bb-phone) .ctxline{font-size:13px;margin:0 0 10px}

@@ -62,7 +62,7 @@ function unitAxis(fmt, vals){
   return {format:fmt, tickCount:5, labelExpr:"datum.index==1 ? datum.label : replace(datum.label,'%','')"};
 }
 // A darker line at zero when the values cross it.
-const zeroRule=(vals,Y)=>Math.min(0,...vals.filter(x=>x!=null))<0 ? [{data:{values:[{z:0}]},mark:{type:"rule",color:INK.zero,strokeWidth:1},encoding:{y:{...Y,field:"z"}}}] : [];
+const zeroRule=(vals,Y,w)=>Math.min(0,...vals.filter(x=>x!=null))<0 ? [{data:{values:[{z:0}]},mark:{type:"rule",color:INK.zero,strokeWidth:w||1},encoding:{y:{...Y,field:"z"}}}] : [];
 // The caption under the title says only what the title, the chips and the menus do not:
 // the measure's denominator (the measure's name too when the title lacks it), then any
 // setting the page reports, which it does only for one changed from its default.
@@ -194,7 +194,10 @@ function addOvLink(){
     b.addEventListener('click', ev=>{ ev.stopPropagation(); starPressed(b); });
     w.appendChild(b); addOvLink._w=w;
   }
-  if(w.parentNode!==h) h.appendChild(w);       // the title is written afresh at each draw
+  // the look: one group of buttons, at the head's right on a desktop and at the row's right on a phone
+  const host=LOOK() ? (lookPlace(), isPhone() ? el('tilebar') : el('xacts')) : null;
+  if(host){ const before=isPhone() ? el('tilectl') : el('xcust'); if(w.parentNode!==host || w.nextSibling!==before) host.insertBefore(w, before); }
+  else if(w.parentNode!==h) h.appendChild(w);       // the title is written afresh at each draw
   closeStarMenu();
   if(_wlApi) paintStar();
   else if(!_wlAsked){ _wlAsked=true; const go=()=>wlList().then(api=>{ if(api) paintStar(); });
@@ -294,6 +297,7 @@ function renderRangeBar(){
   const grp=el('rangegroup'), bar=el('rangebar'); if(!bar) return;
   if(output==='seasonal'){ if(grp)grp.style.display='none'; return; }   // year-overlay is already Jan–Dec
   if(grp)grp.style.display='';
+  lookPlace();
   const isVin = mode==='vintage' && !macroId;   // overlay is calendar
   const opts = isVin ? [['12','12'],['24','24'],['36','36'],['48','48'],['all','All']]   // months of deal age (the row is labelled so)
                      : [['1','1Y'],['3','3Y'],['5','5Y'],['all','All']];
@@ -332,6 +336,104 @@ function sectorDeals(sector){
 }
 if(/[?&]embed=1(&|$)/.test(location.search)){ const c=document.documentElement.classList; c.add('ccm-embed'); c.remove('bb-phone','bb-land'); }
 const isPhone=()=>document.documentElement.classList.contains('bb-phone');
+/* ---------- the exhibit look (2026-12-11, charts roadmap row 1.6) ----------
+   A page that sets window.KIT_LOOK='exhibit' (the auto performance page) draws its one chart as the
+   newsletter draws an exhibit: a headline that states the finding where a rule can write one
+   (findingHeadline, the newsletter's own rule), larger type, three to five gridlines with the figures
+   sitting on them, a heavier line drawn point to point, a short source line with the logo, and on a
+   desktop the settings behind one Customize button (the range stays in view). Never in a pane. */
+const LOOK=()=>window.KIT_LOOK==='exhibit' && !isEmbed();
+const GEAR_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+if(LOOK()) document.documentElement.classList.add('look-x');
+function lookRail(open){
+  const c=document.documentElement.classList, on=open==null ? !c.contains('x-rail') : !!open;
+  c.toggle('x-rail', on && !isPhone());
+  const b=el('xcust'); if(b) b.setAttribute('aria-expanded', String(c.contains('x-rail')));
+}
+function lookSetup(){
+  if(!LOOK() || el('xhead')) return;
+  const h=el('viewTitle'), cap=el('chartcap'), rail=document.querySelector('.chartrail'); if(!h || !cap) return;
+  const head=document.createElement('div'); head.id='xhead'; head.className='xhead';
+  const tt=document.createElement('div'); tt.className='xtitles';
+  const acts=document.createElement('div'); acts.id='xacts'; acts.className='xacts'; acts.setAttribute('data-html2canvas-ignore','');
+  h.parentNode.insertBefore(head, h); tt.appendChild(h); tt.appendChild(cap); head.appendChild(tt); head.appendChild(acts);
+  const cust=document.createElement('button'); cust.type='button'; cust.id='xcust'; cust.className='xcust';
+  cust.setAttribute('aria-expanded','false'); cust.innerHTML=GEAR_SVG+'<span>Customize</span>';
+  cust.onclick=()=>lookRail(); acts.appendChild(cust);
+  const tools=document.createElement('div'); tools.id='xtools'; tools.className='xtools'; tools.setAttribute('data-html2canvas-ignore','');
+  head.insertAdjacentElement('afterend', tools);
+  if(rail){ const d=document.createElement('button'); d.type='button'; d.className='xdone'; d.textContent='Done'; d.onclick=()=>lookRail(false); rail.insertBefore(d, rail.firstChild); }
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') lookRail(false); });
+}
+// The range stays in view on a desktop (the row under the caption); on a phone it is in the sheet with the rest.
+let _rangeHome=null;
+function lookPlace(){
+  if(!LOOK()) return;
+  lookSetup();
+  const g=el('rangegroup'), tools=el('xtools'); if(!g || !tools) return;
+  if(!_rangeHome){ _rangeHome=document.createComment('home of the range'); g.parentNode.insertBefore(_rangeHome, g); }
+  if(isPhone()){ if(g.parentNode===tools) _rangeHome.parentNode.insertBefore(g, _rangeHome.nextSibling); lookRail(false); }
+  else if(g.parentNode!==tools) tools.appendChild(g);
+  tools.classList.toggle('xvin', typeof mode!=='undefined' && mode==='vintage' && !macroId);   // "Deal age, months" needs its label
+}
+// The newsletter's headline rule for a level and for a change from a year earlier
+// (src/utils/newsletter_macro_chart.draft_headline), on the points the chart draws: first match wins, and
+// every clause is true of `pts`. `all` is the series before the range was cut (a new high is dated in it).
+// pts and all: [[date 'YYYY-MM-DD', value as a fraction], ...]. o.yoy: 'yoy-delta' | 'yoy-pct' | null.
+const FULL_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function findingHeadline(noun, pts, all, o){
+  o=o||{};
+  const P=(pts||[]).filter(p=>p[1]!=null).slice().sort((a,b)=>a[0]<b[0]?-1:1), n=P.length; if(!n) return '';
+  const xs=P.map(p=>String(p[0])), ys=P.map(p=>p[1]), last=ys[n-1], yr=i=>xs[i].slice(0,4), pc=v=>(Math.abs(v)*100).toFixed(2)+'%';
+  const when=d=>(d.slice(0,4)===xs[n-1].slice(0,4) ? '' : ' '+d.slice(0,4)).replace(/^/, FULL_MONTHS[+d.slice(5,7)-1]);
+  if(o.yoy){
+    const a=Math.abs(last)*100, amt=o.yoy==='yoy-delta' ? a.toFixed(2)+' percentage point'+(a.toFixed(2)==='1.00'?'':'s') : a.toFixed(1)+'%';
+    return `${noun} is ${last>=0?'up':'down'} ${amt} from a year earlier`;
+  }
+  if(n<2) return `${noun} stands at ${pc(last)}`;
+  const rng=(Math.max(...ys)-Math.min(...ys))||1, prev=ys.slice(0,-1);
+  const full=(all||[]).filter(p=>p[1]!=null && String(p[0])<xs[n-1]).sort((a,b)=>a[0]<b[0]?-1:1);
+  for(const [isNew,pred,word] of [[last>Math.max(...prev), v=>v>=last, 'highest'], [last<Math.min(...prev), v=>v<=last, 'lowest']]){
+    if(!isNew || !full.length) continue;
+    let hit=-1; for(let j=full.length-1;j>=0;j--) if(pred(full[j][1])){ hit=j; break; }
+    if(hit<0){ const yrs=Math.floor((new Date(xs[n-1])-new Date(full[0][0]))/864e5/365.25);
+      return yrs>=2 ? `${noun} is at its ${word} in at least ${yrs} years` : `${noun} is at its ${word} in the period shown`; }
+    if(full.length-hit>=3) return `${noun} is at its ${word} since ${when(String(full[hit][0]))}`;
+  }
+  const pk=ys.indexOf(Math.max(...ys)), tr=ys.indexOf(Math.min(...ys));
+  if(pk<n-2 && ys[pk]-last>=0.25*rng && pk>tr) return `${noun} has eased from its ${yr(pk)} peak`;
+  if(tr<n-2 && last-ys[tr]>=0.25*rng && tr>pk) return `${noun} has climbed from its ${yr(tr)} low`;
+  let k=0; while(k<n-1 && (ys[n-1-k]-ys[n-2-k])*(ys[n-1]-ys[n-2])>0) k++;
+  if(k>=3) return `${noun} has ${ys[n-1]<ys[n-2]?'fallen':'risen'} for ${k} straight months`;
+  if(last-ys[tr]<=0.15*rng && tr>=n-13) return `${noun} remains near its ${yr(tr)} low`;
+  if(ys[pk]-last<=0.15*rng && pk>=n-13) return `${noun} remains near its ${yr(pk)} high`;
+  if(ys[pk]-last>=0.4*rng && pk<n-6) return `${noun} remains well below its ${yr(pk)} peak`;
+  if(last-ys[tr]>=0.4*rng && tr<n-6) return `${noun} remains well above its ${yr(tr)} low`;
+  return `${noun} holds near ${pc(last)}`;
+}
+// The y axis of the look: at most five gridlines at round values that span the data, each figure sitting
+// on its line at the plot's left edge (the x scale leaves it room: calendarChart's lead), the unit on the top one.
+function lookAxis(fmt, vals, zero){
+  const v=(vals||[]).filter(x=>x!=null), ph=isPhone();
+  const on={labelAlign:"left",labelBaseline:"bottom",labelPadding:0,labelOffset:-4,labelFontSize:ph?12.5:14};
+  const lo=v.length ? (zero?Math.min(0,...v):Math.min(...v)) : 0, hi=v.length ? (zero?Math.max(0,...v):Math.max(...v)) : 0;
+  if(!v.length || !/%$/.test(fmt) || !(hi>lo)) return {axis:{...unitAxis(fmt,vals), ...on}};
+  // A gridline the data barely reaches past is dropped, so the plot is not half empty: the
+  // line then runs a little beyond the last labelled gridline, as in the newsletter's charts.
+  let best=null;
+  for(let k=-6;k<=1;k++) for(const m of [1,2,5]){ const s=m*Math.pow(10,k);
+    let a=Math.floor(lo/s+1e-9), b=Math.ceil(hi/s-1e-9), top=b*s, bot=a*s;
+    if(b-a>=3 && hi-(b-1)*s<0.4*s && hi-(b-1)*s>1e-12){ b--; top=hi+0.05*(hi-lo); }
+    if(b-a>=3 && (a+1)*s-lo<0.4*s && (a+1)*s-lo>1e-12){ a++; bot=lo-0.05*(hi-lo); }
+    if(b-a>=1 && b-a<=4 && (!best || s<best.s)) best={s,a,b,top,bot}; }
+  if(!best) return {axis:{...unitAxis(fmt,vals), ...on}};
+  const values=[]; for(let i=best.a;i<=best.b;i++) values.push(+(i*best.s).toFixed(10));
+  const p=best.s*100, dec=p>=1 ? 0 : Math.ceil(-Math.log10(p)-1e-9);
+  return {domain:[best.bot, best.top],
+          axis:{values, format:(fmt[0]==='+'?'+':'')+'.'+dec+'%',
+                labelExpr:"datum.value==0 ? '0' : datum.value=="+values[values.length-1]+" ? datum.label : replace(datum.label,'%','')", ...on}};
+}
+
 const isLandscapePhone=()=>document.documentElement.classList.contains('bb-land');
 // The chips under the title name the series, so the plot carries no legend. Not on a phone held
 // sideways: there the chips are not drawn (no height to spare) and the legend sits beside the plot.
@@ -383,7 +485,7 @@ const tileFullHref=()=>location.pathname+location.search.replace(/([?&])embed=1(
 function setupTile(){
   const cap=el('chartcap'), page=document.querySelector('.bb-page'); if(!cap || !page || el('tilebar')) return;
   const bar=document.createElement('div'); bar.id='tilebar'; bar.className='tilebar';
-  bar.innerHTML='<div class="tilechips" id="tilechips"></div><button type="button" class="tilebtn tilegear" id="tilectl" aria-expanded="false" aria-label="Chart controls" title="Chart controls"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>';
+  bar.innerHTML='<div class="tilechips" id="tilechips"></div><button type="button" class="tilebtn tilegear" id="tilectl" aria-expanded="false" aria-label="Chart controls" title="Chart controls">'+GEAR_SVG+'</button>';
   cap.insertAdjacentElement('afterend', bar);
   // The panel holds the page's own controls: they are moved, not copied, so every one works as it does on the full page.
   const panel=document.createElement('aside'); panel.id='tilepanel'; panel.className='tilepanel'; panel.setAttribute('aria-label','Chart controls');
@@ -725,7 +827,8 @@ function chartHeight(nEntries, nCols){
     // Title, plot, axis and source line together fill the screen: the reader
     // sees the whole chart without scrolling; the controls are a scroll away.
     const head = el('viewTitle').offsetHeight + el('chartcap').offsetHeight;   // the chips sit in the title's row here (css), so they cost no height
-    return Math.max(140, Math.round(visibleHeight() - head - 46 - 26 - 14));
+    const xh = LOOK() && el('xhead');                                          // the look's header has its accent bar and margins too
+    return Math.max(140, Math.round(visibleHeight() - (xh ? Math.max(head, xh.offsetHeight + 8) : head) - 46 - 26 - 14));
   }
   if(isPhone()) return 280;   // portrait: the chart keeps a readable fixed height (the Explorer's #vis)
   nEntries = nEntries || 1; nCols = nCols || 6;
@@ -761,7 +864,7 @@ addEventListener('orientationchange', ()=>{ _focusNext=true; });
 // groups it can be taller than a laptop window, and Range sat below the edge.
 function fitRail(){
   const rail = document.querySelector('.chartrail'); if(!rail) return;
-  if(isEmbed()){ rail.style.maxHeight=''; rail.style.overflowY=''; return; }   // in a tile the rail is inside the controls panel
+  if(isEmbed() || (LOOK() && !isPhone())){ rail.style.maxHeight=''; rail.style.overflowY=''; return; }   // in a tile the rail is inside the controls panel; in the look it is a panel over the chart's right side (css)
   if(isPhone() || document.body.scrollHeight > window.innerHeight + 1){ rail.style.maxHeight = ''; rail.style.overflowY = ''; return; }
   rail.style.maxHeight = Math.max(200, Math.round(window.innerHeight - rail.getBoundingClientRect().top - 12)) + 'px';
   rail.style.overflowY = 'auto';
@@ -787,11 +890,12 @@ function calendarChart(box,S,o){
   // a pane names its series by ticker at the lines' ends, as a narrow plot does: its right-hand
   // space is fixed (TILE_FRAME), and "Synchrony (SYNIT)" was cut to "Synchrony (..."
   const tight=(box.clientWidth||0)<560 || isEmbed();
+  const LK=LOOK(), ph=isPhone(), one=grps.length===1;
   let direct=grps.length<=4;
   // One series: the title names it, so its end label is the value and the period alone.
   const shortOf=g=>{ const s=S.find(x=>x.grp===g); return tight && s.short ? s.short : g; };
   let solo=grps.length===1;
-  let labPx=solo ? 78 : direct ? Math.min(tight?120:230, Math.max(...grps.map(g=>(shortOf(g).length+7)*(tight?6.4:7.1)))+14) : 0;
+  let labPx=solo ? (LK?(ph?96:122):78) : direct ? Math.min(tight?(LK?132:120):(LK?270:230), Math.max(...grps.map(g=>(shortOf(g).length+7)*(tight?(LK?7:6.4):(LK?8.2:7.1))))+14) : 0;
   // The labels need the plot to keep its width: on a screen too narrow for both (a folded phone's
   // outer screen, Safari at 150%) the plot wins and the legend names the series, as past four.
   if(labPx && plotWidth(box, false)-labPx < 190){ direct=false; solo=false; labPx=0; }
@@ -801,7 +905,12 @@ function calendarChart(box,S,o){
   // A calendar axis needs no title; a page passes xTitle only when the dates mean something else.
   const X={field:"x",type:"temporal",title:isEmbed()?null:(o.xTitle||null),    // a tile's x-axis carries no title: it would lift that tile's axis above its neighbours'
 
-           axis:{...dateAxis(nMonths, plotWidth(box, dual)-labPx), titleAnchor:"start", titleLimit:Math.max(120, plotWidth(box, dual)-labPx)}};
+           axis:{...dateAxis(nMonths, (plotWidth(box, dual)-labPx)/(LK?1.25:1)), titleAnchor:"start", titleLimit:Math.max(120, plotWidth(box, dual)-labPx)}};
+  // The look: larger axis type, and room at the plot's left for the figures that sit on the gridlines.
+  const onLines=LK && !dual;
+  if(LK){ const a=X.axis; a.labelFontSize=a.labelAngle ? (ph?11:12) : (ph?12.5:14); a.tickSize=ph?5:6; a.labelPadding=ph?6:8; }
+  if(onLines){ const ds=data.map(d=>+new Date(d.x)).filter(t=>!isNaN(t)); if(ds.length){ const t0=Math.min(...ds), t1=Math.max(...ds);
+    X.scale={domain:[t0-Math.max(t1-t0, 30*864e5)*(tight?0.13:0.06), t1+864e5], nice:false}; } }
   const C={field:"grp",type:"nominal",title:"Series",scale:{domain:grps,range:grps.map(col)}};
   const T=o.tip;
   // One group per axis side: that side's lines/bars AND its hover layers share
@@ -816,18 +925,19 @@ function calendarChart(box,S,o){
     // so the reader can tell which line reads against which scale.
     const ac = dual && gs.length===1 ? {titleColor:col(gs[0]),labelColor:col(gs[0])} : {};
     // One scale: no axis title, the unit on the top tick. Two scales: each keeps its title, in its colour.
-    const Y={field:yf,type:"quantitative",title:dual?o.axisTitle:null,scale:{zero:o.yZero!==false,nice:true},
-             axis:{...unitAxis(o.axisFormat(data.map(r=>r[yf])),data.map(r=>r[yf])),grid:sd==='left'||!dual,orient:sd,...ac}};
+    const la=onLines ? lookAxis(o.axisFormat(data.map(r=>r[yf])), data.map(r=>r[yf]), o.yZero!==false) : null;
+    const Y={field:yf,type:"quantitative",title:dual?o.axisTitle:null,scale:la && la.domain ? {domain:la.domain,nice:false,zero:false} : {zero:o.yZero!==false,nice:true},
+             axis:{...(la ? la.axis : {...unitAxis(o.axisFormat(data.map(r=>r[yf])),data.map(r=>r[yf])), ...(LK?{labelFontSize:ph?12.5:14}:{})}),grid:sd==='left'||!dual,orient:sd,...ac}};
     const d=data.filter(r=>r[yf]!=null);
     const marks=['line','bar'].map(mk=>{ const ms=gs.filter(g=>seriesMark(g)===mk); if(!ms.length) return null;
       return {data:{values:d.filter(r=>ms.includes(r.grp))},
-        mark: mk==='bar'?{type:"bar",opacity:0.75}:{type:"line",interpolate:"monotone"},
+        mark: mk==='bar'?{type:"bar",opacity:0.75}:LK?{type:"line",interpolate:"linear",strokeJoin:"round",strokeCap:"round"}:{type:"line",interpolate:"monotone"},
         encoding:{y:Y, detail:{field:"seg"},
-          ...(mk==='line' ? {strokeWidth:{condition:{test:o.boldTest, value:3}, value:2},
+          ...(mk==='line' ? {strokeWidth:{condition:{test:o.boldTest, value:LK?3.6:3}, value:LK?(one?3.4:2.8):2},
                              strokeDash:{condition:{test:"datum.dash", value:[5,4]}, value:[1,0]}} : {})}}; }).filter(Boolean);
     // The margin sits under the lines; the dots on top. Both read the same y scale as the lines.
     const band = o.band ? [{data:{values:d.filter(r=>r.lo!=null&&r.hi!=null&&!r.dash)},
-        mark:{type:"area",interpolate:"monotone",opacity:gs.length>2?0.10:0.16},
+        mark:{type:"area",interpolate:LK?"linear":"monotone",opacity:gs.length>2?0.10:0.16},
         encoding:{y:{...Y,field:"lo"}, y2:{field:"hi"}, detail:{field:"seg"}}}] : [];
     const dots = o.points ? [{data:{values:d},
         mark:{type:"point",filled:true,size:28,strokeWidth:1.6},
@@ -838,23 +948,23 @@ function calendarChart(box,S,o){
     // pushed apart so two close endings never print over one another.
     const lasts=gs.map(g=>({g, p:lastOf(g)})).filter(e=>e.p);
     const ends=lasts.map(e=>({x:e.p[0], [yf]:e.p[1], grp:e.g}));
-    const endDots=[{data:{values:ends}, mark:{type:"point",filled:true,size:64,stroke:"#fff",strokeWidth:2,opacity:1}, encoding:{y:Y}}];
+    const endDots=[{data:{values:ends}, mark:{type:"point",filled:true,size:LK?(ph?80:100):64,stroke:"#fff",strokeWidth:2,opacity:1}, encoding:{y:Y}}];
     const ys=d.map(r=>r[yf]), lo=o.yZero!==false?Math.min(0,...ys):Math.min(...ys), hi=Math.max(...ys);
-    const gap=((hi-lo)||1)*(tight?17:19)/Math.max(80,chartHeight(o.nEntries,6)-30);
+    const gap=((hi-lo)||1)*(LK?(tight?19:23):(tight?17:19))/Math.max(80,chartHeight(o.nEntries,6)-30);
     const xEnd=data.reduce((m,r)=>r.x>m?r.x:m,'');
     const labs=lasts.map(e=>({x:xEnd, [yf]:e.p[1], grp:e.g, nm:shortOf(e.g), v:e.p[1], xl:e.p[2]||''})).sort((a,b)=>a[yf]-b[yf]);
     labs.forEach((l,i)=>{ if(i && l[yf]-labs[i-1][yf]<gap) l[yf]=labs[i-1][yf]+gap; });
     const lim=isEmbed() ? {limit:TILE_FRAME.right-12} : {};     // a tile: a long name is cut, the space is fixed
     const endLabs = solo ? [
-        {data:{values:labs}, transform:[{calculate:`format(datum.v, '${labF}')`, as:"lab"}],
-         mark:{type:"text",align:"left",baseline:"bottom",dx:10,dy:1,fontSize:16,fontWeight:700,...lim},
+        {data:{values:labs}, transform:[{calculate:`format(datum.v, '${LK && labF==='.1%' ? '.2%' : labF}')`, as:"lab"}],     // the look reads a rate to a hundredth, as the exhibits do
+         mark:{type:"text",align:"left",baseline:"bottom",dx:LK?13:10,dy:LK?0:1,fontSize:LK?(ph?19:22):16,fontWeight:LK?800:700,...lim},
          encoding:{y:Y, text:{field:"lab"}, color:{value:col(gs[0])}}},
-        {data:{values:labs}, mark:{type:"text",align:"left",baseline:"top",dx:10,dy:4,fontSize:11.5,fontWeight:500,...lim},
+        {data:{values:labs}, mark:{type:"text",align:"left",baseline:"top",dx:LK?13:10,dy:LK?5:4,fontSize:LK?(ph?12.5:14):11.5,fontWeight:500,...lim},
          encoding:{y:Y, text:{field:"xl"}, color:{value:INK.soft}}}]
       : direct ? [{data:{values:labs}, transform:[{calculate:`datum.nm + '  ' + format(datum.v, '${labF}')`, as:"lab"}],
-        mark:{type:"text",align:"left",baseline:"middle",dx:9,fontSize:tight?11.5:12.5,fontWeight:600,...lim},
+        mark:{type:"text",align:"left",baseline:"middle",dx:LK?12:9,fontSize:LK?(tight?12.5:14.5):(tight?11.5:12.5),fontWeight:600,...lim},
         encoding:{y:Y, text:{field:"lab"}, color:{value:INK.text}}}] : [];
-    return {layer: zeroRule(ys,Y).concat(band, marks, dots, endDots, endLabs, hoverLayers(d, X, Y,
+    return {layer: zeroRule(ys,Y,LK?1.6:1).concat(band, marks, dots, endDots, endLabs, hoverLayers(d, X, Y,
       {color:C, rows:[{field:"series",type:"nominal",title:T.series},{field:"xl",type:"nominal",title:T.x},{field:yf,type:"quantitative",title:T.y,format:o.valueFormat||".2%"}, ...(o.extraRows||[])]}, "hover"+sd))};
   };
   const groups=[side('left'),side('right')].filter(Boolean);
