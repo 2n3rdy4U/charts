@@ -190,7 +190,7 @@ function headNoun(){
   if(isRepo() || isRecov() || isTurn() || isResid()) return null;
   const t=selected[0], dq=isDQ(), loss=metric==='cnl_ratio'; if(!dq && !loss) return null;
   const what=dq ? `${DQ_LAB[metric]} day delinquency rate` : `annualized ${lossName().toLowerCase()} rate`;
-  const phrase=dq ? `${isPhone()?'':'loans '}${DQ_LAB[metric]} days past due` : `annualized ${lossName().toLowerCase()}`;
+  const phrase=dq ? `${isPhone()?'':(assetClass==='lease'?'leases ':'loans ')}${DQ_LAB[metric]} days past due` : `annualized ${lossName().toLowerCase()}`;
   const ax=[].concat(metricAxis()), den=yoyActive() ? (useAbsee()?'% of active loans':'% of pool balance') : String(ax[1]||'').replace(/^\(|\)$/g,'');
   const name=isPhone() ? lab(t) : labCode(t), poss=n=>n+(/s$/i.test(n)?'\u2019':'\u2019s');
   const noun=isAll(t) ? `The ${what} on auto ${assetClass==='lease'?'leases':'loans'}` : `${poss(name)} ${what}`;
