@@ -72,7 +72,7 @@
    over the other tiles. */
 .ws-grid{position:relative}
 .ws-tile.ws-open{overflow:visible;z-index:5}
-.ws-tile .ws-tile-top{transition:margin .38s cubic-bezier(.4, 0, .2, 1)}
+.ws-tile .ws-tile-top{transition:margin .38s cubic-bezier(.2, .8, .2, 1)}
 .ws-grid.ws-sliding{overflow-x:hidden}            /* a sliding frame overhangs the grid's edge for a moment */
 @media (prefers-reduced-motion: reduce){ .ws-tile .ws-tile-top{transition:none} }
 .ws-tile.ws-open .ws-tile-top{margin-left:calc(0px - var(--ds, 0px));margin-right:var(--hs, 0px)}   /* the row stays over the chart, which may have stepped left */

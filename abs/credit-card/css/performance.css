@@ -77,7 +77,13 @@ a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
 .multi-sel-panel{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:200;background:#fff;
   border:1px solid var(--line);border-radius:7px;box-shadow:0 8px 24px rgba(16,24,40,.14);
   padding:5px 0;min-width:250px;max-height:320px;overflow-y:auto}
-.multi-sel-panel.open{display:block}
+/* Every panel that opens does so over 0.38s on one curve (2026-12-12): a list unfolds downward under its button,
+   a sheet rises from the foot of a phone, a side panel comes in from the right. */
+.multi-sel-panel.open{display:block;transform-origin:top left;animation:popdrop .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes popdrop{from{opacity:0;transform:translateY(-10px) scaleY(.6)}to{opacity:1;transform:none}}
+@keyframes railin{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+html.ctl-pick .tilepanel #isspanel, html.pick-pop .tilepanel #isspanel, html.bb-phone .tilepanel .multi-sel-panel{animation:none}
+@media (prefers-reduced-motion:reduce){ .multi-sel-panel.open, html.look-x.x-rail:not(.bb-phone) .chartwrap>.chartrail{animation:none !important} }
 .multi-sel-panel label{display:flex;align-items:center;gap:7px;padding:4px 12px;font-size:12.5px;cursor:pointer}
 .multi-sel-panel label:hover{background:#f6f8fb}
 .multi-sel-sep{height:1px;background:var(--line);margin:4px 0}
@@ -201,9 +207,9 @@ html.ccm-embed.ctl-open #panel-content, html.ccm-embed.ctl-open .ccm-page, html.
 html.ccm-embed.ctl-open .wrap{position:fixed;left:var(--tx);top:var(--ty);width:var(--tw);height:var(--th);box-sizing:border-box;background:#fff;overflow:hidden}
 html.ccm-embed.ctl-open .tilepanel{display:block;position:fixed;top:0;bottom:0;left:var(--px);width:var(--pw);box-sizing:border-box;z-index:300;
   background:#fff;border:1px solid #cfd5df;border-radius:6px;box-shadow:0 10px 30px rgba(16,24,40,.20);padding:9px 14px 14px;overflow-y:auto;
-  animation:tileslide .38s cubic-bezier(.4,0,.2,1)}
+  animation:tileslide .38s cubic-bezier(.2,.8,.2,1)}
 html.ccm-embed.ctl-left .tilepanel{--from:14px}
-html.ccm-embed.ctl-bottom .tilepanel{top:auto;left:0;width:auto;right:0;height:var(--ph,auto);max-height:var(--ph,66%);border-radius:12px 12px 0 0;animation:sheetrise .4s cubic-bezier(.2,.8,.2,1)}
+html.ccm-embed.ctl-bottom .tilepanel{top:auto;left:0;width:auto;right:0;height:var(--ph,auto);max-height:var(--ph,66%);border-radius:12px 12px 0 0;animation:sheetrise .38s cubic-bezier(.2,.8,.2,1)}
 /* A phone's sheet travels its whole height (from the foot, or from the side when the phone is
    sideways) in 0.4s, and a desktop tile's panel slides in over 0.3s: long enough to see where
    the controls came from. Each leaves the way it came (html.ctl-closing, set by the kit's
@@ -214,9 +220,9 @@ html.ccm-embed.ctl-bottom .tilepanel{top:auto;left:0;width:auto;right:0;height:v
 @keyframes sheetfall{to{transform:translateY(100%)}}
 @keyframes sheetsideout{to{transform:translateX(100%)}}
 @keyframes tileslideout{to{opacity:0;transform:translateX(var(--from,-14px))}}
-html.ctl-closing .tilepanel{animation:tileslideout .3s ease-in forwards !important}
-html.ctl-closing.ctl-bottom .tilepanel, html.bb-phone.ctl-closing .tilepanel{animation:sheetfall .4s cubic-bezier(.6,0,.8,.4) forwards !important}
-html.bb-land.ctl-closing .tilepanel{animation:sheetsideout .4s cubic-bezier(.6,0,.8,.4) forwards !important}
+html.ctl-closing .tilepanel{animation:tileslideout .38s ease-in forwards !important}
+html.ctl-closing.ctl-bottom .tilepanel, html.bb-phone.ctl-closing .tilepanel{animation:sheetfall .38s cubic-bezier(.6,0,.8,.4) forwards !important}
+html.bb-land.ctl-closing .tilepanel{animation:sheetsideout .38s cubic-bezier(.6,0,.8,.4) forwards !important}
 @keyframes tileslide{from{opacity:0;transform:translateX(var(--from,-14px))}to{opacity:1;transform:none}}
 @keyframes tilerise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){ html.ccm-embed.ctl-open .tilepanel{animation:none} }
@@ -247,7 +253,7 @@ html.bb-phone.ctl-open:not(.bb-land) .wrap{padding-bottom:calc(var(--sheet,56%) 
 html.bb-phone.ctl-open .tilepanel{display:block;position:fixed;left:0;right:0;bottom:0;height:var(--sheet,56%);box-sizing:border-box;z-index:300;
   background:#fff;border-top:1px solid #cfd5df;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(16,24,40,.22);
   padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-  animation:sheetrise .4s cubic-bezier(.2,.8,.2,1)}
+  animation:sheetrise .38s cubic-bezier(.2,.8,.2,1)}
 html.bb-land.ctl-open .tilepanel{left:auto;top:0;height:auto;width:min(330px,56%);border-radius:0;border-top:0;border-left:1px solid #cfd5df;
   padding-right:calc(16px + env(safe-area-inset-right,0px));animation-name:sheetside}
 @media (prefers-reduced-motion:reduce){ html.bb-phone.ctl-open .tilepanel{animation:none} }
@@ -470,7 +476,7 @@ html.ws-pick-top .tilepanel .mtabs button[data-short]::after{content:attr(data-s
 .pickq{display:none}
 html.ccm-embed.pick-pop .tilepanel{display:block;position:fixed;top:34px;right:8px;left:auto;bottom:auto;width:min(280px,calc(100vw - 16px));height:auto;
   max-height:calc(100vh - 42px);box-sizing:border-box;overflow:auto;z-index:300;background:#fff;border:1px solid #cfd5df;border-radius:8px;
-  box-shadow:0 10px 28px rgba(16,24,40,.18);padding:8px;animation:tilerise .14s ease-out}
+  box-shadow:0 10px 28px rgba(16,24,40,.18);padding:8px;transform-origin:top right;animation:popdrop .38s cubic-bezier(.2,.8,.2,1)}
 html.pick-pop .tilepanel .tilepanel-head, html.pick-pop .tilepanel .mtabs, html.pick-pop .tilepanel .chartrail, html.pick-pop .tilepanel .tilefull,
 html.pick-pop .tilepanel #issbtn{display:none !important}
 html.ccm-embed.pick-pop .tilepanel .selector{display:block;margin:0}
@@ -522,7 +528,7 @@ html.look-x .xtools .rangebar{padding:0}
 html.look-x:not(.bb-phone) .chartwrap{grid-template-columns:1fr;position:relative}
 html.look-x:not(.bb-phone) .chartwrap>.chartrail{display:none}
 html.look-x.x-rail:not(.bb-phone) .chartwrap>.chartrail{display:flex;position:absolute !important;top:0;right:0;bottom:0;width:276px;box-sizing:border-box;background:#fff;border-left:1px solid var(--line);border-top:0;
-  box-shadow:-10px 0 26px rgba(20,30,50,.12);padding:12px 18px 16px;overflow-y:auto;z-index:30;border-radius:0 8px 8px 0}
+  box-shadow:-10px 0 26px rgba(20,30,50,.12);padding:12px 18px 16px;overflow-y:auto;z-index:30;border-radius:0 8px 8px 0;animation:railin .38s cubic-bezier(.2,.8,.2,1)}
 html.look-x.x-rail:not(.bb-phone) .xdone{display:inline-flex;align-self:flex-end;align-items:center;height:28px;padding:0 14px;border:1px solid #cfd5de;border-radius:999px;background:#fff;font:500 13px Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;margin-bottom:-6px}
 /* the source: one short line and the logo; the disclosures open beneath */
 html.look-x .chart-src{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px 14px;border-top:1px solid #e4e6ea;margin:10px 0 0;padding:10px 0 0;font-size:13px;color:#8b919c;text-align:left}

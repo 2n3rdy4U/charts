@@ -231,26 +231,6 @@
        down swaps these so only the short label shows on phones. */
     .lbl-full  { display: inline; }
     .lbl-short { display: none; }
-    .curated-views-select {
-      padding: 4px 24px 4px 11px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      background: #fff;
-      cursor: pointer;
-      font-family: var(--font);
-      font-size: 12px;
-      color: #444;
-      text-align: center;
-      text-align-last: center;
-      transition: background 0.1s;
-      appearance: none;
-      -webkit-appearance: none;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%23666' d='M0 0l5 6 5-6z'/></svg>");
-      background-repeat: no-repeat;
-      background-position: right 8px center;
-    }
-    .curated-views-select:hover { background-color: #f5f5f5; }
-    .curated-views-select option { text-align: center; }
     /* Camera/export icon button — minimal: no border, transparent bg, soft hover. */
     .export-btn {
       padding: 6px 8px; border: 1px solid transparent; border-radius: 5px;
@@ -795,7 +775,7 @@
       /* touch targets */
       .cat-tab { min-height: 44px; padding: 10px 14px; font-size: 14px; }
       #recession-btn, .preset-btn, .bar-btn, .view-btn { min-height: 36px; padding: 6px 8px; font-size: 12px; }
-      .curated-views-select, select { min-height: 36px; padding: 6px 8px; font-size: 12px; }
+      select { min-height: 36px; padding: 6px 8px; font-size: 12px; }
       .export-btn { min-height: 44px; min-width: 44px; padding: 10px; }
       input[type="date"] { min-height: 36px; padding: 6px 6px; font-size: 12px; }
       /* Tighten the controls row so Series + Range + Recessions + Views fit
@@ -1051,8 +1031,8 @@
     :root.ccm-embed.ctl-open #export-region { position: fixed; left: var(--tx); top: var(--ty); width: var(--tw); height: var(--th); overflow: hidden; }
     :root.ccm-embed.ctl-open .tilepanel { display: block; position: fixed; top: 0; bottom: 0; left: var(--px); width: var(--pw); box-sizing: border-box;
       z-index: 300; background: #fff; border: 1px solid #cfd5df; border-radius: 6px; box-shadow: 0 10px 30px rgba(16,24,40,.20);
-      padding: 9px 14px 14px; overflow-y: auto; animation: tileslide .38s cubic-bezier(.4,0,.2,1); }
-    :root.ccm-embed.ctl-bottom .tilepanel { top: auto; left: 0; width: auto; right: 0; height: var(--ph, auto); max-height: var(--ph, 66%); border-radius: 12px 12px 0 0; animation: sheetrise .4s cubic-bezier(.2,.8,.2,1); }
+      padding: 9px 14px 14px; overflow-y: auto; animation: tileslide .38s cubic-bezier(.2,.8,.2,1); }
+    :root.ccm-embed.ctl-bottom .tilepanel { top: auto; left: 0; width: auto; right: 0; height: var(--ph, auto); max-height: var(--ph, 66%); border-radius: 12px 12px 0 0; animation: sheetrise .38s cubic-bezier(.2,.8,.2,1); }
     /* a phone's sheet travels its whole height in 0.4s and a tile's panel slides in over 0.3s, and
        each leaves the way it came (:root.ctl-closing), as on the kit's pages (web/css/performance.css) */
     @keyframes sheetrise { from { transform: translateY(100%); } to { transform: none; } }
@@ -1060,9 +1040,9 @@
     @keyframes sheetfall { to { transform: translateY(100%); } }
     @keyframes sheetsideout { to { transform: translateX(100%); } }
     @keyframes tileslideout { to { opacity: 0; transform: translateX(-14px); } }
-    :root.ctl-closing .tilepanel { animation: tileslideout .3s ease-in forwards !important; }
-    :root.ctl-closing.ctl-bottom .tilepanel { animation: sheetfall .4s cubic-bezier(.6,0,.8,.4) forwards !important; }
-    :root.ccm-gear.ctl-closing.ctl-right .tilepanel { animation: sheetsideout .4s cubic-bezier(.6,0,.8,.4) forwards !important; }
+    :root.ctl-closing .tilepanel { animation: tileslideout .38s ease-in forwards !important; }
+    :root.ctl-closing.ctl-bottom .tilepanel { animation: sheetfall .38s cubic-bezier(.6,0,.8,.4) forwards !important; }
+    :root.ccm-gear.ctl-closing.ctl-right .tilepanel { animation: sheetsideout .38s cubic-bezier(.6,0,.8,.4) forwards !important; }
     @keyframes tileslide { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
     @keyframes tilerise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { :root.ccm-embed.ctl-open .tilepanel { animation: none; } }
@@ -1073,7 +1053,7 @@
     /* a desktop pane (ws-pick-desk, 2026-12-01): the corner button's list is a dropdown under it; the gear's panel has no list */
     :root.ccm-embed.pick-pop .tilepanel { display: block; position: fixed; top: 34px; right: 8px; left: auto; bottom: auto; width: min(300px, calc(100vw - 16px)); height: auto;
       max-height: calc(100vh - 42px); box-sizing: border-box; overflow: auto; z-index: 300; background: #fff; border: 1px solid #cfd5df; border-radius: 8px;
-      box-shadow: 0 10px 28px rgba(16,24,40,.18); padding: 8px; animation: none; }
+      box-shadow: 0 10px 28px rgba(16,24,40,.18); padding: 8px; transform-origin: top right; animation: popdrop .38s cubic-bezier(.2,.8,.2,1); }
     :root.pick-pop .tilepanel .tilepanel-head, :root.pick-pop .tilepanel #chip-strip, :root.pick-pop .tilepanel #controls, :root.pick-pop .tilepanel .tp-label,
     :root.pick-pop .tilepanel .tilefull { display: none !important; }
     :root.pick-pop .tilepanel #series-panel { border: 0; }
@@ -1116,7 +1096,7 @@
     :root.ccm-gear.ctl-open .tilepanel { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--sheet, 56%); box-sizing: border-box;
       z-index: 300; background: #fff; border-top: 1px solid #cfd5df; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(16,24,40,.22);
       padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-      animation: sheetrise .4s cubic-bezier(.2,.8,.2,1); }
+      animation: sheetrise .38s cubic-bezier(.2,.8,.2,1); }
     :root.ccm-gear.ctl-open.ctl-bottom #fred-app { padding-bottom: calc(var(--sheet, 56%) + 16px); }   /* so the chart can come up clear of the sheet */
     :root.ccm-gear.ctl-right .tilepanel { left: auto; top: 0; height: auto; width: min(330px, 56%); border-radius: 0; border-top: 0; border-left: 1px solid #cfd5df; animation-name: sheetside; }
     :root.ccm-gear.ctl-right #export-region { padding-right: calc(min(330px, 56%) + 10px); }
@@ -1136,6 +1116,128 @@
       .export-btn, #toast { display: none !important; }
       #chart-source { border-top: 1px solid #e8e8e8; padding-top: 8px; margin-top: 6px; }
     }
+
+    /* ── The look (2026-12-12, roadmap row 1.6): the page reads like the Auto and Credit Card pages ── */
+    .series-group.cat-hidden { display: none; }
+    #catchips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+    #catchips button { font: inherit; font-size: 12px; color: #5b6472; background: #fff; border: 1px solid #d5d9e0; border-radius: 999px; padding: 3px 10px; cursor: pointer; flex: none; }
+    #catchips button.on { background: #e8eefb; border-color: #b9c9ee; color: #0034a5; font-weight: 600; }
+    :root.ccm-embed #catchips { display: none; }
+    /* the chart's card: headline, caption, short source line with the logo */
+    :root.ccm-look #export-region { position: relative; }
+    :root.ccm-look #export-region::before { content: ""; display: block; width: 38px; height: 5px; background: #0034a5; margin: 0 0 10px; }
+    :root.ccm-look #chart-title { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; color: #1a202e; text-align: left; margin: 0 0 8px; max-width: 660px; }
+    :root.ccm-look #chart-title.xlabel { font-size: 22px; max-width: none; }
+    :root.ccm-look #chart-subtitle { font-size: 16px; color: #5b6472; text-align: left; margin: 0 0 12px; }
+    :root.ccm-look #chart-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; border-top: 1px solid #e4e6ea; margin: 10px 0 0; padding: 10px 0 0; font-size: 13px; color: #8b919c; text-align: left; font-style: normal; }
+    :root.ccm-look #chart-source .xsrc { flex: 1 1 0; min-width: 0; }
+    :root.ccm-look #chart-source .xlogo { flex: none; height: 30px; width: auto; }
+    :root.ccm-look #chart-source .xnotes { font: inherit; color: #5b6472; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+    :root.ccm-look #chart-source .xfull { display: none; flex: 1 1 100%; }
+    :root.ccm-look #chart-source .xfull > span { display: block; margin: 0; }
+    :root.ccm-look #vis-container.xopen #chart-source .xfull { display: block; }
+    :root.ccm-look #vis-container:not(.xopen) #chart-next-release, :root.ccm-look #vis-container:not(.xopen) #chart-description { display: none; }
+    :root.ccm-look #chart-next-release, :root.ccm-look #chart-description { text-align: left; }
+    :root.ccm-desk #chart-next-release, :root.ccm-desk #chart-description { padding-left: 0; }
+    /* a desktop: the series is the heading; the tools sit at the card's corner; the range is in view */
+    :root.ccm-desk #fred-app { position: relative; }
+    :root.ccm-desk #fred-header { display: block; padding: 20px 24px 0; border: 0; background: none; }
+    #xhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+    #xhead h1 { font-size: 27px; font-weight: 700; letter-spacing: -.01em; color: #1a202e; margin: 0; flex: none; cursor: pointer; }
+    #xhead h1.xmulti::before { content: ""; display: inline-block; width: 16px; height: 4px; border-radius: 2px; background: var(--xc, transparent); vertical-align: middle; margin: 0 8px 4px 0; }
+    #xpick { width: 28px; height: 28px; padding: 0; border: 1px solid #cfd5df; border-radius: 6px; background: #fff; color: #1a202e; display: inline-grid; place-items: center; cursor: pointer; }
+    #xpick:hover, #xcmp:hover { background: #eef2fb; }
+    :root.pick-pop.pick-swap #xpick { background: #e8eefb; border-color: #b9c9ee; }
+    :root.pick-pop.pick-swap #xpick svg { transform: rotate(180deg); }
+    #xpick svg { transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+    #xcmp { font: inherit; font-size: 14px; font-weight: 500; color: #1a202e; background: #fff; border: 1px dashed #b9c0cc; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+    :root.pick-pop:not(.pick-swap) #xcmp { background: #e8eefb; border-color: #b9c9ee; border-style: solid; }
+    #xpick:focus-visible, #xcmp:focus-visible, #xrange button:focus-visible, #catchips button:focus-visible { outline: 2px solid #0034a5; outline-offset: 1px; }
+    #xchips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+    #xchips:empty { display: none; }
+    .xchip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #d5d9e0; border-radius: 6px; padding: 4px 6px 4px 9px; font-size: 14px; font-weight: 500; color: #1a202e; background: #fff; }
+    .xchip i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+    .xchip .xx { border: 0; background: none; color: #8b919c; font-size: 17px; line-height: 1; padding: 0 3px; cursor: pointer; border-radius: 4px; }
+    .xchip .xx:hover { color: #b3261e; background: #fdecea; }
+    #xctx { font-size: 14px; color: #5b6472; margin: 6px 0 12px; }
+    #xctx b { color: #1a202e; font-weight: 600; }
+    :root.ccm-desk #category-tabs { padding: 0 24px; margin: 0; }
+    :root.ccm-desk #fred-main { display: block; padding: 0 24px 24px; }
+    :root.ccm-desk #chart-panel { display: block; width: auto; padding: 0; }
+    :root.ccm-desk #export-region { border: 1px solid #e4e6ea; border-top: 0; border-radius: 0 0 8px 8px; padding: 18px 16px 14px; }
+    :root.ccm-desk.ctl-right #export-region { padding-right: 16px; }
+    :root.ccm-desk #chart-title, :root.ccm-desk #chart-subtitle { padding-left: 0; padding-right: 190px; }
+    #xtools { position: absolute; top: 18px; right: 16px; display: flex; align-items: center; gap: 8px; z-index: 2; }
+    #xtools .wlstar-wrap { margin: 0; }
+    #xtools .wlstar { width: 34px; height: 34px; border: 1px solid #cfd5df; border-radius: 6px; background: #fff; }
+    :root.ccm-desk:not(.ccm-embed) #xtools #tilectl { position: static; width: auto; height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; border-radius: 6px; }
+    :root.ccm-desk #tilectl .xcl { display: inline; }
+    #tilectl .xcl { display: none; }
+    :root.ccm-desk .tilebar { padding: 0; margin: 0 0 8px; }
+    :root.ccm-desk .tilebar.xone { display: none; }
+    :root.ccm-desk #tileadd { display: none; }
+    :root.ccm-desk .tchip { font-size: 13px; }
+    #xrange { display: flex; gap: 6px; margin: 0 0 6px; }
+    #xrange[hidden] { display: none; }
+    #xrange button { font: inherit; font-size: 12.5px; color: #5b6472; background: #fff; border: 1px solid #cfd5df; border-radius: 999px; padding: 3px 13px; cursor: pointer; }
+    #xrange button:hover { background: #eef2fb; }
+    #xrange button.on { background: #2f5fb3; border-color: #2f5fb3; color: #fff; font-weight: 600; }
+    :root.ccm-desk #table-footer { padding-left: 0; padding-right: 0; }
+    /* a desktop's picker: the list unfolds under the heading. Swapping, a row is a choice, so it has no box. */
+    @keyframes popdrop { from { opacity: 0; transform: translateY(-10px) scaleY(.6); } to { opacity: 1; transform: none; } }
+    :root.ccm-desk.pick-pop .tilepanel { display: block; position: absolute; top: var(--poptop, 96px); left: 24px; right: auto; bottom: auto; width: 380px; height: auto; max-height: min(64vh, 560px);
+      overflow-y: auto; background: #fff; border: 1px solid #cfd5df; border-radius: 10px; box-shadow: 0 12px 34px rgba(20,30,60,.18); padding: 12px; z-index: 400;
+      transform-origin: top left; animation: popdrop .38s cubic-bezier(.2,.8,.2,1); }
+    :root.ccm-desk.pick-pop .tilepanel #tphandle { display: none; }
+    :root.ccm-desk .tilepanel .search-row { position: static; margin: 0 0 8px; padding: 0; }
+    :root.ccm-desk .tilepanel #series-search { font-size: 14px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+    :root.ccm-desk .tilepanel #series-list { max-height: none; overflow: visible; }
+    :root.ccm-desk .tilepanel .series-item { padding: 5px 6px; border-radius: 5px; font-size: 14px; }
+    :root.ccm-desk .tilepanel .series-item:hover { background: #f3f6fc; }
+    :root.ccm-desk.pick-swap .tilepanel .series-item input { position: absolute; opacity: 0; pointer-events: none; }
+    :root.ccm-desk.pick-swap .tilepanel .series-item:has(input:checked) { background: #eef3fd; font-weight: 600; }
+    :root.ccm-desk.pick-swap .tilepanel .series-item label { cursor: pointer; flex: 1; }
+    /* a desktop's Customize: the settings slide in from the right and the chart redraws beside them */
+    :root.ccm-desk.ctl-open .tilepanel { display: block; position: fixed; top: var(--ptop, 0px); right: 0; bottom: 0; left: auto; width: 340px; height: auto; box-sizing: border-box;
+      background: #fff; border-left: 1px solid #cfd5df; border-top: 0; border-radius: 0; box-shadow: -12px 0 30px rgba(20,30,60,.16); padding: 10px 16px 16px; overflow-y: auto; z-index: 300;
+      animation: sheetside .38s cubic-bezier(.2,.8,.2,1); }
+    :root.ccm-desk.ctl-open #fred-app { padding-right: 340px; }
+    :root.ccm-desk .tilepanel-head { font-size: 16px; }
+    :root.ccm-desk .tilepanel #controls .ctrl-group { gap: 6px; }
+    @media (prefers-reduced-motion: reduce) { :root.ccm-desk.pick-pop .tilepanel, :root.ccm-desk.ctl-open .tilepanel { animation: none; } }
+    /* a phone: the headline, and a sheet that is mostly the list of series */
+    :root.ccm-look:not(.ccm-desk) #fred-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; }
+    :root.ccm-look:not(.ccm-desk) #export-region { padding-top: 12px; }
+    :root.ccm-look:not(.ccm-desk) #export-region::before { width: 30px; height: 4px; margin: 0 14px 8px; }
+    :root.ccm-look:not(.ccm-desk) #chart-title { font-size: 20px; margin-bottom: 5px; }
+    :root.ccm-look:not(.ccm-desk) #chart-title.xlabel { font-size: 18px; }
+    :root.ccm-look:not(.ccm-desk) #chart-subtitle { font-size: 13.5px; margin-bottom: 8px; }
+    :root.ccm-look:not(.ccm-desk) #chart-source { font-size: 12px; gap: 6px 8px; margin: 8px 14px 0; }
+    :root.ccm-look:not(.ccm-desk) #chart-source .xlogo { height: 26px; }
+    :root.ccm-look:not(.ccm-desk):not(.ctl-right) #tilectl { top: 24px; }      /* on the headline's first line, under the accent bar */
+    #tphandle { display: none; }
+    :root.ccm-look:not(.ccm-desk).ctl-open .tilepanel { display: flex; flex-direction: column; padding: 0; overflow: hidden; transition: height .38s cubic-bezier(.2,.8,.2,1); }
+    :root.ccm-look:not(.ccm-desk).ctl-open.ctl-bottom .tilepanel { border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(20,30,60,.22); }
+    :root.ccm-look:not(.ccm-desk).ctl-bottom #tphandle { display: grid; place-items: center; flex: none; padding: 8px 0 2px; cursor: pointer; touch-action: none; }
+    #tphandle i { display: block; width: 42px; height: 5px; border-radius: 3px; background: #c5cbd6; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel > * { flex: none; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel-head { position: static; margin: 0; padding: 4px 14px 8px; font-size: 16px; border-bottom: 1px solid #e4e6ea; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel .tp-label, :root.ccm-look:not(.ccm-desk) .tilepanel .tpjump { display: none !important; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #chip-strip { padding: 7px 14px; border-bottom: 1px solid #eef0f3; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #controls { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 14px; border-bottom: 1px solid #eef0f3; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #controls .ctrl-group { flex-wrap: nowrap; gap: 4px; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #controls button { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #series-panel { flex: 1 1 0 !important; min-height: 0; display: flex !important; flex-direction: column; padding: 0 !important; border: 0; max-height: none !important; height: auto !important; overflow: hidden !important; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel .search-row { position: static; margin: 0; padding: 8px 14px 6px; flex: none; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #series-search { font-size: 16px; padding: 7px 10px; }
+    :root.ccm-look:not(.ccm-desk) #catchips { flex: none; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0; padding: 0 14px 8px; border-bottom: 1px solid #e4e6ea; scrollbar-width: none; }
+    :root.ccm-look:not(.ccm-desk) #catchips::-webkit-scrollbar { display: none; }
+    :root.ccm-look:not(.ccm-desk) #catchips button { font-size: 12.5px; padding: 4px 10px; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel #series-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 14px 16px; max-height: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel .series-item { padding: 10px 2px; font-size: 15px; border-bottom: 1px solid #eef0f3; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel .series-item input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel .series-group-hdr { padding-top: 10px; }
+    @media (prefers-reduced-motion: reduce) { :root.ccm-look:not(.ccm-desk).ctl-open .tilepanel { transition: none; } }
   </style>
   <script data-goatcounter="https://consumercreditmatters.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -1220,13 +1322,6 @@
           <button class="bar-btn" data-layout="stacked">Stacked</button>
         </div>
 
-        <div class="ctrl-group" id="suggested-views-group">
-          <span class="ctrl-label">Views:</span>
-          <select id="suggested-views-select" class="curated-views-select" aria-label="Curated views">
-            <option value="">— Curated Views —</option>
-          </select>
-        </div>
-
         <div class="ctrl-group" id="view-group">
           <span class="ctrl-label">View:</span>
           <button class="view-btn active" data-view="chart">Chart</button>
@@ -1256,8 +1351,8 @@
               <polyline points="15 7 21 7 21 13"></polyline>
               <line x1="3" y1="21" x2="21" y2="21"></line>
             </svg>
-            <div class="no-series-primary">Select a series from the list, or search across all categories.</div>
-            <div class="no-series-secondary">Date range, data transforms, recession shading, and curated views are in the toolbar above.</div>
+            <div class="no-series-primary">Choose a series to chart, or search across all categories.</div>
+            <div class="no-series-secondary">The date range, the data transforms and the recession shading are behind Customize.</div>
             <div class="no-series-count" id="no-series-count"></div>
           </div>
           <div id="chart-source"></div>
@@ -1705,7 +1800,6 @@ const state = {
   markAssignment: new Map(),   // sid -> "line" | "bar"  (primary layer)
   secondaryLayers: new Map(),  // sid -> {transform, mark, axis}
   transformAssignment: new Map(),  // sid -> per-series transform override
-  activeViewName: null,           // name of currently active suggested view (for title)
   transform: "lin",
   dateRange: "all",     // "all" | "120" | "60" | "12" | "custom"
   customStart: null,
@@ -1722,91 +1816,6 @@ const state = {
   })(),
 };
 
-// ── Suggested Views ─────────────────────────────────────────────────────
-const SUGGESTED_VIEWS = [
-  {name:"Labor Market Pulse", series:[
-    {id:"UNRATE",axis:"left",mark:"line",transform:"lin"},
-    {id:"PAYEMS",axis:"right",mark:"bar",transform:"chg"}], range:"60"},
-  {name:"Labor Market Breadth", series:[
-    {id:"JTSJOL",axis:"right",mark:"line",transform:"lin"},
-    {id:"JTSQUR",axis:"right",mark:"line",transform:"lin"},
-    {id:"ICSA",axis:"left",mark:"line",transform:"lin"},
-    {id:"CCSA",axis:"left",mark:"line",transform:"lin"}], range:"60"},
-  {name:"Wage & Productivity", series:[
-    {id:"CES0500000003",axis:"left",mark:"line",transform:"pc1"},
-    {id:"OPHNFB",axis:"right",mark:"line",transform:"pc1"}], range:"60"},
-  {name:"SLOOS Demand", series:[
-    {id:"DEMCC",axis:"left",mark:"bar",transform:"lin"},
-    {id:"DEMAUTO",axis:"left",mark:"bar",transform:"lin"},
-    {id:"DEMOTHCONS",axis:"left",mark:"bar",transform:"lin"}], range:"120"},
-  {name:"SLOOS Standards", series:[
-    {id:"DRTSCLCC",axis:"left",mark:"bar",transform:"lin"},
-    {id:"STDSAUTO",axis:"left",mark:"bar",transform:"lin"},
-    {id:"STDSOTHCONS",axis:"left",mark:"bar",transform:"lin"}], range:"120"},
-  {name:"Headline Inflation", series:[
-    {id:"CPIAUCSL",axis:"left",mark:"line",transform:"pc1"},
-    {id:"CPILFENS",axis:"left",mark:"line",transform:"pc1"},
-    {id:"PCEPILFE",axis:"left",mark:"line",transform:"pc1"}], range:"12"},
-  {name:"Fed vs Inflation", series:[
-    {id:"DFF",axis:"left",mark:"line",transform:"lin"},
-    {id:"CPIAUCSL",axis:"right",mark:"line",transform:"pc1"}], range:"60"},
-  {name:"Credit Stress", series:[
-    {id:"DRCCLACBS",axis:"left",mark:"line",transform:"lin"},
-    {id:"CORCCACBS",axis:"left",mark:"line",transform:"lin"},
-    {id:"DROCLACBS",axis:"left",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Auto Market Health", series:[
-    {id:"ALTSALES",axis:"left",mark:"line",transform:"lin"},
-    {id:"AISRSA",axis:"right",mark:"line",transform:"lin"}], range:"60"},
-  {name:"Auto CPI Components", series:[
-    {id:"CUSR0000SETA01",axis:"left",mark:"line",transform:"pc1"},
-    {id:"CUSR0000SETA02",axis:"left",mark:"line",transform:"pc1"},
-    {id:"CUSR0000SETD",axis:"left",mark:"line",transform:"pc1"}], range:"60"},
-  {name:"Housing Affordability", series:[
-    {id:"MORTGAGE30US",axis:"left",mark:"line",transform:"lin"},
-    {id:"HOSMEDUSM052N",axis:"right",mark:"line",transform:"pc1"},
-    {id:"FIXHAI",axis:"right",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Home Sales & Supply", series:[
-    {id:"EXHOSLUSM495S",axis:"left",mark:"line",transform:"lin"},
-    {id:"HOSSUPUSM673N",axis:"right",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Home Price Indices", series:[
-    {id:"SPCS20RSA",axis:"left",mark:"line",transform:"pc1"},
-    {id:"HPIPONM226S",axis:"left",mark:"line",transform:"pc1"}], range:"120"},
-  {name:"Yield & Credit Spreads", series:[
-    {id:"T10Y2Y",axis:"left",mark:"line",transform:"lin"},
-    {id:"BAA10Y",axis:"left",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Consumer Spending & Saving", series:[
-    {id:"PCEC96",axis:"left",mark:"line",transform:"pc1"},
-    {id:"PSAVERT",axis:"right",mark:"line",transform:"lin"}], range:"60"},
-  {name:"Consumer Sentiment", series:[
-    {id:"UMCSENT",axis:"left",mark:"line",transform:"lin"}], range:"120"},
-  {name:"GDP & Activity", series:[
-    {id:"A191RL1Q225SBEA",axis:"left",mark:"bar",transform:"lin"},
-    {id:"CFNAI",axis:"right",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Recession Dashboard", series:[
-    {id:"SAHMREALTIME",axis:"left",mark:"line",transform:"lin"},
-    {id:"RECPROUSM156N",axis:"left",mark:"line",transform:"lin"},
-    {id:"USREC",axis:"left",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Labor Market Slack", series:[
-    {id:"U6RATE",axis:"left",mark:"line",transform:"lin"},
-    {id:"UEMP27OV",axis:"right",mark:"line",transform:"lin"},
-    {id:"LNS12600000",axis:"right",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Sector Payrolls", series:[
-    {id:"USGOVT",axis:"left",mark:"bar",transform:"chg"},
-    {id:"MANEMP",axis:"left",mark:"bar",transform:"chg"},
-    {id:"USCONS",axis:"left",mark:"bar",transform:"chg"},
-    {id:"USFIRE",axis:"left",mark:"bar",transform:"chg"}], range:"60"},
-  {name:"Participation Deep Dive", series:[
-    {id:"CIVPART",axis:"left",mark:"line",transform:"lin"},
-    {id:"LNS11300060",axis:"right",mark:"line",transform:"lin"},
-    {id:"EMRATIO",axis:"left",mark:"line",transform:"lin"}], range:"120"},
-  {name:"Oil & Auto Nexus", series:[
-    {id:"DCOILWTICO",axis:"left",mark:"line",transform:"lin"},
-    {id:"ALTSALES",axis:"right",mark:"line",transform:"lin"},
-    {id:"CUSR0000SETA01",axis:"right",mark:"line",transform:"pc1"}], range:"60"},
-  {name:"Sahm Rule & Unemployment", series:[
-    {id:"SAHMREALTIME",axis:"left",mark:"line",transform:"lin"},
-    {id:"UNRATE",axis:"left",mark:"line",transform:"lin"}], range:"60"},
-];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Deep-link URL for the current view — consumed by share.js "Copy link".
@@ -1902,7 +1911,7 @@ function init() {
     if (IS_TILE && DASHBOARD_DATA.series.UNRATE && ALL_CATS.includes("Labor Market")) {
       state.selected.add("UNRATE"); state.axisAssignment.set("UNRATE", "left");
       activateCategory("Labor Market");
-    } else if (IS_PHONE && DASHBOARD_DATA.series.UNRATE) {
+    } else if (IS_LOOK && DASHBOARD_DATA.series.UNRATE) {
       state.selected.add("UNRATE"); state.axisAssignment.set("UNRATE", "left");
       activateCategory(ALL_CAT);
     } else activateCategory(ALL_CAT);
@@ -1929,55 +1938,6 @@ function init() {
   }
   if (_paramSeriesAll.length > 1) renderChips();      // each series the address named has its chip
   if (_paramSeriesAll.length > 1 || _paramRange || _urlParams.get('rec') === '0') updateChart();
-
-  // Populate suggested views dropdown
-  const _viewsSel = document.getElementById("suggested-views-select");
-  if (_viewsSel) {
-    for (const v of SUGGESTED_VIEWS) {
-      // Only include views whose series are all present in DASHBOARD_DATA
-      if (v.series.every(s => DASHBOARD_DATA.series[s.id])) {
-        const o = document.createElement("option");
-        o.value = v.name; o.textContent = v.name;
-        _viewsSel.appendChild(o);
-      }
-    }
-    _viewsSel.addEventListener("change", function() {
-      const view = SUGGESTED_VIEWS.find(v => v.name === this.value);
-      if (!view) return;
-      // Clear current selections
-      state.selected.clear();
-      state.axisAssignment.clear();
-      state.markAssignment.clear();
-      state.secondaryLayers.clear();
-      state.transformAssignment.clear();
-      // Apply view settings
-      state.activeViewName = view.name;
-      for (const s of view.series) {
-        state.selected.add(s.id);
-        state.axisAssignment.set(s.id, s.axis);
-        state.markAssignment.set(s.id, s.mark);
-        state.transformAssignment.set(s.id, s.transform);
-      }
-      state.transform = view.series[0].transform;
-      state.dateRange = view.range;
-      // Update range button UI
-      for (const btn of document.querySelectorAll(".preset-btn"))
-        btn.classList.toggle("active", btn.dataset.months === view.range);
-      document.getElementById("custom-date-group").style.display = "none";
-      // Find correct category tab (use the first series' category)
-      const firstInfo = DASHBOARD_DATA.series[view.series[0].id];
-      if (firstInfo) {
-        // Don't re-activate category if it would clear our selections
-        // Just rebuild the checkbox UI for the active category
-        buildSeriesList(state.category);
-      }
-      updateTransformOptions();
-      renderChips();
-      updateChart();
-      // Reset dropdown to placeholder after applying
-      this.selectedIndex = 0;
-    });
-  }
 
   // Series search — filters the visible list to substring matches against
   // each row's label text. Replaces the old All / None buttons; with so many
@@ -2012,7 +1972,6 @@ function init() {
     state.markAssignment.clear();
     state.secondaryLayers.clear();
     state.transformAssignment.clear();
-    state.activeViewName = null;
     document.querySelectorAll(".series-cb").forEach(cb => { cb.checked = false; });
     state.normalize = false;
     state.barLayout = "grouped";
@@ -2122,7 +2081,7 @@ function buildCategoryTabs() {
     btn.className = "cat-tab";
     btn.textContent = cat;
     btn.dataset.cat = cat;
-    btn.addEventListener("click", () => activateCategory(cat));
+    btn.addEventListener("click", () => IS_DESK ? lookPickCat(cat) : activateCategory(cat));
     container.appendChild(btn);
   }
 }
@@ -2136,10 +2095,10 @@ function _applyViewMode() {
     b.classList.toggle("active", b.dataset.view === state.cpiView);
   });
   // The breakdown table is static — series chips, transforms, range, recessions
-  // and curated views have no effect on it, so grey them out to avoid implying
+  // have no effect on it, so grey them out to avoid implying
   // interactivity. The Chart/Breakdown toggle and category tabs stay live.
   ["chip-strip", "range-group", "custom-date-group",
-   "recession-toggle-group", "suggested-views-group"].forEach(id => {
+   "recession-toggle-group"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle("bd-disabled", isBreakdown);
   });
@@ -2215,8 +2174,8 @@ function buildSeriesList(cat) {
     cb.dataset.id = sid;
     cb.checked = state.selected.has(sid);
     cb.addEventListener("change", () => {
+      if (lookSwapping()) lookSolo(sid, cb);      // chosen from the heading: this series replaces what is drawn
       if (IS_GEAR && !cb.checked && state.selected.size === 1 && state.selected.has(sid)) { cb.checked = true; return; }   // a tile keeps its last series
-      state.activeViewName = null;
       if (cb.checked) {
         state.selected.add(sid);
         // Route to a transform-compatible axis. If the series already has an
@@ -2248,13 +2207,15 @@ function buildSeriesList(cat) {
       updateTransformOptions();
       renderChips();
       updateChart();
+      if (lookSwapping()) closeTilePop();
     });
 
     const lbl = document.createElement("label");
     lbl.textContent = info.short_label || info.title || sid;
     cb.id = "series-cb-" + sid; lbl.htmlFor = cb.id;        // the label names the checkbox
     lbl.title = info.title || sid;
-    lbl.addEventListener("click", () => cb.click());
+    // (the label names the checkbox, so a press on it already toggles the box; a second listener that
+    //  pressed the box again undid it, and a press on a series' name did nothing: fixed 2026-12-12)
 
     item.appendChild(cb);
     item.appendChild(lbl);
@@ -2343,7 +2304,7 @@ function updateTransformOptions() {
 // to a compatible axis when possible and warn the user when an explicit action
 // creates a conflict.
 //
-// Curated views and deep-links bypass this (they're trusted, explicit intents).
+// Deep-links bypass this (they're trusted, explicit intents).
 // Secondary transform layers on the same series are not modeled here.
 // ─────────────────────────────────────────────────────────────────────────────
 function effectiveTransform(sid) {
@@ -3060,7 +3021,7 @@ function buildSpec(datasets) {
   // above: in dual-axis charts each layer gets its own y, so the rule may
   // not align with the primary data scale. In practice users land here
   // either on a single-series chart (rule renders at the right place) or
-  // on a curated view we author (we put both series on the same axis).
+  // on a view we author (we put both series on the same axis).
   for (const sid of state.selected) {
     const _info = DASHBOARD_DATA.series[sid];
     if (!_info || !Array.isArray(_info.thresholds) || _info.thresholds.length === 0) continue;
@@ -3180,7 +3141,7 @@ const WL_STAR_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden
 let _wlApi = null, _wlAsked = false;
 function wlChart() { return location.search.replace(/^[?]/, "").split("&").filter(p => p && !/^embed=/.test(p)).join("&"); }
 function wlSubject() { const s = _wlApi ? _wlApi.subjects("macro", wlChart()) : []; return s[0] || null; }
-function wlName() { const t = document.getElementById("chart-title"); return t ? (t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent : t.textContent).trim() : "this series"; }
+function wlName() { if (_lookLabel) return _lookLabel; const t = document.getElementById("chart-title"); return t ? (t.firstChild && t.firstChild.nodeType === 3 ? t.firstChild.textContent : t.textContent).trim() : "this series"; }
 function paintWlStar() {
   const b = document.querySelector(".wlstar"); if (!b || !_wlApi) return;
   const sub = wlSubject(); b.hidden = !sub; if (!sub) return;
@@ -3191,7 +3152,7 @@ function paintWlStar() {
 function wlToast(text) { try { if (window.CCMWatch && window.CCMWatch.toast) window.CCMWatch.toast(text, "/"); } catch (e) {} }
 function addOvLink(sourceEl) {
   if (document.documentElement.classList.contains("ccm-embed") || /[?&]embed=1(&|$)/.test(location.search)) return;
-  const h = document.getElementById("chart-title"); if (!h) return;
+  const h = document.getElementById("xtools") || document.getElementById("chart-title"); if (!h) return;
   let w = addOvLink._w;
   if (!w) {
     w = addOvLink._w = document.createElement("span"); w.className = "wlstar-wrap"; w.setAttribute("data-html2canvas-ignore", "");
@@ -3203,7 +3164,7 @@ function addOvLink(sourceEl) {
     w.appendChild(b);
     document.addEventListener("ccm-watch-change", () => setTimeout(paintWlStar, 0));
   }
-  if (w.parentNode !== h) h.appendChild(w);       // the title is written afresh at each draw
+  if (w.parentNode !== h) h.insertBefore(w, h.id === "xtools" ? h.firstChild : null);       // the title is written afresh at each draw
   if (_wlApi) { paintWlStar(); return; }
   if (_wlAsked) return; _wlAsked = true;
   const go = () => window.CCMWatchlist.forChart().then(m => { _wlApi = m; paintWlStar(); }).catch(() => {});
@@ -3218,6 +3179,7 @@ function updateChartMeta() {
   const nextRelEl  = document.getElementById("chart-next-release");
   const descEl     = document.getElementById("chart-description");
   if (!titleEl || !sourceEl) return;
+  if (IS_LOOK) lookTop();
 
   const sids = [...state.selected];
   if (sids.length === 0) {
@@ -3239,17 +3201,7 @@ function updateChartMeta() {
 
   // ── Title / Subtitle ──────────────────────────────────────────────────────
   let title, subtitle = "";
-  if (state.activeViewName) {
-    // Suggested view active: view name is the title, series names are subtitle
-    title = state.activeViewName;
-    subtitle = sids.map(sid => {
-      const info = DASHBOARD_DATA.nyfed[sid] || DASHBOARD_DATA.series[sid];
-      const name = info ? (info.short_label || info.title || sid) : sid;
-      const t = DASHBOARD_DATA.nyfed[sid] ? "lin" : (state.transformAssignment.get(sid) || state.transform);
-      const tLabel = (t && t !== "lin") ? " (" + (TRANSFORM_LABELS[t] || t) + ")" : "";
-      return name + tLabel;
-    }).join("  ·  ");
-  } else {
+  {
     if (sids.length === 1) {
       const info = DASHBOARD_DATA.nyfed[sids[0]] || DASHBOARD_DATA.series[sids[0]];
       title = info ? (info.label || info.title || sids[0]) : sids[0];
@@ -3276,6 +3228,7 @@ function updateChartMeta() {
   }
   titleEl.textContent = title;
   subtitleEl.textContent = subtitle;
+  if (IS_LOOK) lookTitle(titleEl, title, sids);
 
   // ── Source footnote ────────────────────────────────────────────────────────
   const sources = [];
@@ -3297,7 +3250,7 @@ function updateChartMeta() {
     .map(n => '<span class="source-note">' + _escFootnote(n) + '</span>')
     .join('');
   if (sourceText || recHtml || noteHtml) {
-    sourceEl.innerHTML = _escFootnote(sourceText) + recHtml + noteHtml;
+    sourceEl.innerHTML = IS_LOOK ? lookSource(sources, recHtml, noteHtml) : _escFootnote(sourceText) + recHtml + noteHtml;
   } else {
     sourceEl.textContent = "";
   }
@@ -3544,7 +3497,7 @@ function _drawChart() {
 // After the reader changes anything, the address is rewritten (no reload, no
 // history entry) to the dashboard's own deep link — the scheme init() reads
 // (?cat, ?series, ?t, ?view) plus the range, the recession shading and the
-// curated view — so a copied address reopens this chart. Defaults are left
+// — so a copied address reopens this chart. Defaults are left
 // out. Quiet until init() has applied the address the reader arrived with.
 var _addressReady = false;
 function syncAddress() {
@@ -3561,7 +3514,6 @@ function syncAddress() {
     }
     if (!state.showRecessions) qs.set("rec", "0");
     if (state.cpiView === "breakdown") qs.set("view", "breakdown");
-    if (state.activeViewName) qs.set("cv", state.activeViewName);
     var str = qs.toString().replace(/%2C/g, ",");
     // A workspace tile keeps its flag (a reload stays a tile) and tells the workspace its settings.
     history.replaceState(null, "", location.pathname + (str || IS_TILE ? "?" + str + (IS_TILE ? (str ? "&" : "") + "embed=1" : "") : ""));
@@ -3619,12 +3571,12 @@ function renderTable() {
 // "Year-over-Year % Change"), unless the title already says it.
 function chartCaption() {
   const sub = document.getElementById("chart-subtitle"), title = (document.getElementById("chart-title") || {}).textContent || "";
+  if (IS_LOOK && _lookHead && sub && state.cpiView !== "breakdown") { sub.textContent = lookCaption(); return; }
   if (!sub || !_axisCaption || state.cpiView === "breakdown") return;
   if (title.toLowerCase().includes(_axisCaption.toLowerCase())) return;
   sub.textContent = sub.textContent ? sub.textContent + "  ·  " + _axisCaption : _axisCaption;
 }
 function removeSeries(sid) {      // a chip's × (the strip's, and a workspace tile's)
-  state.activeViewName = null;
   state.selected.delete(sid);
   state.axisAssignment.delete(sid);
   state.markAssignment.delete(sid);
@@ -3877,26 +3829,22 @@ if (IS_TILE) document.addEventListener("DOMContentLoaded", () => { document.docu
 // screen, holding the series in the chart, the search list and the settings. Five rows of
 // controls used to stand above the chart. Decided at load: a phone does not become a desktop.
 const IS_PHONE = !IS_TILE && window.matchMedia("(max-width: 640px), (max-width: 1000px) and (pointer: coarse)").matches;
-const IS_GEAR = IS_TILE || IS_PHONE;          // chips for a legend, the controls in the gear's panel
-if (IS_PHONE) document.documentElement.classList.add("ccm-gear");
+// The look (2026-12-12, roadmap row 1.6): the page itself, phone or desktop, reads like the Auto
+// and Credit Card pages. A desktop no longer has the list down its left side and a toolbar: the
+// series is the page's heading and its picker, and the settings are behind Customize.
+const IS_LOOK = !IS_TILE;
+const IS_DESK = IS_LOOK && !IS_PHONE;
+const IS_GEAR = true;                         // every form of the page: chips for a legend, the controls in the gear's panel
+if (IS_LOOK) document.documentElement.classList.add("ccm-gear", "ccm-look");
+if (IS_DESK) document.documentElement.classList.add("ccm-desk", "ws-pick-desk");
 const phoneSideways = () => window.innerWidth > window.innerHeight && window.innerHeight <= 500;
-// The chart is brought to the top of the screen and the sheet takes what is left beneath it
-// (never under 40% of the screen), so the reader watches the chart change.
+// The sheet takes 88% of the screen (2026-12-12; it took 40% to 70% and the list of series showed two
+// rows). Its handle drops it to half height, where the chart shows above it (lookSetup).
 function phoneSheet() {
-  const root = document.documentElement, r = document.getElementById("export-region"), v = document.getElementById("vis-container");
-  if (phoneSideways() || !r || !v) { root.style.removeProperty("--sheet"); return; }
-  const H = window.innerHeight;
-  root.style.setProperty("--sheet", Math.round(H * 0.7) + "px");      // room to scroll first (the page ends in the sheet's height)
-  r.scrollIntoView({ block: "start", behavior: "auto" });
-  // The plot is 320px tall on a phone: with the title and chips above it, more than a 40% sheet
-  // leaves. While the sheet is open the plot takes the room there is and is redrawn; closing restores it.
-  const room = Math.round(H * 0.6 - v.getBoundingClientRect().top - 48);     // 48: the dates under the plot
-  if (room < 320) {
-    _phonePlotH = Math.max(150, room); if (TILE_BOX) TILE_BOX.resized = true;
-    root.style.setProperty("--sheet", Math.round(H * 0.4) + "px"); updateChart(); return;
-  }
-  const left = H - v.getBoundingClientRect().bottom - 8;
-  root.style.setProperty("--sheet", Math.round(Math.max(H * 0.4, Math.min(left, H * 0.7))) + "px");
+  const root = document.documentElement;
+  root.classList.remove("sheet-half");
+  if (phoneSideways()) { root.style.removeProperty("--sheet"); return; }
+  root.style.setProperty("--sheet", Math.round(window.innerHeight * 0.88) + "px");
 }
 let _phonePlotH = 0;
 const TILE_PANEL_W = 310;
@@ -3933,7 +3881,7 @@ let _tileClosing = false;
 window.ccmTileClosing = function () {
   if (!TILE_BOX || _tileClosing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
   _tileClosing = true; document.documentElement.classList.add("ctl-closing");
-  return IS_TILE && TILE_BOX.side !== "bottom" ? 300 : 400;
+  return 380;      // every panel leaves in the time it takes to arrive
 };
 window.ccmTileBox = function (b) {
   const root = document.documentElement, c = root.classList, was = TILE_BOX;
@@ -3960,6 +3908,7 @@ function tileControls(open, then) {
   const W = window.innerWidth, H = window.innerHeight;
   if (IS_PHONE) { const side = phoneSideways();      // on its side the panel comes in from the right and the chart redraws beside it
     window.ccmTileBox({ x: 0, y: 0, w: W, h: H, side: side ? "right" : "bottom", pw: W, resized: side }); phoneSheet(); return; }
+  if (IS_DESK) lookPanelTop();
   window.ccmTileBox(W >= TILE_PANEL_W + 320 ? { x: 0, y: 0, w: W - TILE_PANEL_W, h: H, side: "right", pw: TILE_PANEL_W, resized: true }
                                             : { x: 0, y: 0, w: W, h: H, side: "bottom", pw: W });
 }
@@ -3968,7 +3917,7 @@ function tileControls(open, then) {
 const tilePickTop = () => document.documentElement.classList.contains("ws-pick-top");
 function tileSheetMode(pick) {
   const on = !!pick && tilePickTop(); document.documentElement.classList.toggle("ctl-pick", on);
-  const h = document.querySelector("#tilepanel .tilepanel-head span"); if (h) h.textContent = on ? "Series" : "Chart controls";
+  const h = document.querySelector("#tilepanel .tilepanel-head span"); if (h) h.textContent = on ? "Series" : (IS_DESK ? "Customize" : "Chart controls");
   const p = document.getElementById("tilepanel"); if (p) p.scrollTop = 0;
 }
 // A desktop pane (ws-pick-desk, 2026-12-01), as on the kit's pages: the corner button lets the list
@@ -3984,7 +3933,7 @@ function openTilePop() {
 }
 function closeTilePop() { document.documentElement.classList.remove("pick-pop"); }
 window.ccmPickClose = closeTilePop;
-document.addEventListener("click", e => { if (tilePopOpen() && !e.target.closest("#tilepanel, #tileadd")) closeTilePop(); }, true);
+document.addEventListener("click", e => { if (tilePopOpen() && !e.target.closest("#tilepanel, #tileadd, #xhead, #category-tabs")) closeTilePop(); }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && tilePopOpen()) closeTilePop(); });
 window.addEventListener("blur", closeTilePop);
 function openTilePicker() {
@@ -4005,16 +3954,17 @@ function setupTile() {
   const put = (label, id) => { const n = document.getElementById(id); if (!n) return;
     const l = document.createElement("div"); l.className = "tp-label"; l.dataset.part = id; l.textContent = label; panel.appendChild(l); panel.appendChild(n); };
   put("In the chart", "chip-strip");
+  if (IS_LOOK) put("Settings", "controls");      // on the page the settings come before the list, which takes the rest of the panel
   // a phone's Overview pane: the gear's sheet has this line in place of the list, and it leads to the list's own sheet
   const jump = document.createElement("button"); jump.type = "button"; jump.id = "tpjump"; jump.className = "tpjump";
   jump.innerHTML = "<b>Series</b> Add or remove <span aria-hidden='true'>›</span>"; jump.onclick = () => openTilePicker();
   panel.appendChild(jump);
   put("Add a series", "series-panel");
-  const tabs = document.getElementById("category-tabs"); if (tabs) tabs.hidden = true;
+  const tabs = document.getElementById("category-tabs"); if (tabs && !IS_DESK) tabs.hidden = true;
   const q = panel.querySelector("#series-search");          // the panel is not in the document yet
   if (q) { q.type = "search"; q.setAttribute("aria-label", "Search series");
            q.placeholder = "Search " + (CAT_MAP[ALL_CAT] || []).length + " series…"; }
-  put("Settings", "controls");
+  if (!IS_LOOK) put("Settings", "controls");
   const full = document.createElement("a"); full.className = "tilefull"; full.id = "tilefull"; full.target = "_top"; full.textContent = "Open the full page ›"; full.href = tileFullHref();
   panel.appendChild(full);
   app.appendChild(panel);
@@ -4028,6 +3978,7 @@ function setupTile() {
   const plot = document.getElementById("vis-container");
   if (plot) plot.addEventListener("click", () => { if (TILE_BOX) tileControls(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && TILE_BOX) tileControls(false); });
+  if (IS_LOOK) lookSetup(panel);
 }
 // The chips are the legend: colour, name, newest value. A chip's × removes its series (the last stays).
 function renderTileChips(datasets) {
@@ -4043,6 +3994,7 @@ function renderTileChips(datasets) {
   }).join("") + '<button type="button" class="tchip tadd tmore" id="tilemore" hidden></button>';
   box.querySelectorAll(".tx").forEach(b => { b.onclick = () => removeSeries(b.dataset.sid); });
   document.getElementById("tileadd").onclick = openTilePicker;
+  if (IS_DESK) box.parentNode.classList.toggle("xone", (datasets || []).length < 2);      // one series: its heading and its end label name it
   // a tile's chips keep to one row: those that do not fit give way to "+N more", which opens the controls
   const more = document.getElementById("tilemore"), chips = [...box.querySelectorAll(".tchip:not(.tadd)")];
   more.onclick = () => tileControls(true);
@@ -4059,17 +4011,239 @@ function tileCaption() {
   const txt = "Next release " + d.toLocaleDateString("en-US", sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" });
   sub.textContent = sub.textContent ? sub.textContent + "  ·  " + txt : txt;
 }
+// ─────────────────────────────────────────────────
+// The look (2026-12-12): what the page adds to the gear's machinery above. On a desktop the series is
+// the page's heading: its arrow lets the list down under it (to swap the series), "+ Compare" lets the
+// same list down to add one, and Customize slides the settings in from the right. On every form of
+// the page one series drawn as a line, at its level or as a change from a year earlier, takes a
+// headline that states a finding, written by the rule of the Auto and Credit Card pages
+// (web/js/kit/core.js, findingHeadline) from the name in HEADLINE_NOUNS (src/config/series.py).
+// Anything else keeps its label as the title.
+// ─────────────────────────────────────────────────
+const HEADLINE_NOUNS = {"CIVPART":"The labor force participation rate","UNRATE":"The unemployment rate","U6RATE":"The U-6 underemployment rate","EMRATIO":"The employment-to-population ratio","PAYEMS":"Nonfarm payrolls|pl","JTSJOL":"Job openings|pl","JTSQUR":"The quits rate","JTSHIR":"The hires rate","JTSLDR":"The layoffs and discharges rate","ICSA":"Initial jobless claims|pl","CCSA":"Continued jobless claims|pl","AWHAETP":"The average workweek","CES0500000003":"Average hourly earnings|pl","OPHNFB":"Nonfarm productivity","UEMP27OV":"The number of long-term unemployed","LNS12600000":"The number of part-time workers","USGOVT":"Government employment","MANEMP":"Manufacturing employment","USCONS":"Construction employment","LNS11300060":"The prime-age labor force participation rate","REVOLSL":"Revolving consumer credit","DRCCLACBS":"The credit card delinquency rate at banks","CORCCACBS":"The credit card charge-off rate at banks","DEMCC":"The net share of banks reporting stronger credit card demand","DRTSCLCC":"The net share of banks tightening credit card standards","DEMOTHCONS":"The net share of banks reporting stronger demand for other consumer loans","STDSOTHCONS":"The net share of banks tightening standards on other consumer loans","ALTSALES":"Light vehicle sales|pl","DTCTLVENANM":"The average new car loan amount","DTCTLVENMNM":"The average new car loan term","AISRSA":"The auto inventory-to-sales ratio","AUINSA":"Auto dealer inventories|pl","STDSAUTO":"The net share of banks tightening auto loan standards","DEMAUTO":"The net share of banks reporting stronger auto loan demand","CUSR0000SETA01":"The CPI for new vehicles","CUSR0000SETA02":"The CPI for used vehicles","CUSR0000SETD":"The CPI for motor vehicle maintenance","CUSR0000SETC":"The CPI for motor vehicle parts","RIFLPBCIANM60NM":"The 60-month new car loan rate","DROCLACBS":"The delinquency rate on other consumer loans at banks","DCOILWTICO":"The price of WTI crude oil","EXHOSLUSM495S":"Existing home sales|pl","PERMIT":"Building permits|pl","MSACSR":"The months' supply of new homes","HOSSUPUSM673N":"The months' supply of existing homes","MSPUS":"The median new home price","HOSMEDUSM052N":"The median existing home price","SPCS20RSA":"The Case-Shiller 20-city home price index","HPIPONM226S":"The FHFA house price index","MDSP":"The mortgage debt service ratio","FIXHAI":"The housing affordability index","MORTGAGE30US":"The 30-year mortgage rate","CPIAUCSL":"Headline CPI","CPIAUCNS":"The CPI, not seasonally adjusted,","CPILFENS":"Core CPI","PCEPI":"The PCE price index","PCEPILFE":"The core PCE price index","DSPIC96":"Real disposable income","PCEC96":"Real consumer spending","RSXFS":"Retail sales|pl","PSAVERT":"The personal saving rate","UMCSENT":"Consumer sentiment","DFF":"The federal funds rate","MORTGAGE15US":"The 15-year mortgage rate","TERMCBAUTO48NS":"The 48-month new car loan rate","TERMCBCCALLNS":"The average credit card interest rate","T10Y2Y":"The 10-year to 2-year Treasury spread","BAA10Y":"The Baa corporate spread","A191RL1Q225SBEA":"Real GDP growth","GDPC1":"Real GDP","INDPRO":"Industrial production","TCU":"Capacity utilization","CFNAI":"The Chicago Fed National Activity Index","SAHMREALTIME":"The Sahm Rule indicator","RECPROUSM156N":"The smoothed recession probability","TOTALSL":"Total consumer credit","NONREVSL":"Non-revolving consumer credit","USFIRE":"Financial services employment","nyfed_auto_p12":"The share of auto loan debt 90+ days delinquent","nyfed_auto_p14":"The flow of auto loan debt into serious delinquency","nyfed_auto_p13":"The flow of auto loan debt into delinquency","nyfed_cc_p12":"The share of credit card debt 90+ days delinquent","nyfed_cc_p14":"The flow of credit card debt into serious delinquency","nyfed_cc_p13":"The flow of credit card debt into delinquency","nyfed_heloc_p12":"The share of HELOC debt 90+ days delinquent","nyfed_heloc_p14":"The flow of HELOC debt into serious delinquency","nyfed_heloc_p13":"The flow of HELOC debt into delinquency","nyfed_mortgage_p12":"The share of mortgage debt 90+ days delinquent","nyfed_mortgage_p14":"The flow of mortgage debt into serious delinquency","nyfed_mortgage_p13":"The flow of mortgage debt into delinquency","nyfed_other_p12":"The share of other consumer debt 90+ days delinquent","nyfed_other_p14":"The flow of other consumer debt into serious delinquency","nyfed_other_p13":"The flow of other consumer debt into delinquency","nyfed_student_loan_p12":"The share of student loan debt 90+ days delinquent","nyfed_student_loan_p14":"The flow of student loan debt into serious delinquency","nyfed_student_loan_p13":"The flow of student loan debt into delinquency"};
+const LOOK_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const LOOK_CHEV = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+let _lookLabel = "", _lookHead = "", _lookNotes = false, _pickMode = "swap", _lookCat = "";
+const lookInfo = sid => DASHBOARD_DATA.nyfed[sid] || DASHBOARD_DATA.series[sid] || null;
+const lookFreq = sid => DASHBOARD_DATA.nyfed[sid] ? "q" : ((DASHBOARD_DATA.series[sid] || {}).freq || "m");
+const lookSwapping = () => IS_DESK && tilePopOpen() && _pickMode === "swap";
+function lookSolo(sid, cb) {
+  cb.checked = true;
+  for (const o of [...state.selected]) if (o !== sid) {
+    state.selected.delete(o); state.axisAssignment.delete(o); state.markAssignment.delete(o); state.transformAssignment.delete(o);
+    const b = document.querySelector('.series-cb[data-id="' + o + '"]'); if (b) b.checked = false;
+  }
+  state.secondaryLayers.clear();
+}
+// The newest observation, written for its frequency: "Nov 2026", "Q3 2026", "Dec 5, 2026".
+function lookThrough(sid) {
+  const info = lookInfo(sid); if (!info) return "";
+  const rows = info.data || (info.transforms || {}).lin || [], last = rows.length ? String(rows[rows.length - 1][0]).slice(0, 10) : "";
+  if (!last) return "";
+  const d = new Date(last + "T12:00:00Z"), f = lookFreq(sid);
+  if (f === "q") return "Q" + (Math.floor(d.getUTCMonth() / 3) + 1) + " " + d.getUTCFullYear();
+  return d.toLocaleDateString("en-US", f === "m" ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+const LOOK_FREQ_WORD = { d: "daily", w: "weekly", m: "monthly", q: "quarterly" };
+// The list narrowed to one category (the chips over it, and a desktop's tabs); a search looks across all.
+function lookCat(cat, keepSearch) {
+  _lookCat = cat && cat !== ALL_CAT ? cat : "";
+  const q = document.getElementById("series-search");
+  if (q && q.value && !keepSearch) { q.value = ""; q.dispatchEvent(new Event("input")); }
+  document.querySelectorAll("#series-list .series-group").forEach(g => g.classList.toggle("cat-hidden", !!_lookCat && g.dataset.cat !== _lookCat));
+  document.querySelectorAll("#catchips button").forEach(b => b.classList.toggle("on", (b.dataset.cat || "") === _lookCat));
+  const l = document.getElementById("series-list"); if (l) l.scrollTop = 0;
+  const p = document.getElementById("tilepanel"); if (p && tilePopOpen()) p.scrollTop = 0;
+}
+function lookPick(mode, cat) {
+  const same = tilePopOpen() && _pickMode === mode && cat === undefined;
+  _pickMode = mode; document.documentElement.classList.toggle("pick-swap", mode === "swap");
+  if (cat !== undefined) lookCat(cat);
+  if (same) { closeTilePop(); return; }
+  lookPopTop();
+  if (!tilePopOpen()) openTilePop();
+}
+function lookPickCat(cat) { lookPick("swap", cat); }
+function lookPopTop() {
+  const hd = document.getElementById("fred-header"), tabs = document.getElementById("category-tabs"); if (!hd) return;
+  const foot = (tabs && !tabs.hidden ? tabs.offsetTop + tabs.offsetHeight : hd.offsetTop + hd.offsetHeight);
+  document.documentElement.style.setProperty("--poptop", Math.round(foot + 4) + "px");
+}
+// Customize's panel stands under the site's bar when that is in view, and at the top of the window once it has scrolled away.
+function lookPanelTop() {
+  const bar = document.getElementById("header"), r = bar ? bar.getBoundingClientRect() : null;
+  document.documentElement.style.setProperty("--ptop", Math.round(r ? Math.max(0, r.bottom) : 0) + "px");
+}
+function lookSetup(panel) {
+  // the category chips over the list
+  const sp = document.getElementById("series-panel"), row = sp ? sp.querySelector(".search-row") : null;
+  if (row && !document.getElementById("catchips")) {
+    const chips = document.createElement("div"); chips.id = "catchips"; chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Categories");
+    const short = c => c.replace(" Market", "").replace("Consumer Income & Spending", "Income & Spending").replace("Interest Rates", "Rates").replace("GDP & Growth", "GDP");
+    chips.innerHTML = '<button type="button" class="on" data-cat="">All</button>' + REAL_CATS.filter(c => (CAT_MAP[c] || []).length).map(c => '<button type="button" data-cat="' + c.replace(/&/g, "&amp;") + '">' + short(c).replace(/&/g, "&amp;") + "</button>").join("");
+    chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b) lookCat(b.dataset.cat || ""); });
+    row.insertAdjacentElement("afterend", chips);
+    const q = document.getElementById("series-search"); if (q) q.addEventListener("input", () => { if (q.value && _lookCat) lookCat("", true); });
+  }
+  // the source line's notes
+  const src = document.getElementById("chart-source");
+  if (src) src.addEventListener("click", e => { if (!e.target.closest(".xnotes")) return; _lookNotes = !_lookNotes; lookNotes(); });
+  if (IS_PHONE) {
+    // the sheet's handle: a press takes it between most of the screen and half; a pull down drops it, then closes it
+    const h = document.createElement("div"); h.id = "tphandle"; h.setAttribute("role", "button"); h.setAttribute("aria-label", "Resize the controls"); h.tabIndex = 0; h.innerHTML = "<i></i>";
+    panel.insertBefore(h, panel.firstChild);
+    const root = document.documentElement, half = on => { if (phoneSideways()) return; root.classList.toggle("sheet-half", on);
+      root.style.setProperty("--sheet", Math.round(window.innerHeight * (on ? 0.5 : 0.88)) + "px");
+      if (on) { const r = document.getElementById("export-region"); if (r) r.scrollIntoView({ block: "start", behavior: "auto" }); } };
+    let y0 = null, moved = false;
+    h.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
+    h.addEventListener("touchmove", e => { if (y0 != null && Math.abs(e.touches[0].clientY - y0) > 12) moved = true; }, { passive: true });
+    h.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+      if (!moved) return;
+      e.preventDefault();
+      if (dy > 40) { if (root.classList.contains("sheet-half")) tileControls(false); else half(true); } else if (dy < -40) half(false); });
+    h.addEventListener("click", () => half(!root.classList.contains("sheet-half")));
+    h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); half(!root.classList.contains("sheet-half")); } });
+    return;
+  }
+  // a desktop: the heading, the tools at the card's corner, the range in view
+  const hd = document.getElementById("fred-header"), reg = document.getElementById("export-region"), bar = document.getElementById("tilebar"), gear = document.getElementById("tilectl");
+  if (hd) {
+    const upd = document.getElementById("updated"), stamp = upd ? upd.textContent : "";
+    hd.innerHTML = '<div id="xhead"><h1 id="xname" title="Choose a series"></h1><button type="button" id="xpick" aria-label="Choose a series" aria-haspopup="true" aria-expanded="false" title="Choose a series">' + LOOK_CHEV + '</button><span id="xchips"></span><button type="button" id="xcmp" aria-haspopup="true">+ Compare</button></div><div id="xctx"></div><span id="updated" hidden></span>';
+    document.getElementById("updated").textContent = stamp;
+    document.getElementById("xname").onclick = document.getElementById("xpick").onclick = () => lookPick("swap");
+    document.getElementById("xcmp").onclick = () => lookPick("add");
+    document.getElementById("xchips").addEventListener("click", e => { const b = e.target.closest(".xx"); if (b) removeSeries(b.dataset.sid); });
+  }
+  if (reg && gear) {
+    const tools = document.createElement("div"); tools.id = "xtools"; tools.setAttribute("data-html2canvas-ignore", "");
+    gear.insertAdjacentHTML("beforeend", '<span class="xcl">Customize</span>'); gear.setAttribute("aria-label", "Customize"); gear.title = "Customize";
+    tools.appendChild(gear); reg.insertBefore(tools, reg.firstChild);
+  }
+  if (bar) {
+    const rg = document.createElement("div"); rg.id = "xrange"; rg.setAttribute("role", "group"); rg.setAttribute("aria-label", "Date range"); rg.setAttribute("data-html2canvas-ignore", "");
+    rg.innerHTML = [["12", "1Y"], ["60", "5Y"], ["120", "10Y"], ["all", "All"]].map(([m, t]) => '<button type="button" data-months="' + m + '">' + t + "</button>").join("");
+    rg.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+      const real = document.querySelector('#range-group .preset-btn[data-months="' + b.dataset.months + '"]'); if (real) real.click(); });
+    bar.insertAdjacentElement("afterend", rg);
+  }
+  window.addEventListener("resize", () => { if (tilePopOpen()) lookPopTop(); });
+}
+// Run at the top of every title pass: the heading, the range in view, and what depends on the first series.
+function lookTop() {
+  _lookLabel = ""; _lookHead = "";
+  const sids = [...state.selected], first = sids[0], info = first ? lookInfo(first) : null;
+  const vg = document.getElementById("view-group");      // the CPI table belongs to the inflation series, whichever way the reader came to them
+  if (vg) vg.style.display = ((info && info.category === "Inflation") || state.category === "Inflation" || state.cpiView === "breakdown") ? "flex" : "none";
+  document.querySelectorAll("#xrange button").forEach(b => b.classList.toggle("on", b.dataset.months === state.dateRange));
+  const rg = document.getElementById("xrange"); if (rg) rg.hidden = state.cpiView === "breakdown" || !sids.length;
+  if (!IS_DESK) return;
+  const name = document.getElementById("xname"); if (!name) return;
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  name.textContent = info ? (info.short_label || info.title || first) : "Macro";
+  document.title = (info ? (info.short_label || info.title || first) + " | " : "") + "Economic Data Dashboard";
+  document.getElementById("xchips").innerHTML = sids.slice(1).map((sid, i) => { const o = lookInfo(sid) || {};
+    return '<span class="xchip"><i style="background:' + SERIES_COLORS[(i + 1) % SERIES_COLORS.length] + '"></i>' + esc(o.short_label || o.title || sid) + '<button type="button" class="xx" data-sid="' + esc(sid) + '" aria-label="Remove ' + esc(o.short_label || o.title || sid) + '" title="Remove">×</button></span>'; }).join("");
+  name.classList.toggle("xmulti", sids.length > 1);
+  name.style.setProperty("--xc", sids.length > 1 ? SERIES_COLORS[0] : "transparent");
+  const ctx = document.getElementById("xctx"), parts = [];
+  if (info) {
+    parts.push(esc(String(info.source || "").replace(" via FRED", "")));
+    parts.push(LOOK_FREQ_WORD[lookFreq(first)] || "monthly");
+    const thru = lookThrough(first); if (thru) parts.push("data through <b>" + esc(thru) + "</b>");
+    if (info.next_release) { const d = new Date(info.next_release + "T00:00:00");
+      parts.push("next release " + d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + (info.next_release_estimate ? " (est.)" : "")); }
+  }
+  ctx.innerHTML = parts.filter(Boolean).join(" · ");
+  const pk = document.getElementById("xpick"); if (pk) pk.setAttribute("aria-expanded", String(tilePopOpen() && _pickMode === "swap"));
+  document.querySelectorAll("#category-tabs .cat-tab").forEach(b => b.classList.toggle("active", !!info && b.dataset.cat === info.category));
+}
+// The headline's rule, as web/js/kit/core.js findingHeadline, with two things a macro series needs: the
+// verbs agree with a plural name, and "straight months" and "the last year" follow the series' own frequency.
+function lookFinding(noun, pl, P, full, freq, fmt) {
+  const n = P.length; if (!n) return "";
+  const V = pl ? { is: "are", has: "have", remains: "remain", holds: "hold", stands: "stand", its: "their" }
+               : { is: "is", has: "has", remains: "remains", holds: "holds", stands: "stands", its: "its" };
+  const xs = P.map(p => String(p.date)), ys = P.map(p => p.value), last = ys[n - 1], yr = i => xs[i].slice(0, 4);
+  const ppy = { d: 252, w: 52, m: 12, q: 4 }[freq] || 12, unit = { w: "weeks", m: "months", q: "quarters" }[freq];
+  const when = d => freq === "q" ? "Q" + (Math.floor((+d.slice(5, 7) - 1) / 3) + 1) + " " + d.slice(0, 4)
+                                 : LOOK_MONTHS[+d.slice(5, 7) - 1] + (d.slice(0, 4) === xs[n - 1].slice(0, 4) ? "" : " " + d.slice(0, 4));
+  if (n < 2) return fmt ? `${noun} ${V.stands} at ${fmt(last)}` : "";
+  const rng = (Math.max(...ys) - Math.min(...ys)) || 1, prev = ys.slice(0, -1);
+  const before = (full || []).filter(p => p.value != null && String(p.date) < xs[n - 1]);
+  for (const [isNew, pred, word] of [[last > Math.max(...prev), v => v >= last, "highest"], [last < Math.min(...prev), v => v <= last, "lowest"]]) {
+    if (!isNew || !before.length) continue;
+    let hit = -1; for (let j = before.length - 1; j >= 0; j--) if (pred(before[j].value)) { hit = j; break; }
+    if (hit < 0) { const yrs = Math.floor((new Date(xs[n - 1]) - new Date(before[0].date)) / 864e5 / 365.25);
+      return yrs >= 2 ? `${noun} ${V.is} at ${V.its} ${word} in at least ${yrs} years` : `${noun} ${V.is} at ${V.its} ${word} in the period shown`; }
+    if (before.length - hit >= 3) return `${noun} ${V.is} at ${V.its} ${word} since ${when(String(before[hit].date))}`;
+  }
+  const pk = ys.indexOf(Math.max(...ys)), tr = ys.indexOf(Math.min(...ys)), year = ppy + 1, half = Math.max(2, Math.round(ppy / 2));
+  if (pk < n - 2 && ys[pk] - last >= 0.25 * rng && pk > tr) return `${noun} ${V.has} eased from ${V.its} ${yr(pk)} peak`;
+  if (tr < n - 2 && last - ys[tr] >= 0.25 * rng && tr > pk) return `${noun} ${V.has} climbed from ${V.its} ${yr(tr)} low`;
+  let k = 0; while (k < n - 1 && (ys[n - 1 - k] - ys[n - 2 - k]) * (ys[n - 1] - ys[n - 2]) > 0) k++;
+  if (unit && k >= 3) return `${noun} ${V.has} ${ys[n - 1] < ys[n - 2] ? "fallen" : "risen"} for ${k} straight ${unit}`;
+  if (last - ys[tr] <= 0.15 * rng && tr >= n - year) return `${noun} ${V.remains} near ${V.its} ${yr(tr)} low`;
+  if (ys[pk] - last <= 0.15 * rng && pk >= n - year) return `${noun} ${V.remains} near ${V.its} ${yr(pk)} high`;
+  if (ys[pk] - last >= 0.4 * rng && pk < n - half) return `${noun} ${V.remains} well below ${V.its} ${yr(pk)} peak`;
+  if (last - ys[tr] >= 0.4 * rng && tr < n - half) return `${noun} ${V.remains} well above ${V.its} ${yr(tr)} low`;
+  return fmt ? `${noun} ${V.holds} near ${fmt(last)}` : "";
+}
+function lookHeadline(sids) {
+  if (sids.length !== 1 || state.secondaryLayers.size || state.cpiView === "breakdown") return "";
+  const sid = sids[0], raw = HEADLINE_NOUNS[sid]; if (!raw) return "";
+  if ((state.markAssignment.get(sid) || "line") !== "line") return "";
+  const pl = /[|]pl$/.test(raw), noun = raw.replace(/[|]pl$/, ""), nyfed = !!DASHBOARD_DATA.nyfed[sid];
+  const t = nyfed ? "lin" : effectiveTransform(sid);
+  if (t !== "lin" && t !== "pc1") return "";
+  const rows = getRowsForLayer({ sid, transform: t }).filter(r => r.value != null && isFinite(r.value)), shown = filterByRange(rows);
+  if (!shown.length) return "";
+  const pct = /%|Percent/.test(_yLabelForLayer({ sid, transform: "lin" }));
+  if (t === "pc1") {      // a change from a year earlier is said as one; a rate's percent change is not a plain statement, so it keeps its label
+    if (pct) return "";
+    const last = shown[shown.length - 1].value;
+    return noun + (pl ? " are " : " is ") + (last >= 0 ? "up " : "down ") + Math.abs(last).toFixed(1) + "% from a year earlier";
+  }
+  const dec = _seriesDecimals(sid), fmt = pct ? v => Number(v).toFixed(dec) + "%" : null;
+  return lookFinding(noun, pl, shown, rows, lookFreq(sid), fmt);
+}
+function lookTitle(titleEl, title, sids) {
+  _lookLabel = title;
+  _lookHead = lookHeadline(sids);
+  titleEl.classList.toggle("xlabel", !_lookHead);
+  if (_lookHead) titleEl.textContent = _lookHead;
+}
+// Under a headline the caption names the series, its unit and how often it is published (a phone: its newest date).
+function lookCaption() {
+  const sid = [...state.selected][0], info = lookInfo(sid) || {}, label = info.label || info.title || sid, unit = _axisCaption || "";
+  const low = /[A-Z]{2,}/.test(unit) ? unit : unit.toLowerCase();      // "Year-over-Year % Change" reads as words in a caption; an acronym keeps its capitals
+  const u = unit && !label.toLowerCase().includes(unit.toLowerCase()) ? ", " + low : "";
+  const thru = lookThrough(sid);
+  return label + u + " · " + (IS_PHONE && thru ? "through " + thru : (LOOK_FREQ_WORD[lookFreq(sid)] || "monthly"));
+}
+// The short source line with the logo; what else the foot said is behind "Notes".
+function lookSource(sources, recHtml, noteHtml) {
+  const brief = x => { const m = IS_PHONE ? /[(]([A-Z][A-Za-z&. ]{1,12})[)]/.exec(x) : null; return m ? m[1] + (/ via FRED$/.test(x) ? " via FRED" : "") : x; };
+  const src = sources.length ? "Source: " + sources.map(brief).join(", ") : "";
+  setTimeout(lookNotes, 0);
+  return '<span class="xsrc">' + _escFootnote(src) + (recHtml ? " · shaded: recession" : "") + ' · <button type="button" class="xnotes" data-html2canvas-ignore aria-expanded="' + _lookNotes + '">Notes ›</button></span>'
+       + '<img class="xlogo" src="/assets/brand/logo-horizontal-primary-tight.png" alt="Consumer Credit Matters">'
+       + '<span class="xfull">' + recHtml + noteHtml + "</span>";
+}
+function lookNotes() {
+  const v = document.getElementById("vis-container"); if (v) v.classList.toggle("xopen", _lookNotes);
+  const b = document.querySelector("#chart-source .xnotes"); if (b) b.setAttribute("aria-expanded", String(_lookNotes));
+}
+
 if (IS_GEAR) document.addEventListener("DOMContentLoaded", setupTile);
 
 // ─────────────────────────────────────────────────
 // Boot
 // ─────────────────────────────────────────────────
-// A lazy page first fetches the series its address (or a suggested view, or the pane's default,
-// unemployment) asks for, so init and everything it reads find their points.
+// A lazy page first fetches the series its address (or the pane's default, unemployment) asks for, so init and everything it reads find their points.
 if (IS_LAZY) document.addEventListener("DOMContentLoaded", () => {
   const q = new URLSearchParams(location.search), want = (q.get("series") || "").split(",").map(x => x.trim()).filter(Boolean);
-  const cv = SUGGESTED_VIEWS.find(v => v.name === q.get("cv"));
-  if (cv) want.push(...cv.series.map(x => x.id));
   if (!want.length) want.push("UNRATE");
   ensureSeries(want).catch(e => console.warn(e)).then(init);
 });

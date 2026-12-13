@@ -480,7 +480,7 @@
   //    the page inside is told where its chart sits in the larger frame (the kit's ccmTileBox).
   //    One panel at a time. It stays until the reader closes it (the gear, Done or Escape). ──
   var PANEL = 310, PAD = 10, openAt = -1, shade = null, letGo = null, letGoT = null;
-  var SLIDE = 380, EASE = 'cubic-bezier(.4, 0, .2, 1)';
+  var SLIDE = 380, EASE = 'cubic-bezier(.2, .8, .2, 1)';      // the one curve of every panel that opens (2026-12-12)
   var still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
   function boxTo(i, box) { try { els[i].frame.contentWindow.ccmTileBox(box); } catch (e) {} }
   // The reader closing a panel (the gear, Done, Escape) sees it leave as it came: the page inside

@@ -479,7 +479,7 @@ let _closing=false;
 window.ccmTileClosing=function(){
   if(!TILE_BOX || _closing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
   _closing=true; document.documentElement.classList.add('ctl-closing');
-  return isEmbed() && TILE_BOX.side!=='bottom' ? 300 : 400;
+  return 380;      // every panel leaves in the time it takes to arrive
 };
 window.ccmTileBox=function(b){
   const root=document.documentElement, c=root.classList, was=TILE_BOX;
