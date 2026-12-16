@@ -673,6 +673,13 @@
       return { bell: rung };
     }
     api.ready = go(); api.subjects = subjectsOf; api.put = putChart;
+    // the Grid's tiles put in a new order (workspace.js): the same rows in the same store, so the list follows.
+    // keys is every chart row in its new order; a row that is no chart (a ticker of new deals) keeps its place.
+    api.reorder = function (keys) {
+      var l = own(), n = 0, next = order.map(function (k) { return keys.indexOf(k) > -1 ? keys[n++] : k; });
+      if (n !== keys.length) return false;
+      l.rows = next.concat(l.rows.filter(function (k) { return next.indexOf(k) < 0; })); writeList(l); draw(); return true;
+    };
     api.take = function (key) { order = keysNow().keys; own(); remove(key, true); };
     api.ready.catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. Reload the page to try again.</p>'; });
     // a star pressed anywhere (this page, a pane, another tab) redraws the list

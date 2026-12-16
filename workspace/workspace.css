@@ -102,6 +102,45 @@
 .ws-dot:focus-visible{outline:2px solid #0034a5;outline-offset:-3px;border-radius:50%}
 @media (hover:none){ .ws-dot svg{opacity:1} }
 .ws-tile iframe{flex:1;min-height:0;width:100%;border:0;display:block;background:#fff}
+/* Grid of rows, four, six or eight to a screen (2026-12-16). Six and eight are three and four columns in two rows,
+   whatever the count on the page; the tile is compact there (its measure is in its panel, behind the gear). A tile
+   is moved by its handle or its name: it follows the pointer over the others, which slide aside (their places are
+   CSS order, set by workspace.js). */
+.ws-grid[data-per]{grid-template-rows:repeat(2,minmax(250px,1fr));grid-auto-rows:minmax(250px,1fr)}
+.ws-grid[data-per="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ws-grid[data-per="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ws-grid[data-per] .ws-tile:first-child{grid-row:auto}
+.ws-per{display:inline-flex;align-items:center;gap:8px;margin-right:6px}
+.ws-per[hidden]{display:none}
+.ws-seg button:disabled{opacity:.4;cursor:default}
+.ws-grip{display:none;width:18px;height:24px;padding:0;border:0;background:none;color:#a2a9b6;cursor:grab;border-radius:5px;align-items:center;justify-content:center;touch-action:none}
+.ws-grip svg{width:10px;height:14px;fill:currentColor;display:block}
+.ws-rows .ws-tile:not(.ws-det) .ws-grip:not([hidden]){display:inline-flex}
+.ws-rows .ws-tile:not(.ws-det) .ws-rowname{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.ws-tile-top:hover .ws-grip,.ws-grip:focus-visible{color:#0034a5}
+.ws-grip:focus-visible{outline:2px solid #0034a5;outline-offset:-2px}
+.ws-rows .ws-tile.ws-nodots .ws-dots{display:flex}      /* one row on the page: its enlarge sign has gone, its handle has not */
+.ws-tile.ws-fl{transition:transform .22s cubic-bezier(.2, .8, .2, 1)}
+.ws-tile.ws-drag{z-index:6;box-shadow:0 14px 34px rgba(17,24,39,.22);border-color:#b9c4dd;transition:none}
+.ws-tile.ws-drag .ws-grip,.ws-tile.ws-drag .ws-rowname{cursor:grabbing}
+.ws-tile.ws-settle{transition:transform .18s ease-out, box-shadow .18s ease-out;box-shadow:none}
+.ws-dragging{-webkit-user-select:none;user-select:none}
+.ws-slot{position:absolute;box-sizing:border-box;border:1.5px dashed #b9c4dd;border-radius:6px;background:rgba(233,238,251,.5);pointer-events:none}
+.ws-dragging iframe{pointer-events:none}
+.ws-pg button.ws-hot{background:#e9eefb;border-color:#0034a5;box-shadow:0 0 0 3px rgba(0,52,165,.18)}
+.ws-cmp .ws-tile:not(.ws-det) .ws-meas{display:none}
+/* the page's own gear and picker button are at the tile's right corner, on this row's line: the name gives way to them */
+.ws-cmp .ws-tile.ws-over:not(.ws-open) .ws-tile-top{right:110px}
+.ws-cmp .ws-tile-top{gap:2px;padding-left:4px}
+.ws-cmp.ws-rows .ws-grow{width:20px}
+.ws-cmp .ws-rowname{font-size:12px}
+.ws-cmp .ws-tile-head{flex:1;min-width:0;gap:6px}
+.ws-cmp .ws-tile:not(.ws-det) .ws-rowname{max-width:none;min-width:0;flex:0 1 auto;margin-right:0}
+.ws-cmp .ws-bell{flex:none}
+.ws-note.ws-note-undo{pointer-events:auto;display:flex;align-items:center;gap:14px}
+.ws-note button{font:600 13px Inter,system-ui,sans-serif;color:#9db8ff;background:none;border:0;padding:0;cursor:pointer}
+.ws-note button:focus-visible{outline:2px solid #9db8ff;outline-offset:3px;border-radius:3px}
+@media (prefers-reduced-motion: reduce){ .ws-tile.ws-fl,.ws-tile.ws-settle{transition:none} }
 /* A phone's switcher, under the chart (2026-11-29): an arrow each side of the pane's name and its
    place ("Macro · 2 of 4"), each arrow a 44px target, and a plus at the row's end. */
 .ws-tabs{display:none;align-items:center;justify-content:center;gap:2px;padding:0 10px;flex:none;position:relative;min-height:44px;

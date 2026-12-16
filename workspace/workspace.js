@@ -40,6 +40,12 @@
     T('deals', '')
   ];
   var MAX = 4;
+  // The Grid of rows (2026-12-16): four, six or eight of the watchlist's rows to a screen, the reader's choice
+  // (ccm.overview.per), and a tile dragged to a new place is the list's order. SLOTS is how many tiles the page
+  // makes (eight for the reader's own rows; a shared link's panes are still MAX at most, set below once the
+  // address is read). A column is never narrower than COL: a window too narrow for the choice shows the most
+  // that fit, and the choice comes back when it widens.
+  var SLOTS = MAX, PERS = [4, 6, 8], PERKEY = 'ccm.overview.per', COL = 260;
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('ws-grid'), tabs = $('ws-tabs');
   var narrow = function () { return window.matchMedia(narrowQ).matches; };
@@ -71,10 +77,12 @@
   // remembered: the reader's own arrangement is still there at the bare address.
   var MEM = 'ccm.overview.v1';
   // a short line at the foot of the screen, for what "Add to Overview" did
-  function note(text) {
+  function note(text, undo) {
     var t = document.getElementById('ws-note');
     if (!t) { t = document.createElement('div'); t.id = 'ws-note'; t.className = 'ws-note'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
-    t.textContent = text; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3600);
+    t.textContent = text; t.classList.toggle('ws-note-undo', !!undo);
+    if (undo) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.addEventListener('click', function () { t.classList.remove('show'); undo(); }); t.appendChild(b); }
+    t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, undo ? 6000 : 3600);
   }
   function recall() { try { return parse(localStorage.getItem(MEM) || ''); } catch (e) { return { n: 0, tiles: [] }; } }
   function writeAddress(tidy) {
@@ -149,7 +157,8 @@
   // tile, never one of the reader's four and never in the address. On a desktop in List view it is the
   // only tile shown, beside the list, and the four panes are not loaded at all. On a phone it takes the
   // screen when a row is touched, with the way back where the switcher was.
-  var DET = MAX, detail = null;
+  SLOTS = ROWS ? 8 : MAX;
+  var DET = SLOTS, detail = null;
   var wl = $('wl'), seg = $('ws-view');
   var listMode = function () { return ROWS && view === 'list' && !narrow() && !!wl && !!window.CCMWatchlist; };
   // Grid in ROWS mode: the watchlist's rows, a page of four at a time (fillGrid)
@@ -158,18 +167,19 @@
   var els = [];
   function build() {
     grid.innerHTML = ''; els = [];
-    for (var i = 0; i < MAX; i++) mkTile(i);
+    for (var i = 0; i < SLOTS; i++) mkTile(i);
   }
   // one tile; the fifth (DET), which a watchlist row opens in, is made when a row first opens
   function mkTile(i) {
     (function (i) {
+      var rec = {}, isDet = i === DET, at = function () { return els.indexOf(rec); };      // a tile keeps its row when the rows are reordered, so its place is looked up, not remembered (seat(), below)
       var tile = document.createElement('section'); tile.className = 'ws-tile' + (i === DET ? ' ws-det' : ''); tile.setAttribute('aria-label', 'Chart ' + (i + 1));
       var head = document.createElement('div'); head.className = 'ws-tile-head';
       var sel = document.createElement('select'); sel.className = 'ws-sel'; sel.setAttribute('aria-label', 'Chart ' + (i + 1) + ' shows');
       TYPES.forEach(function (x) { var o = document.createElement('option'); o.value = x.id; o.textContent = x.label; sel.appendChild(o); });
       sel.addEventListener('change', function () {
         // a phone's menu ends with "Remove this pane" (menu(), below): the pane goes, the menu is put back
-        if (sel.value === REMOVE) { sel.value = typeOf(state.tiles[i]); closeTile(i); return; }
+        var i = at(); if (sel.value === REMOVE) { sel.value = typeOf(state.tiles[i]); closeTile(i); return; }
         var x = TYPES.filter(function (y) { return y.id === sel.value; })[0];
         closePanel(); state.tiles[i] = T(x.kind, x.q); load(i); writeAddress(); drawTabs();
       });
@@ -181,8 +191,8 @@
         var b = document.createElement('button'); b.type = 'button'; b.className = 'ws-dot ' + cls; b.title = label; b.setAttribute('aria-label', label);
         b.innerHTML = '<span>' + glyph + '</span>'; b.addEventListener('click', fn); return b;
       };
-      var shut = dot('ws-shut', 'Close this chart', X, function () { closeTile(i); });
-      var grow = dot('ws-grow', 'Show this chart alone', OUT, function () { closePanel(); state.max = state.max === i ? -1 : i; show(); });
+      var shut = dot('ws-shut', 'Close this chart', X, function () { closeTile(at()); });
+      var grow = dot('ws-grow', 'Show this chart alone', OUT, function () { var i = at(); closePanel(); state.max = state.max === i ? -1 : i; show(); });
       // a row's tile has no red dot to pair with (a row is removed in the list, with Edit): its green one is drawn as a plain enlarge sign (workspace.css, .ws-rows)
       grow.insertAdjacentHTML('beforeend', '<svg class="ws-exp" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>');
       var dots = document.createElement('div'); dots.className = 'ws-dots'; dots.appendChild(shut); dots.appendChild(grow);
@@ -198,24 +208,29 @@
       // below); choosing here presses the tab there. A pane with no tabs (Macro, Deals) has no menu.
       var meas = document.createElement('select'); meas.className = 'ws-sel ws-meas'; meas.hidden = true; meas.setAttribute('aria-label', 'Chart ' + (i + 1) + ' measure');
       meas.addEventListener('change', function () {
-        if (i === DET) detActed = true; else tileActed[i] = true;      // the row's measure, chosen from the tile's own menu
-        try { var b = els[i].frame.contentDocument.querySelector('.mtabs button[data-k="' + meas.value + '"]'); if (b) b.click(); } catch (x) {}
-        setTimeout(function () { measure(els[i]); }, 60);
+        if (isDet) detActed = true; else tileActed[at()] = true;      // the row's measure, chosen from the tile's own menu
+        try { var b = rec.frame.contentDocument.querySelector('.mtabs button[data-k="' + meas.value + '"]'); if (b) b.click(); } catch (x) {}
+        setTimeout(function () { measure(rec); }, 60);
       });
       var name = document.createElement('span'); name.className = 'ws-rowname';      // the row this tile draws (Grid of rows): where the pane menu was
       // the row's bell beside its name (stage 4): the same bell, and the same sheet, as the row's in the list
       var bell = document.createElement('button'); bell.type = 'button'; bell.className = 'ac-bell ws-bell'; bell.hidden = true;
       bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15z"/><path d="M10 21h4"/></svg>';
-      bell.addEventListener('click', function () { var r = tileRow[i]; if (r && wlApi) wlApi.bell(r.key, bell); });
+      bell.addEventListener('click', function () { var r = tileRow[at()]; if (r && wlApi) wlApi.bell(r.key, bell); });
       // the detail's measure as a row of pills (stage 4): every choice in view, as on the chart's own page and a phone
       var pills = null;
       if (i === DET) {
         pills = document.createElement('div'); pills.className = 'ws-pills'; pills.hidden = true; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Measure');
         pills.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (!b || b.disabled) return; meas.value = b.dataset.k; meas.dispatchEvent(new Event('change')); });
       }
+      // the handle a row's tile is moved by (Grid of rows): dragged, or the arrow keys (drag, below)
+      var grip = document.createElement('button'); grip.type = 'button'; grip.className = 'ws-grip'; grip.hidden = isDet;
+      grip.innerHTML = '<svg viewBox="0 0 10 14" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.3"/><circle cx="7.5" cy="2.5" r="1.3"/><circle cx="2.5" cy="7" r="1.3"/><circle cx="7.5" cy="7" r="1.3"/><circle cx="2.5" cy="11.5" r="1.3"/><circle cx="7.5" cy="11.5" r="1.3"/></svg>';
+      dots.insertBefore(grip, dots.firstChild);
       head.appendChild(name); head.appendChild(bell); head.appendChild(sel); head.appendChild(meas); if (pills) head.appendChild(pills); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
       grid.appendChild(tile);
-      els[i] = { tile: tile, sel: sel, meas: meas, pills: pills, bell: bell, name: name, head: head, grow: grow, shut: shut, frame: null, loaded: '' };
+      rec.tile = tile; rec.sel = sel; rec.meas = meas; rec.pills = pills; rec.bell = bell; rec.name = name; rec.head = head; rec.grow = grow; rec.shut = shut; rec.grip = grip; rec.top = top; rec.frame = null; rec.loaded = '';
+      els[i] = rec;
     })(i);
   }
   // A phone has no window dots, so its pane is removed from the pane's own menu: the last entry,
@@ -268,7 +283,7 @@
     if (i === DET && e.frame) { e.frame.remove(); e.frame = null; }
     if (!e.frame) {
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-      e.frame.addEventListener('load', function () { if (i < MAX) { try { var markT = function () { tileActed[i] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
+      e.frame.addEventListener('load', function () { if (i !== DET) { try { var markT = function () { tileActed[els.indexOf(e)] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
         if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
         try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
       e.tile.appendChild(e.frame);
@@ -285,18 +300,23 @@
     if (state.max >= state.n || one) state.max = -1;
     var alone = state.max >= 0;
     grid.setAttribute('data-n', String(alone || det ? 1 : state.n));
+    // six or eight to a screen: three or four columns in two rows, whatever the count on this page, and the compact tile
+    compact = ROWS && !one && !det && !alone && per() > 4 && gridRows.length > 4;
+    if (compact) grid.setAttribute('data-per', String(per())); else grid.removeAttribute('data-per');
+    $('ws').classList.toggle('ws-cmp', compact); lastPer = per();
     $('ws').classList.toggle('ws-detailing', det);
     if (state.cur >= state.n) state.cur = 0;
     els.forEach(function (e, i) {
       var on = i === DET ? det && !!state.tiles[DET] : det ? false : one ? i === state.cur : alone ? i === state.max : i < state.n;
       e.grow.hidden = state.n < 2 || one; e.shut.hidden = state.n < 2; e.tile.classList.toggle('ws-nodots', state.n < 2); solo(e); menu(e);
       e.grow.classList.toggle('on', alone); e.grow.title = alone ? 'Show all ' + state.n + ' charts' : 'Show this chart alone'; e.grow.setAttribute('aria-label', e.grow.title);
-      e.tile.hidden = !on;
+      e.tile.hidden = !on; if (ROWS && !one) e.tile.style.order = String(i); else if (e.tile.style.order) e.tile.style.removeProperty('order');      // a row's tile is placed by order, never moved (seat)
       if (on && (!e.frame || ((i === DET || ROWS) && e.loaded !== srcOf(state.tiles[i])))) load(i);
     });
     drawDetail();
     $('ws-n').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.n === state.n)); });
     placeCopy(); drawTabs(); fitOne();
+    if (drag && drag.on) rebase();
   }
   // A phone has no bar of its own: the link button sits at the end of the newest-issue line.
   function placeCopy() {
@@ -339,29 +359,64 @@
     var on = wlApi.bellOn(r.key); e.bell.classList.toggle('on', on); e.bell.setAttribute('aria-pressed', String(on));
     e.bell.setAttribute('aria-label', (on ? 'Email is on for ' : 'Get email about ') + r.title); e.bell.title = on ? 'Email is on \u00b7 change' : 'Get email about this';
   }
+  // how many to a screen: the reader's choice, or the most that fit the window
+  var perWant = 4, compact = false, lastPer = 4;
+  try { var pw0 = +localStorage.getItem(PERKEY); if (PERS.indexOf(pw0) > -1) perWant = pw0; } catch (e) {}
+  function fits(p) { var c = p / 2, w = grid.clientWidth || (window.innerWidth - 40); return p === 4 || w >= c * COL + (c + 1) * 10; }
+  function per() { var p = perWant; while (p > 4 && !fits(p)) p -= 2; return p; }
+  // A tile keeps its row: when the rows come in a new order (a tile dragged, a row moved in the list, an Undo), the
+  // tile that already draws a row is given that row's place, so its chart is not loaded again. Everything that is
+  // kept by place goes with it.
+  function swap(a, b) {
+    [els, state.tiles, tileRow, tileActed].forEach(function (arr) { var t = arr[a]; arr[a] = arr[b]; arr[b] = t; });
+    if (state.max === a) state.max = b; else if (state.max === b) state.max = a;
+  }
+  function seat(slice) {
+    for (var i = 0; i < slice.length; i++) {
+      if (tileRow[i] && tileRow[i].key === slice[i].key) continue;
+      for (var k = i + 1; k < SLOTS; k++) if (tileRow[k] && tileRow[k].key === slice[i].key) { closePanel(); swap(i, k); break; }
+    }
+  }
+  function setPer(p) {
+    if (PERS.indexOf(p) < 0 || p === per()) return;
+    var first = gp * per(); perWant = p; try { localStorage.setItem(PERKEY, String(p)); } catch (e) {}
+    gp = Math.floor(first / per()); closePanel(); state.max = -1; show();      // the first chart on the screen stays on it
+  }
   function fillGrid() {
-    var pages = Math.max(1, Math.ceil(gridRows.length / MAX)); if (gp >= pages) gp = pages - 1; if (gp < 0) gp = 0;
-    var slice = gridRows.slice(gp * MAX, gp * MAX + MAX), v = views();
+    var P = per(), pages = Math.max(1, Math.ceil(gridRows.length / P)); if (gp >= pages) gp = pages - 1; if (gp < 0) gp = 0;
+    var slice = gridRows.slice(gp * P, gp * P + P), v = views();
     state.n = Math.max(1, slice.length); if (state.max >= state.n) state.max = -1;
-    for (var i = 0; i < MAX; i++) {
+    seat(slice);
+    for (var i = 0; i < SLOTS; i++) {
       var r = slice[i] || null, was = tileRow[i]; tileRow[i] = r; if (!r || !els[i]) continue;
       var q = v[r.key] || r.pane.q, t = state.tiles[i];
       if (!was || was.key !== r.key || !t || t.kind !== r.pane.kind) { state.tiles[i] = T(r.pane.kind, q); tileActed[i] = false; }
-      els[i].name.textContent = r.title; els[i].tile.setAttribute('aria-label', r.title);
+      els[i].name.textContent = r.title; els[i].name.title = r.title; els[i].tile.setAttribute('aria-label', r.title);
+      els[i].grip.setAttribute('aria-label', 'Move ' + r.title + ': drag, or press the arrow keys'); els[i].grip.title = 'Drag to move this chart';
       paintBell(els[i], r);
     }
     $('ws').classList.toggle('ws-norows', !gridRows.length);
-    var pg = $('ws-pg');
+    var pg = $('ws-pg'), pr = $('ws-per');
     if (!pg) {
       pg = document.createElement('span'); pg.className = 'ws-pg'; pg.id = 'ws-pg';
-      pg.innerHTML = '<button type="button" aria-label="The four charts before these">\u2039</button><b></b><button type="button" aria-label="The next four charts">\u203a</button>';
+      pg.innerHTML = '<button type="button" aria-label="The charts before these">‹</button><b></b><button type="button" aria-label="The next charts">›</button>';
       pg.firstChild.addEventListener('click', function () { if (gp > 0) { gp--; closePanel(); show(); } });
-      pg.lastChild.addEventListener('click', function () { if ((gp + 1) * MAX < gridRows.length) { gp++; closePanel(); show(); } });
+      pg.lastChild.addEventListener('click', function () { if ((gp + 1) * per() < gridRows.length) { gp++; closePanel(); show(); } });
       var copyB = $('ws-copy'); if (copyB && copyB.parentNode) copyB.parentNode.insertBefore(pg, copyB);
+      // how many charts to a screen, beside the pager
+      pr = document.createElement('span'); pr.className = 'ws-per'; pr.id = 'ws-per';
+      pr.innerHTML = '<span class="ws-lab" id="ws-per-l">Charts</span><span class="ws-seg" role="group" aria-labelledby="ws-per-l">' + PERS.map(function (p) { return '<button type="button" data-p="' + p + '">' + p + '</button>'; }).join('') + '</span>';
+      pr.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (b && !b.disabled) setPer(+b.dataset.p); });
+      pg.parentNode.insertBefore(pr, pg);
     }
-    pg.hidden = view !== 'grid' || gridRows.length <= MAX;
-    pg.querySelector('b').textContent = (gp * MAX + 1) + '\u2013' + Math.min(gridRows.length, gp * MAX + MAX) + ' of ' + gridRows.length;
-    pg.firstChild.disabled = gp === 0; pg.lastChild.disabled = (gp + 1) * MAX >= gridRows.length;
+    pg.hidden = view !== 'grid' || gridRows.length <= P;
+    pg.querySelector('b').textContent = (gp * P + 1) + '–' + Math.min(gridRows.length, gp * P + P) + ' of ' + gridRows.length;
+    pg.firstChild.disabled = gp === 0; pg.lastChild.disabled = (gp + 1) * P >= gridRows.length;
+    pr.hidden = view !== 'grid' || gridRows.length <= 4;      // four rows or fewer: they are all on the screen already
+    [].forEach.call(pr.querySelectorAll('button'), function (b) {
+      var p = +b.dataset.p, ok = fits(p);
+      b.disabled = !ok; b.setAttribute('aria-pressed', String(p === P)); b.title = ok ? p + ' charts to a screen' : 'A wider window has room for ' + p;
+    });
   }
   function fitOne() {
     var root = document.documentElement;
@@ -473,6 +528,113 @@
     node.addEventListener('touchcancel', function () { on = false; }, { passive: true });
   }
   swipes(tabs, false);
+
+  // ── a row's tile moved to a new place (Grid of rows, 2026-12-16). The tile is taken by its handle or its name and
+  //    follows the pointer; the others step aside as it passes (their places are CSS order: a frame moved in the
+  //    document would load again); let go, it is the list's new order (the list's reorder), with an Undo. Held over
+  //    a pager arrow for a moment, the page turns and the tile comes along. The handle takes the arrow keys. ──
+  var drag = null;
+  var keysNow = function () { return gridRows.map(function (r) { return r.key; }); };
+  function cells() {           // where each place on this page is, with nothing in motion
+    var n = state.n, out = [], keep = [];
+    for (var i = 0; i < n; i++) { keep[i] = els[i].tile.style.transform; els[i].tile.style.transition = 'none'; els[i].tile.style.transform = 'none'; }
+    for (i = 0; i < n; i++) { var r = els[i].tile.getBoundingClientRect(); out[+els[i].tile.style.order] = { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
+    for (i = 0; i < n; i++) { els[i].tile.style.transform = keep[i]; els[i].tile.getBoundingClientRect(); els[i].tile.style.transition = ''; }
+    return out;
+  }
+  function follow() {          // the dragged tile under the pointer, from wherever its place now is
+    var c = drag.cells[drag.vis.indexOf(drag.rec)]; if (!c) return;
+    drag.rec.tile.style.transform = 'translate(' + Math.round(drag.x - drag.ox - c.l) + 'px,' + Math.round(drag.y - drag.oy - c.t) + 'px)';
+    // a dashed outline at the place it would take
+    if (!drag.slot) { drag.slot = document.createElement('div'); drag.slot.className = 'ws-slot'; grid.appendChild(drag.slot); }
+    var g = grid.getBoundingClientRect();
+    drag.slot.style.cssText = 'left:' + Math.round(c.l - g.left + grid.scrollLeft) + 'px;top:' + Math.round(c.t - g.top + grid.scrollTop) + 'px;width:' + Math.round(c.r - c.l) + 'px;height:' + Math.round(c.b - c.t) + 'px';
+  }
+  function flip(change, skip) {          // the tiles slide from where they were to where the change puts them
+    var ts = els.slice(0, SLOTS).filter(function (e) { return e !== skip && !e.tile.hidden; }), a = ts.map(function (e) { return e.tile.getBoundingClientRect(); });
+    change();
+    if (still()) return;
+    ts.forEach(function (e, i) {
+      if (e.tile.hidden) return;
+      var t = e.tile; t.style.transition = 'none'; t.style.transform = 'none';
+      var b = t.getBoundingClientRect(), dx = a[i].left - b.left, dy = a[i].top - b.top; if (!dx && !dy) { t.style.transition = ''; t.style.transform = ''; return; }
+      t.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; t.getBoundingClientRect(); t.style.transition = ''; t.classList.add('ws-fl'); t.style.transform = '';
+    });
+  }
+  function rebase() {          // the page was drawn again under a drag (a page turned): the places are new
+    drag.vis = els.slice(0, state.n); if (drag.vis.indexOf(drag.rec) < 0) { endDrag(true); return; }
+    drag.cells = cells(); follow();
+  }
+  function turn(d) {           // the page turns under the dragged tile, which takes the first place of the next page or the last of the one before
+    var P = per(), keys = keysNow(), k = tileRow[els.indexOf(drag.rec)].key; hot(null);
+    if (d > 0 ? (gp + 1) * P >= keys.length : gp === 0) return;
+    commitVis(); keys = drag.keys || keys;
+    keys.splice(keys.indexOf(k), 1); gp += d; keys.splice(d > 0 ? gp * P : Math.min(keys.length, gp * P + P - 1), 0, k);
+    drag.keys = null; drag.turned = true; wlApi.reorder(keys);
+  }
+  function commitVis() {       // the order on the screen, as the rows' keys (kept until the drop)
+    var P = per(), keys = keysNow(), page = drag.vis.map(function (e) { return tileRow[els.indexOf(e)].key; });
+    drag.keys = keys.slice(0, gp * P).concat(page, keys.slice(gp * P + page.length));
+  }
+  function hot(b) { if (drag.hot === b) return; clearTimeout(drag.ht); if (drag.hot) drag.hot.classList.remove('ws-hot'); drag.hot = b; if (b) { b.classList.add('ws-hot'); var d = b === b.parentNode.firstChild ? -1 : 1; drag.ht = setTimeout(function () { if (drag) turn(d); }, 650); } }
+  function endDrag(cancel) {
+    var d = drag; if (!d) return; drag = null; clearTimeout(d.ht); if (d.hot) d.hot.classList.remove('ws-hot');
+    try { d.src.releasePointerCapture(d.id); } catch (e) {}
+    if (d.slot) d.slot.remove();
+    if (!d.on) return;
+    var t = d.rec.tile, done = function () { t.classList.remove('ws-drag', 'ws-settle'); t.style.transform = ''; grid.classList.remove('ws-dragging'); };
+    t.classList.add('ws-settle'); t.style.transform = 'none'; if (still()) done(); else setTimeout(done, 200);
+    var P = per(), keys = keysNow(), page = d.vis.map(function (e) { return tileRow[els.indexOf(e)].key; });
+    keys = cancel ? d.before : keys.slice(0, gp * P).concat(page, keys.slice(gp * P + page.length));
+    if (cancel) gp = d.gp0;
+    if (keys.join('|') !== keysNow().join('|')) wlApi.reorder(keys);
+    if (!cancel && keys.join('|') !== d.before.join('|')) { var b = d.before, g0 = d.gp0; note('Chart moved', function () { gp = g0; wlApi.reorder(b); }); }
+  }
+  grid.addEventListener('pointerdown', function (ev) {
+    if (!ROWS || narrow() || detMode() || state.max >= 0 || state.n < 1 || gridRows.length < 2 || ev.button || !wlApi || !wlApi.reorder) return;
+    var src = ev.target.closest ? ev.target.closest('.ws-grip, .ws-rowname') : null; if (!src) return;
+    var rec = els.filter(function (e, i) { return i < SLOTS && e.tile.contains(src); })[0]; if (!rec) return;
+    var r = rec.tile.getBoundingClientRect();
+    drag = { rec: rec, src: src, id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, ox: ev.clientX - r.left, oy: ev.clientY - r.top, on: false, before: keysNow(), gp0: gp, hot: null, keys: null };
+    try { src.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  grid.addEventListener('pointermove', function (ev) {
+    if (!drag || ev.pointerId !== drag.id) return;
+    drag.x = ev.clientX; drag.y = ev.clientY;
+    if (!drag.on) {
+      if (Math.abs(drag.x - drag.x0) + Math.abs(drag.y - drag.y0) < 5) return;
+      closePanel(); drag.on = true; drag.vis = els.slice(0, state.n).sort(function (a, b) { return a.tile.style.order - b.tile.style.order; }); drag.cells = cells();
+      grid.classList.add('ws-dragging'); drag.rec.tile.classList.remove('ws-fl'); drag.rec.tile.classList.add('ws-drag');
+    }
+    ev.preventDefault(); follow();
+    var pg = $('ws-pg'), over = null;
+    if (pg && !pg.hidden) [pg.firstChild, pg.lastChild].forEach(function (b) { var r = b.getBoundingClientRect(); if (!b.disabled && drag.x > r.left - 6 && drag.x < r.right + 6 && drag.y > r.top - 8 && drag.y < r.bottom + 8) over = b; });
+    hot(over); if (over) return;
+    var me = drag.vis.indexOf(drag.rec), to = -1;
+    drag.cells.forEach(function (c, i) { if (drag.x > c.l && drag.x < c.r && drag.y > c.t && drag.y < c.b) to = i; });
+    if (to < 0 || to === me) return;
+    flip(function () { drag.vis.splice(me, 1); drag.vis.splice(to, 0, drag.rec); drag.vis.forEach(function (e, i) { e.tile.style.order = String(i); }); }, drag.rec);
+    follow();
+  });
+  grid.addEventListener('pointerup', function (ev) { if (drag && ev.pointerId === drag.id) endDrag(false); });
+  grid.addEventListener('pointercancel', function (ev) { if (drag && ev.pointerId === drag.id) endDrag(true); });
+  grid.addEventListener('transitionend', function (ev) { if (ev.target.classList && ev.target.classList.contains('ws-fl')) ev.target.classList.remove('ws-fl'); });
+  grid.addEventListener('dragstart', function (ev) { if (drag) ev.preventDefault(); });
+  // the handle and the arrows: left and right one place, up and down one row; past the screen's edge the page follows
+  grid.addEventListener('keydown', function (ev) {
+    var g = ev.target.closest ? ev.target.closest('.ws-grip') : null; if (!g || !ROWS || narrow() || detMode() || !wlApi || !wlApi.reorder) return;
+    if (ev.key === 'Escape' && drag) { endDrag(true); return; }
+    var P = per(), cols = grid.getAttribute('data-per') ? P / 2 : (state.n > 1 ? 2 : 1), d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[ev.key]; if (!d) return;
+    ev.preventDefault();
+    var rec = els.filter(function (e, i) { return i < SLOTS && e.tile.contains(g); })[0], row = rec && tileRow[els.indexOf(rec)]; if (!row) return;
+    var keys = keysNow(), before = keys.slice(), g0 = gp, i = keys.indexOf(row.key), j = Math.max(0, Math.min(keys.length - 1, i + d)); if (i === j) return;
+    keys.splice(i, 1); keys.splice(j, 0, row.key); closePanel(); state.max = -1;
+    flip(function () { gp = Math.floor(j / P); wlApi.reorder(keys); }, null);
+    try { rec.grip.focus(); } catch (e) {}
+    note(row.title + ': place ' + (j + 1) + ' of ' + keys.length, function () { gp = g0; wlApi.reorder(before); });
+  });
+  // the window, or the rail hidden or shown, changes how many fit
+  if (window.ResizeObserver) new ResizeObserver(function () { if (ROWS && !narrow() && !detMode() && per() !== lastPer) { closePanel(); show(); } }).observe(grid);
 
   // ── a tile's controls panel. A frame cannot draw outside itself, so the tile's frame is
   //    enlarged over its neighbour (rightward, and to the grid's height; a tile at the right
@@ -792,7 +954,7 @@
     if (m) { var p = new URLSearchParams(q); p.set('m', m); if (row.kind === 'deal') p.set('view', 'vintage'); q = decodeURIComponent(p.toString()); }      // a deal's line is on its own curve by age
     openRow(row, { q: q });
   }
-  function alertsChanged() { for (var i = 0; i < MAX; i++) if (els[i] && tileRow[i]) paintBell(els[i], tileRow[i]); drawThreshold(); }
+  function alertsChanged() { for (var i = 0; i < SLOTS; i++) if (els[i] && tileRow[i]) paintBell(els[i], tileRow[i]); drawThreshold(); }
   document.addEventListener('ccm-watch-change', alertsChanged); document.addEventListener('ccm-watch-session', alertsChanged);
 
   // the two views: the watchlist with a row's chart beside it, or the panes alone
