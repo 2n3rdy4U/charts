@@ -753,7 +753,8 @@ const bottomReserve=()=>isEmbed()?46:BOTTOM_RESERVE;   // a tile keeps one line 
 // ends, above and below. Vega is told the plot's own size and these margins (autosize "none");
 // left to fit its content, the plot moved with the width of a label or the height of a number.
 // The macro tile uses the same numbers (generate_fred_dashboard.py, TILE_FRAME).
-const TILE_FRAME={left:42, right:104, plain:16, top:12, bottom:28};
+// left: room for the widest figure a rate's axis prints, "0.25%" (42 cut its first digit: the auto lease pane, to 2026-12-16)
+const TILE_FRAME={left:48, right:104, plain:16, top:12, bottom:28};
 // A pane shown alone (a phone, a narrow window: the Overview's one-pane view, workspace.js narrowQ)
 // has no neighbour to line up with, so its right-hand space is what its end labels need and no
 // more (2026-12-02: a phone's single-series pane gave 104px to a 60px label).
