@@ -359,8 +359,9 @@
       return (r ? r.title : it ? (it.name || it.ticker || key) : key) + lab; };      // a thing not on the list has the feed's name
 
     // ── adding, removing, moving ──
-    function add(key) {
-      if (order.indexOf(key) > -1) { toast(nameOf(key) + ' is already on your list.'); return; }
+    function add(key, o) {
+      var say = (o && o.say) || toast;
+      if (order.indexOf(key) > -1) { say(nameOf(key) + ' is already on your list.'); return; }
       var l = own(), starred = false, full = false, sk = S(key);
       if (isStar(key) && W() && W().available) { try { starred = W().has(sk) || W().add(starItem(by[sk])); full = !starred; } catch (e) {} }
       placeRow(l.rows, key); stamp(l, key); l.starred = wkeys(); writeList(l);
@@ -370,10 +371,11 @@
         if (a) { a.classList.add('wl-just'); try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} setTimeout(function () { a.classList.remove('wl-just'); }, 2400); }
         var m = readList(); if (m.rows) { m.rows = order.slice(); writeList(m); }      // kept as it is shown
         if (opts.select) open(key);
-        toast('Added ' + nameOf(key) + (rung ? '. Its bell is on: ' + BELLSAYS[rung] + '.' : full && !stored() ? '. Your account is full, so its bell cannot be turned on.' : '.'), function () { remove(key, true); });
+        if (o && o.onAdd) o.onAdd(key);
+        say('Added ' + nameOf(key) + (rung ? '. Its bell is on: ' + BELLSAYS[rung] + '.' : full && !stored() ? '. Your account is full, so its bell cannot be turned on.' : '.'), function () { remove(key, true); });
       });
     }
-    function remove(key, quiet) {
+    function remove(key, quiet, say) {
       var l = own(), at = l.rows.indexOf(key); if (at < 0) return;
       var name = nameOf(key), was = false, sk = S(key), it = by[sk];
       var last = !l.rows.some(function (k, i) { return i !== at && S(k) === sk; });      // the subject's other rows keep its star
@@ -382,7 +384,7 @@
       l.rows.splice(at, 1); delete l.views[key]; if (l.since) delete l.since[key]; l.starred = wkeys(); writeList(l);
       draw().then(function () {
         if (quiet) return;
-        toast('Removed ' + name, function () {
+        (say || toast)('Removed ' + name, function () {
           var m = readList(); if (!m.rows) return; if (m.rows.indexOf(key) < 0) m.rows.splice(Math.min(at, m.rows.length), 0, key);
           try { if (was && it && W()) { W().add(starItem(it)); if (rule && W().setRule) W().setRule(sk, rule); } } catch (e) {}
           m.starred = wkeys(); writeList(m); draw();
@@ -589,12 +591,14 @@
       if (open(a.getAttribute('data-key'))) ev.preventDefault();
     });
 
-    // ── the one search: every kind at once ──
-    var hits = [], cur = -1;
+    // ── the one search: every kind at once. finder() wires a field and its list of results; the list's own is one,
+    //    and the Grid's open tile and its "+ Add" are others (api.finder, below) ──
     function catalogue() {      // the macro series' names, fetched when the field is first used
       if (cat) return Promise.resolve(cat);
       return load('/macro/series/index.json').then(function (j) { cat = j.series || {}; return cat; }).catch(function () { cat = {}; return cat; });
     }
+    function finder(find, q, res, o) {
+    var hits = [], cur = -1;
     function closeRes() { res.hidden = true; res.innerHTML = ''; hits = []; cur = -1; find.setAttribute('aria-expanded', 'false'); }
     function search() {
       var words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -624,9 +628,10 @@
       });
       res.innerHTML = html || '<div class="wl-none">Nothing on the site matches <b>' + esc(q.value.trim()) + '</b>. Try a ticker, an issuer or a series name.</div>';
       res.hidden = false; find.setAttribute('aria-expanded', 'true'); cur = -1; point(hits.length ? 0 : -1);
+      if (o.place) o.place(find, res);
     }
     function point(i) { cur = i; Array.prototype.forEach.call(res.querySelectorAll('.wl-it'), function (n) { n.classList.toggle('cur', +n.getAttribute('data-i') === cur); n.setAttribute('aria-selected', String(+n.getAttribute('data-i') === cur)); if (+n.getAttribute('data-i') === cur) { try { n.scrollIntoView({ block: 'nearest' }); } catch (e) {} } }); }
-    function choose(i) { var h = hits[i]; if (!h) return; var key = h.key; q.value = ''; closeRes(); if (order.indexOf(key) > -1) { toast(h.a + ' is already on your list.'); if (opts.select) open(key); return; } add(key); }
+    function choose(i) { var h = hits[i]; if (!h) return; var key = h.key; q.value = ''; closeRes(); if (order.indexOf(key) > -1) { (o.say || toast)(h.a + ' is already on your list.'); if (opts.select) open(key); return; } add(key, o); }
     q.addEventListener('focus', function () { catalogue().then(function () { if (q.value.trim()) search(); }); });
     q.addEventListener('input', function () { catalogue().then(search); });
     q.addEventListener('keydown', function (ev) {
@@ -638,6 +643,9 @@
     res.addEventListener('mousedown', function (ev) { ev.preventDefault(); });          // the field keeps the focus
     res.addEventListener('click', function (ev) { var n = ev.target.closest ? ev.target.closest('.wl-it') : null; if (n) choose(+n.getAttribute('data-i')); });
     document.addEventListener('click', function (ev) { if (!find.contains(ev.target)) closeRes(); });
+
+    }
+    finder(find, q, res, {});
 
     var api = {}; el._wl = api;
     // ── a chart page's star (2026-12-04; web/js/kit/core.js). The chart's subjects (the sector, each issuer, the
@@ -680,6 +688,20 @@
       if (n !== keys.length) return false;
       l.rows = next.concat(l.rows.filter(function (k) { return next.indexOf(k) < 0; })); writeList(l); draw(); return true;
     };
+    // the Grid's own ways to add and remove (workspace.js): the same search in a field of its making, a row taken
+    // off with an Undo, and a few things worth trying that are not on the list yet. o.say(text, undo) is where the
+    // Grid says what was done (the list's own foot is not on the screen there); o.place lays the results out.
+    api.finder = function (host, o) {
+      o = o || {};
+      host.innerHTML = '<div class="wl-find" role="combobox" aria-expanded="false" aria-haspopup="listbox">' + MAG +
+        '<input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Issuer, deal, trust or series" aria-label="Add an issuer, deal, trust or series">' +
+        '<div class="wl-res" role="listbox" hidden></div></div>';
+      var f = host.firstChild; finder(f, f.querySelector('input'), f.querySelector('.wl-res'), o); return f.querySelector('input');
+    };
+    api.add = function (key, o) { add(key, o); };
+    api.drop = function (key, say) { order = keysNow().keys; own(); remove(key, false, say); };
+    var TRY = [['shelf:FCAOT', 'Ford'], ['trust:SYNIT', 'Synchrony'], ['macro:UMCSENT', 'Consumer sentiment'], ['shelf:AART', 'Ally'], ['shelf:GMCAR', 'GM Financial'], ['shelf:HAROT', 'Honda']];
+    api.suggest = function (n) { return TRY.filter(function (t) { return order.indexOf(t[0]) < 0 && (t[0].indexOf('macro:') === 0 || by[t[0]]); }).slice(0, n || 3).map(function (t) { return { key: t[0], label: t[1] }; }); };
     api.take = function (key) { order = keysNow().keys; own(); remove(key, true); };
     api.ready.catch(function () { body.innerHTML = '<p class="wl-first wl-err">The watchlist could not be loaded. Reload the page to try again.</p>'; });
     // a star pressed anywhere (this page, a pane, another tab) redraws the list

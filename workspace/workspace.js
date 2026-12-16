@@ -228,8 +228,12 @@
       grip.innerHTML = '<svg viewBox="0 0 10 14" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.3"/><circle cx="7.5" cy="2.5" r="1.3"/><circle cx="2.5" cy="7" r="1.3"/><circle cx="7.5" cy="7" r="1.3"/><circle cx="2.5" cy="11.5" r="1.3"/><circle cx="7.5" cy="11.5" r="1.3"/></svg>';
       dots.insertBefore(grip, dots.firstChild);
       head.appendChild(name); head.appendChild(bell); head.appendChild(sel); head.appendChild(meas); if (pills) head.appendChild(pills); top.appendChild(dots); top.appendChild(head); tile.appendChild(top);
+      // a row's tile is taken off the watchlist here too (2026-12-16; it was the list's Edit alone): at the tile's foot, with an Undo
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'ws-rm'; rm.hidden = isDet; rm.textContent = '\u2715 Remove';
+      rm.addEventListener('click', function () { var r = tileRow[at()]; if (r && wlApi && wlApi.drop) { closePanel(); wlApi.drop(r.key, note); } });
+      tile.appendChild(rm);
       grid.appendChild(tile);
-      rec.tile = tile; rec.sel = sel; rec.meas = meas; rec.pills = pills; rec.bell = bell; rec.name = name; rec.head = head; rec.grow = grow; rec.shut = shut; rec.grip = grip; rec.top = top; rec.frame = null; rec.loaded = '';
+      rec.rm = rm; rec.tile = tile; rec.sel = sel; rec.meas = meas; rec.pills = pills; rec.bell = bell; rec.name = name; rec.head = head; rec.grow = grow; rec.shut = shut; rec.grip = grip; rec.top = top; rec.frame = null; rec.loaded = '';
       els[i] = rec;
     })(i);
   }
@@ -304,6 +308,10 @@
     compact = ROWS && !one && !det && !alone && per() > 4 && gridRows.length > 4;
     if (compact) grid.setAttribute('data-per', String(per())); else grid.removeAttribute('data-per');
     $('ws').classList.toggle('ws-cmp', compact); lastPer = per();
+    // the open tile: where the page has a place to spare, the way to add a chart (drawAdd, below)
+    var room = ROWS && !one && !det && !alone && view === 'grid' && !!wlApi && !!wlApi.finder && gridRows.length - gp * per() < per();
+    drawAdd(room);
+    if (room && !compact) grid.setAttribute('data-n', gridRows.length - gp * per() <= 1 ? '2' : '4');
     $('ws').classList.toggle('ws-detailing', det);
     if (state.cur >= state.n) state.cur = 0;
     els.forEach(function (e, i) {
@@ -392,6 +400,7 @@
       var q = v[r.key] || r.pane.q, t = state.tiles[i];
       if (!was || was.key !== r.key || !t || t.kind !== r.pane.kind) { state.tiles[i] = T(r.pane.kind, q); tileActed[i] = false; }
       els[i].name.textContent = r.title; els[i].name.title = r.title; els[i].tile.setAttribute('aria-label', r.title);
+      els[i].rm.setAttribute('aria-label', 'Remove ' + r.title + ' from your watchlist'); els[i].rm.title = 'Remove from your watchlist';
       els[i].grip.setAttribute('aria-label', 'Move ' + r.title + ': drag, or press the arrow keys'); els[i].grip.title = 'Drag to move this chart';
       paintBell(els[i], r);
     }
@@ -408,6 +417,9 @@
       pr.innerHTML = '<span class="ws-lab" id="ws-per-l">Charts</span><span class="ws-seg" role="group" aria-labelledby="ws-per-l">' + PERS.map(function (p) { return '<button type="button" data-p="' + p + '">' + p + '</button>'; }).join('') + '</span>';
       pr.addEventListener('click', function (ev) { var b = ev.target.closest ? ev.target.closest('button') : null; if (b && !b.disabled) setPer(+b.dataset.p); });
       pg.parentNode.insertBefore(pr, pg);
+      var ab = document.createElement('button'); ab.type = 'button'; ab.className = 'ws-addb'; ab.id = 'ws-add'; ab.textContent = '+ Add'; ab.title = 'Add an issuer, deal, trust or series to your watchlist';
+      ab.setAttribute('aria-haspopup', 'dialog'); ab.addEventListener('click', addPop);
+      if (seg && seg.parentNode) seg.parentNode.insertBefore(ab, seg);
     }
     pg.hidden = view !== 'grid' || gridRows.length <= P;
     pg.querySelector('b').textContent = (gp * P + 1) + '–' + Math.min(gridRows.length, gp * P + P) + ' of ' + gridRows.length;
@@ -635,6 +647,62 @@
   });
   // the window, or the rail hidden or shown, changes how many fit
   if (window.ResizeObserver) new ResizeObserver(function () { if (ROWS && !narrow() && !detMode() && per() !== lastPer) { closePanel(); show(); } }).observe(grid);
+
+  // ── adding to the watchlist without leaving it (2026-12-16, approved from a mock). The Grid had no way to add: a
+  //    reader went to List, or to a Markets page for its star. Now the first place to spare on a page is an open
+  //    tile with the list's own search in it (CCMWatchlist's finder), three things to try, and three lines that say
+  //    how the page works; "+ Add" in the bar opens the same search when the page is full, and in List it is the
+  //    list's own field. What is added becomes a row, so the Grid turns to its page and marks its tile. ──
+  var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var addEl = null, addPopEl = null;
+  function added(key) {
+    var i = keysNow().indexOf(key); if (i < 0) return;
+    gp = Math.floor(i / per()); state.max = -1; if (addPopEl) addPopEl.hidden = true; show();
+    els.forEach(function (x) { x.tile.classList.remove('ws-added'); });       // one mark: the row just added
+    var e = els[i - gp * per()]; if (e) { e.tile.classList.add('ws-added'); setTimeout(function () { e.tile.classList.remove('ws-added'); }, 2400); }
+  }
+  // the results open under the field, or over it when there is more room above (the open tile is often on the lower row)
+  function placeRes(find, res) {
+    var r = find.getBoundingClientRect(), below = window.innerHeight - r.bottom - 14, above = r.top - 14, up = below < 230 && above > below;
+    res.style.cssText = 'position:fixed;left:' + Math.round(r.left) + 'px;right:auto;width:' + Math.round(r.width) + 'px;max-height:' + Math.round(Math.min(440, up ? above : below)) + 'px;' +
+      (up ? 'top:auto;bottom:' + Math.round(window.innerHeight - r.top + 4) + 'px' : 'top:' + Math.round(r.bottom + 4) + 'px');
+  }
+  var addOpts = { say: note, onAdd: added, place: placeRes };
+  function tries(box) {          // up to three things that are not on the list yet, one press each
+    var t = box.querySelector('.ws-try'), list = wlApi && wlApi.suggest ? wlApi.suggest(3) : [];
+    t.hidden = !list.length; t.innerHTML = 'Try ';
+    list.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x.label; b.addEventListener('click', function () { wlApi.add(x.key, addOpts); }); t.appendChild(b); });
+  }
+  function drawAdd(on) {
+    if (!on) { if (addEl) addEl.hidden = true; return; }
+    if (!addEl) {
+      addEl = document.createElement('section'); addEl.className = 'ws-add'; addEl.id = 'ws-addtile'; addEl.setAttribute('aria-label', 'Add a chart'); addEl.style.order = '99';
+      addEl.innerHTML = '<button type="button" class="ws-bigplus" aria-label="Add a chart">' + PLUS + '</button><h2>Add a chart</h2><div class="ws-finder"></div><div class="ws-try"></div>' +
+        '<ul class="ws-how"><li><b>Drag</b> a chart to move it</li><li><b>Gear</b> changes what it shows</li><li>Point at a chart to <b>remove</b> it</li></ul>';
+      var inp = wlApi.finder(addEl.querySelector('.ws-finder'), addOpts);
+      addEl.querySelector('.ws-bigplus').addEventListener('click', function () { inp.focus(); });
+      grid.appendChild(addEl);
+    }
+    if (addEl.parentNode !== grid) grid.appendChild(addEl);       // build() empties the grid
+    addEl.hidden = false; tries(addEl);
+  }
+  function addPop(ev) {
+    var b = ev.currentTarget;
+    if (listMode()) { var q = document.getElementById('wl-q'); if (q) q.focus(); return; }      // List has the field on the page
+    if (!wlApi || !wlApi.finder) return;
+    if (!addPopEl) {
+      addPopEl = document.createElement('div'); addPopEl.className = 'ws-addpop'; addPopEl.id = 'ws-addpop'; addPopEl.setAttribute('role', 'dialog'); addPopEl.setAttribute('aria-label', 'Add a chart'); addPopEl.hidden = true;
+      addPopEl.innerHTML = '<h2>Add a chart</h2><div class="ws-finder"></div><div class="ws-try"></div>';
+      addPopEl._q = wlApi.finder(addPopEl.querySelector('.ws-finder'), addOpts);
+      document.body.appendChild(addPopEl);
+      document.addEventListener('pointerdown', function (e) { if (!addPopEl.hidden && !addPopEl.contains(e.target) && e.target !== b) addPopEl.hidden = true; });
+      addPopEl.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !addPopEl._q.value) { addPopEl.hidden = true; b.focus(); } });
+    }
+    if (!addPopEl.hidden) { addPopEl.hidden = true; return; }
+    var r = b.getBoundingClientRect();
+    addPopEl.style.left = Math.max(10, Math.min(r.left, window.innerWidth - 350)) + 'px'; addPopEl.style.top = Math.round(r.bottom + 8) + 'px';
+    addPopEl.hidden = false; tries(addPopEl); addPopEl._q.focus();
+  }
 
   // ── a tile's controls panel. A frame cannot draw outside itself, so the tile's frame is
   //    enlarged over its neighbour (rightward, and to the grid's height; a tile at the right
