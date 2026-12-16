@@ -839,13 +839,17 @@ function renderSeriesChips(list, showAxis){   // each chart series: [swatch] nam
   if(!list||!list.length){ hideChips(); return; }
   renderTileChips(list);
   if(g)g.style.display='';
+  const drop=list.length>1 && typeof window.unsel==='function';
   bar.innerHTML=list.map(s=>{
     const mk=seriesMark(s.key), ax=seriesAxis(s.key);
     const mb=['line','bar'].map(m=>`<button class="cm ${mk===m?'on':''}" title="${m}" onclick="setSeriesMark('${s.key}','${m}')">${m==='line'?'≡':'▮'}</button>`).join('');
     const ab=showAxis?`<span class="cgrp">${['left','right'].map(a=>`<button class="cm ${ax===a?'on':''}" title="${a} axis" onclick="setSeriesAxis('${s.key}','${a}')">${a==='left'?'L':'R'}</button>`).join('')}</span>`:'';
     const val=s.val?`<span class="sval">${esc(s.val)}</span>`:'';
-    return `<span class="schip"><span class="ssw" style="background:${s.color}"></span><span class="snm">${esc(s.name)}</span>${val}<span class="cgrp">${mb}</span>${ab}</span>`;
+    // a series is taken off here as it is at its chip over the chart (2026-12-16): the last one stays
+    const x=drop&&s.tk?`<button type="button" class="sx" data-tk="${esc(s.tk)}" aria-label="Remove ${esc(s.name)}" title="Remove">×</button>`:'';
+    return `<span class="schip"><span class="ssw" style="background:${s.color}"></span><span class="snm">${esc(s.name)}</span>${val}<span class="cgrp">${mb}</span>${ab}${x}</span>`;
   }).join('');
+  bar.querySelectorAll('.sx').forEach(b=>b.onclick=()=>window.unsel(b.dataset.tk));
 }
 function chartHeight(nEntries, nCols){
   if(isLandscapePhone()){
