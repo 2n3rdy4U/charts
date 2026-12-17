@@ -1097,7 +1097,7 @@
       z-index: 300; background: #fff; border-top: 1px solid #cfd5df; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(16,24,40,.22);
       padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
       animation: sheetrise .38s cubic-bezier(.2,.8,.2,1); }
-    :root.ccm-gear.ctl-open.ctl-bottom #fred-app { padding-bottom: calc(var(--sheet, 56%) + 16px); }   /* so the chart can come up clear of the sheet */
+    :root.ccm-gear.ctl-open.ctl-bottom #fred-app { padding-bottom: 100vh; }   /* so the chart can come to the top of the screen, clear of the sheet, whatever the sheet's height */
     :root.ccm-gear.ctl-right .tilepanel { left: auto; top: 0; height: auto; width: min(330px, 56%); border-radius: 0; border-top: 0; border-left: 1px solid #cfd5df; animation-name: sheetside; }
     :root.ccm-gear.ctl-right #export-region { padding-right: calc(min(330px, 56%) + 10px); }
     :root.ccm-gear .tilepanel-head { position: sticky; top: -10px; background: #fff; z-index: 3; margin: -10px -16px 10px; padding: 10px 16px 9px; }
@@ -1218,8 +1218,9 @@
     #tphandle { display: none; }
     :root.ccm-look:not(.ccm-desk).ctl-open .tilepanel { display: flex; flex-direction: column; padding: 0; overflow: hidden; transition: height .38s cubic-bezier(.2,.8,.2,1); }
     :root.ccm-look:not(.ccm-desk).ctl-open.ctl-bottom .tilepanel { border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(20,30,60,.22); }
-    :root.ccm-look:not(.ccm-desk).ctl-bottom #tphandle { display: grid; place-items: center; flex: none; padding: 8px 0 2px; cursor: pointer; touch-action: none; }
+    :root.ccm-look:not(.ccm-desk).ctl-bottom #tphandle { display: grid; place-items: center; flex: none; padding: 10px 0 8px; margin: -6px 0 0; cursor: grab; touch-action: none; }   /* a finger-sized strip across the sheet */
     #tphandle i { display: block; width: 42px; height: 5px; border-radius: 3px; background: #c5cbd6; }
+    :root.sheet-drag .tilepanel { transition: none !important; animation: none !important; -webkit-user-select: none; user-select: none; }
     :root.ccm-look:not(.ccm-desk) .tilepanel > * { flex: none; }
     :root.ccm-look:not(.ccm-desk) .tilepanel-head { position: static; margin: 0; padding: 4px 14px 8px; font-size: 16px; border-bottom: 1px solid #e4e6ea; }
     :root.ccm-look:not(.ccm-desk) .tilepanel .tp-label, :root.ccm-look:not(.ccm-desk) .tilepanel .tpjump { display: none !important; }
@@ -3925,7 +3926,7 @@ window.ccmTileBox = function (b) {
     if (b.ph) root.style.setProperty("--ph", Math.round(b.ph) + "px"); else root.style.removeProperty("--ph");   // a sheet's height, when the workspace made room under the chart
     if (b.resized) updateChart();
     const f = _tileAfterOpen; _tileAfterOpen = null; if (f) setTimeout(f, 0);
-  } else if (was) { tileSheetMode(false); if (_tilePopAfter) { _tilePopAfter = false; setTimeout(openTilePop, 0); } _phonePlotH = 0; if (was.resized) updateChart(); if (gear) gear.focus(); }
+  } else if (was) { tileSheetMode(false); if (_tilePopAfter) { _tilePopAfter = false; setTimeout(openTilePop, 0); } const fitted = _phonePlotH; _phonePlotH = 0; if (was.resized || fitted) updateChart(); if (gear) gear.focus(); }
 };
 function tileControls(open, then) {
   if (_tileClosing) return;
@@ -4120,18 +4121,36 @@ function lookSetup(panel) {
     // the sheet's handle: a press takes it between most of the screen and half; a pull down drops it, then closes it
     const h = document.createElement("div"); h.id = "tphandle"; h.setAttribute("role", "button"); h.setAttribute("aria-label", "Resize the controls"); h.tabIndex = 0; h.innerHTML = "<i></i>";
     panel.insertBefore(h, panel.firstChild);
-    const root = document.documentElement, half = on => { if (phoneSideways()) return; root.classList.toggle("sheet-half", on);
-      root.style.setProperty("--sheet", Math.round(window.innerHeight * (on ? 0.5 : 0.88)) + "px");
-      if (on) { const r = document.getElementById("export-region"); if (r) r.scrollIntoView({ block: "start", behavior: "auto" }); } };
-    let y0 = null, moved = false;
-    h.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
-    h.addEventListener("touchmove", e => { if (y0 != null && Math.abs(e.touches[0].clientY - y0) > 12) moved = true; }, { passive: true });
-    h.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
-      if (!moved) return;
-      e.preventDefault();
-      if (dy > 40) { if (root.classList.contains("sheet-half")) tileControls(false); else half(true); } else if (dy < -40) half(false); });
-    h.addEventListener("click", () => half(!root.classList.contains("sheet-half")));
-    h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); half(!root.classList.contains("sheet-half")); } });
+    // The sheet is as tall as the reader leaves it (2026-12-17: it had two heights, most of the screen and half,
+    // and a pull had to pass 40px to count). The handle follows the finger; let go, and the sheet keeps that
+    // height, between a quarter of the screen and 92% of it; left under a fifth, it closes. The chart is drawn to
+    // fit above the sheet when there is room for one (_phonePlotH), and whole again when the sheet goes. A press
+    // (or Enter) takes it between most of the screen and half; the arrow keys move it a tenth of the screen.
+    const root = document.documentElement, H = () => window.innerHeight, tall = () => panel.getBoundingClientRect().height;
+    const settle = px => { if (phoneSideways()) return;
+      if (px < H() * 0.2) { tileControls(false); return; }
+      const hgt = Math.round(Math.max(H() * 0.25, Math.min(px, H() * 0.92)));
+      root.classList.toggle("sheet-half", hgt < H() * 0.7);
+      root.style.setProperty("--sheet", hgt + "px");
+      const r = document.getElementById("export-region"), vis = document.getElementById("vis");
+      if (r) r.scrollIntoView({ block: "start", behavior: "auto" });
+      const room = r && vis ? H() - hgt - 8 - (vis.getBoundingClientRect().top - r.getBoundingClientRect().top) - 46 : 0;
+      const fit = room >= 150 ? Math.min(440, Math.round(room)) : 0;
+      if (fit !== _phonePlotH) { _phonePlotH = fit; updateChart(); } };
+    const half = on => settle(H() * (on ? 0.5 : 0.88));
+    let y0 = null, h0 = 0, moved = false, dragged = false;
+    h.addEventListener("pointerdown", e => { if (phoneSideways()) return; y0 = e.clientY; h0 = tall(); moved = false;
+      try { h.setPointerCapture(e.pointerId); } catch (x) {} root.classList.add("sheet-drag"); });
+    h.addEventListener("pointermove", e => { if (y0 == null) return; const dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true;
+      if (moved) root.style.setProperty("--sheet", Math.round(Math.max(60, Math.min(h0 - dy, H() * 0.92))) + "px"); });
+    const drop = e => { if (y0 == null) return; y0 = null; root.classList.remove("sheet-drag");
+      if (moved) { dragged = true; setTimeout(() => { dragged = false; }, 0); settle(tall()); } };
+    h.addEventListener("pointerup", drop); h.addEventListener("pointercancel", drop);
+    h.addEventListener("click", () => { if (dragged) { dragged = false; return; } half(!root.classList.contains("sheet-half")); });
+    h.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); half(!root.classList.contains("sheet-half")); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); settle(tall() + H() * 0.1); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); settle(tall() - H() * 0.1); } });
     return;
   }
   // a desktop: the heading, the tools at the card's corner, the range in view

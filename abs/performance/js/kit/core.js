@@ -469,7 +469,7 @@ const chipLegend=()=>isEmbed()||(isPhone()&&!isLandscapePhone());
 // pins the chart to that box and leaves the rest of the frame clear. Opened on its own
 // (no workspace above it), the panel takes the frame's right side, or its foot when narrow.
 const PANEL_W=310;
-let TILE_BOX=null, _afterOpen=null, _sheetFit=false;   // _sheetFit: a phone's chart was redrawn shorter to sit above its open sheet
+let TILE_BOX=null, _afterOpen=null, _sheetFit=false, _sheetPx=0;   // _sheetPx: the open sheet's height on a phone. _sheetFit: a phone's chart was redrawn shorter to sit above its open sheet
 const tileBottom=()=>TILE_BOX ? TILE_BOX.y+TILE_BOX.h : window.innerHeight;
 const inWorkspace=()=>{ try{ return window.parent!==window && typeof window.parent.ccmTilePanel==='function'; }catch(e){ return false; } };
 // The panel leaves as it came (2026-11-28): the page plays the closing animation and whoever
@@ -493,7 +493,7 @@ window.ccmTileBox=function(b){
     if(b.ph) root.style.setProperty('--ph', Math.round(b.ph)+'px'); else root.style.removeProperty('--ph');   // a sheet's height, when the workspace made room for it under the chart
     if(b.resized) renderChart();                 // the chart gave up some width to the panel
     const f=_afterOpen; _afterOpen=null; if(f) setTimeout(f, 0);
-  } else if(was){ sheetMode(false); const refit=_sheetFit; _sheetFit=false; if(was.resized || refit) renderChart(); const t=el('tilectl'); if(t) t.focus(); if(_popAfter){ _popAfter=false; setTimeout(openPop, 0); } }
+  } else if(was){ sheetMode(false); const refit=_sheetFit; _sheetFit=false; _sheetPx=0; if(was.resized || refit) renderChart(); const t=el('tilectl'); if(t) t.focus(); if(_popAfter){ _popAfter=false; setTimeout(openPop, 0); } }
 };
 function tileControls(open, then){
   if(_closing) return;
@@ -513,13 +513,14 @@ function setupTile(){
   cap.insertAdjacentElement('afterend', bar);
   // The panel holds the page's own controls: they are moved, not copied, so every one works as it does on the full page.
   const panel=document.createElement('aside'); panel.id='tilepanel'; panel.className='tilepanel'; panel.setAttribute('aria-label','Chart controls');
-  panel.innerHTML='<div class="tilepanel-head"><span>Chart controls</span><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
+  panel.innerHTML='<div class="tilepanel-head"><div class="tphandle" id="tphandle" role="button" tabindex="0" aria-label="Resize the controls"><i></i></div><span>Chart controls</span><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
   const full=document.createElement('a'); full.className='tilefull'; full.id='tilefull'; full.target='_top'; full.textContent='Open the full page \u203a';
   full.href=tileFullHref();
   panel.appendChild(full);
   page.appendChild(panel);
   el('tilectl').onclick=openGear;
   el('tiledone').onclick=()=>tileControls(false);
+  sheetHandle(el('tphandle'));
   { const plot=el('chart'); if(plot) plot.addEventListener('click', ()=>{ if(TILE_BOX) tileControls(false); }); }   // a press on the chart closes it too
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && TILE_BOX) tileControls(false); });
   // The panel stays until the reader closes it (the gear, Done, Escape, a press on the chart). A press elsewhere does
@@ -549,17 +550,47 @@ function placeControls(){
 }
 // A phone's sheet: the chart is brought to the top of the screen and the sheet takes what is
 // left beneath it, so the reader watches the chart change (never less than 40% of the screen).
+function setSheet(px){ _sheetPx=Math.round(px); document.documentElement.style.setProperty('--sheet', _sheetPx+'px'); }
 function phoneSheet(){
   const root=document.documentElement, r=el('export-region'), c=el('chart');
-  if(isLandscapePhone() || !r || !c){ root.style.removeProperty('--sheet'); return; }
+  if(isLandscapePhone() || !r || !c){ _sheetPx=0; root.style.removeProperty('--sheet'); return; }
   const H=window.innerHeight;
-  root.style.setProperty('--sheet', Math.round(H*0.7)+'px');     // room to scroll first: the page ends in the sheet's height (css)
+  setSheet(H*0.7);     // room to scroll first: the page ends in the sheet's height (css)
   r.scrollIntoView({block:'start', behavior:'auto'});
   // The chart is as tall as the screen allows (phoneHeight), which leaves the sheet no room: it is redrawn to
   // end where the sheet's least height (40% of the screen) begins, and drawn whole again when the sheet goes.
-  if(c.getBoundingClientRect().bottom > H*0.6 - 8 + 1){ _sheetFit=true; renderChart(); root.style.setProperty('--sheet', Math.round(H*0.4)+'px'); return; }
+  if(c.getBoundingClientRect().bottom > H*0.6 - 8 + 1){ setSheet(H*0.4); _sheetFit=true; renderChart(); return; }
   const left=H - c.getBoundingClientRect().bottom - 8;
-  root.style.setProperty('--sheet', Math.round(Math.max(H*0.4, Math.min(left, H*0.7)))+'px');
+  setSheet(Math.max(H*0.4, Math.min(left, H*0.7)));
+}
+// The sheet's handle (2026-12-17): the grey bar at its top follows the finger, and the sheet keeps the height it
+// is left at, between a quarter of the screen and 92% of it; left under a fifth, it closes. The chart is redrawn
+// to end where the sheet begins. A press (or Enter) takes it between tall and its usual height; the arrow keys
+// move it a tenth of the screen.
+function sheetHandle(h){
+  if(!h) return;
+  const root=document.documentElement, H=()=>window.innerHeight, tall=()=>el('tilepanel').getBoundingClientRect().height;
+  const settle=px=>{
+    if(isLandscapePhone() || !isPhone()) return;
+    if(px < H()*0.2){ tileControls(false); return; }
+    setSheet(Math.max(H()*0.25, Math.min(px, H()*0.92)));
+    const r=el('export-region'); if(r) r.scrollIntoView({block:'start', behavior:'auto'});
+    _sheetFit=true; renderChart();
+  };
+  const press=()=>settle(tall() > H()*0.6 ? H()*0.4 : H()*0.85);
+  let y0=null, h0=0, moved=false, dragged=false;
+  h.addEventListener('pointerdown', e=>{ if(isLandscapePhone() || !isPhone()) return; y0=e.clientY; h0=tall(); moved=false;
+    try{ h.setPointerCapture(e.pointerId); }catch(x){} root.classList.add('sheet-drag'); });
+  h.addEventListener('pointermove', e=>{ if(y0==null) return; const dy=e.clientY-y0; if(Math.abs(dy)>4) moved=true;
+    if(moved) root.style.setProperty('--sheet', Math.round(Math.max(60, Math.min(h0-dy, H()*0.92)))+'px'); });
+  const drop=()=>{ if(y0==null) return; y0=null; root.classList.remove('sheet-drag');
+    if(moved){ dragged=true; setTimeout(()=>{ dragged=false; }, 0); settle(tall()); } };
+  h.addEventListener('pointerup', drop); h.addEventListener('pointercancel', drop);
+  h.addEventListener('click', ()=>{ if(dragged){ dragged=false; return; } press(); });
+  h.addEventListener('keydown', e=>{
+    if(e.key==='Enter' || e.key===' '){ e.preventDefault(); press(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); settle(tall()+H()*0.1); }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); settle(tall()-H()*0.1); } });
 }
 setupTile(); placeControls();
 // A phone shows every measure tab at once as one segmented row, which needs short names
@@ -881,7 +912,7 @@ function phoneBottom(box){   // where the chart must end: the tab bar's top edge
 function phoneTop(box){ const sc=scroller(); return box.getBoundingClientRect().top + (window.scrollY||0) + ((sc && sc!==document.scrollingElement && sc.scrollTop) || 0); }
 function phoneRoom(box){   // the height the chart's box may take
   const r=el('export-region');
-  if(_sheetFit && r) return window.innerHeight*0.6 - 8 - (box.getBoundingClientRect().top - r.getBoundingClientRect().top);   // above the open sheet, the chart's region at the top of the screen
+  if(_sheetFit && r) return window.innerHeight - (_sheetPx || window.innerHeight*0.4) - 8 - (box.getBoundingClientRect().top - r.getBoundingClientRect().top);   // above the open sheet, the chart's region at the top of the screen
   return phoneBottom(box) - phoneTop(box);
 }
 function phoneHeight(){

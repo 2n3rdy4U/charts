@@ -249,11 +249,19 @@ html.bb-phone .tilegear{width:36px;height:32px}
 html.bb-phone .tchip{font-size:12px;padding-top:4px;padding-bottom:4px}
 html.bb-phone .tilefull{display:none}
 html.bb-land.ctl-open .wrap{padding-right:calc(min(330px,56%) + 10px)}
-html.bb-phone.ctl-open:not(.bb-land) .wrap{padding-bottom:calc(var(--sheet,56%) + 16px)}   /* so the chart can be brought up clear of the sheet */
+html.bb-phone.ctl-open:not(.bb-land) .wrap{padding-bottom:100vh}   /* so the chart can be brought to the top of the screen, clear of the sheet, whatever the sheet's height */
 html.bb-phone.ctl-open .tilepanel{display:block;position:fixed;left:0;right:0;bottom:0;height:var(--sheet,56%);box-sizing:border-box;z-index:300;
   background:#fff;border-top:1px solid #cfd5df;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(16,24,40,.22);
   padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   animation:sheetrise .38s cubic-bezier(.2,.8,.2,1)}
+/* the sheet's handle: a grey bar in a finger-sized strip across its top (sheetHandle in the kit) */
+.tphandle{display:none}
+html.bb-phone.ctl-open:not(.bb-land) .tphandle{display:grid;place-items:center;position:absolute;left:0;right:0;top:0;height:22px;cursor:grab;touch-action:none}   /* in the sheet's heading, which stays at its top as the controls scroll */
+html.bb-phone.ctl-open:not(.bb-land) .tilepanel-head{padding-top:22px}
+.tphandle i{display:block;width:42px;height:5px;border-radius:3px;background:#c5cbd6}
+.tphandle:focus-visible{outline:none}
+.tphandle:focus-visible i{background:#0034a5}
+html.sheet-drag .tilepanel{animation:none !important;transition:none !important;-webkit-user-select:none;user-select:none}
 html.bb-land.ctl-open .tilepanel{left:auto;top:0;height:auto;width:min(330px,56%);border-radius:0;border-top:0;border-left:1px solid #cfd5df;
   padding-right:calc(16px + env(safe-area-inset-right,0px));animation-name:sheetside}
 @media (prefers-reduced-motion:reduce){ html.bb-phone.ctl-open .tilepanel{animation:none} }
