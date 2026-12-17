@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>Presale Report — World Omni Select Auto Trust 2024-A</title>
 
 <!-- Social / SEO -->
@@ -40,9 +40,25 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans
        max-width: 1200px; line-height: 1.45; font-size: 14px; }
 .ba-nav { position: sticky; top: 0; z-index: 100;
           display: flex; align-items: center;
-          margin: -24px -24px 16px -24px; padding: 10px 24px;
+          margin: -24px -24px 16px -24px; padding: calc(10px + env(safe-area-inset-top, 0px)) 24px 10px;
           background: var(--bg); border-bottom: 2px solid var(--color-brand);
           font-size: 12px; }
+.ba-back { flex: none; width: 36px; height: 36px; margin: 0 6px 0 -10px; padding: 0;
+           display: inline-flex; align-items: center; justify-content: center;
+           background: none; border: 0; border-radius: 18px; color: var(--color-brand); cursor: pointer;
+           -webkit-tap-highlight-color: transparent; }
+.ba-back svg { width: 22px; height: 22px; }
+.ba-back:hover, .ba-back:active { background: rgba(0, 52, 165, .08); }
+.ba-back:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+/* The page draws to the screen's edges (viewport-fit=cover): without it a phone that reports a side
+   safe-area inset boxed the whole report in, leaving a blank band (William's phone, 2026-12-17). The
+   page keeps its width; only the print button, which can sit under a status area at the top of the
+   right edge, stops short of it. Sideways, the body clears a notch. */
+:root { --ccm-safe-r: 0px; }
+@media (orientation: portrait) { :root { --ccm-safe-r: env(safe-area-inset-right, 0px); } }
+@media (orientation: landscape) {
+  body { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+}
 .ba-nav .ba-brand { display: inline-flex; align-items: center;
                     color: var(--color-brand); text-decoration: none; }
 .ba-nav .ba-brand:hover { opacity: 0.85; }
@@ -111,8 +127,9 @@ h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(
     font-size: 17px; font-weight: 700; color: var(--fg);
     font-variant-numeric: tabular-nums; margin-top: 2px;
 }
+.header-strip .eyebrow, .header-strip h1 { padding-right: var(--ccm-safe-r, 0px); }
 #print-btn {
-    position: absolute; top: 0; right: 0;
+    position: absolute; top: 0; right: var(--ccm-safe-r, 0px);
     padding: 6px 8px; border: 1px solid var(--grid);
     border-radius: 4px; background: var(--bg); cursor: pointer;
     color: var(--muted); display: inline-flex; align-items: center;
@@ -389,10 +406,24 @@ p.empty, p.peer-empty { color: var(--muted); font-style: italic; font-size: 13px
 <script src="../../../share/share.js?v=268e1660"></script>
   <script data-goatcounter="https://consumercreditmatters.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head><body class="loan"><nav class="ba-nav" aria-label="Site">
+  <button type="button" class="ba-back" id="ba-back" aria-label="Back to Issuance and PSRs" title="Back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15,5 8,12 15,19"/></svg>
+  </button>
   <a class="ba-brand" href="/" aria-label="Consumer Credit Matters — home">
     <img class="ba-logo" src="/assets/brand/logo-horizontal-primary.png" alt="Consumer Credit Matters" height="36" />
   </a>
 </nav>
+<script>
+(function () {
+  var b = document.getElementById('ba-back'); if (!b) return;
+  b.addEventListener('click', function () {
+    var here = false;
+    try { here = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+    if (here && window.history.length > 1) window.history.back();
+    else location.href = '/abs/issuance/';
+  });
+})();
+</script>
 
 <div class="header-strip">
   <button id="print-btn" onclick="window.print()" title="Print this credit summary"
