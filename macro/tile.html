@@ -2703,7 +2703,7 @@ function buildSpec(datasets) {
     const lasts = datasets.map(d => ({ d, r: d.data[d.data.length - 1] }));
     const vals = datasets.flatMap(d => d.data.map(r => r.value)).filter(v => v != null && isFinite(v));
     const lo = datasets.every(_isLevelLine) ? Math.min(...vals) : Math.min(0, ...vals), hi = Math.max(...vals);
-    const plotH = _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || 320);
+    const plotH = _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || (_phoneDrawn = _phoneFit || phonePlot()));
     const gap = ((hi - lo) || 1) * (_tight ? 17 : 19) / Math.max(80, plotH);
     const xEnd = lasts.reduce((m, e) => e.r.date > m ? e.r.date : m, "");
     const period = e => { const t = new Date(e.r.date + "T00:00:00");
@@ -2771,7 +2771,7 @@ function buildSpec(datasets) {
     // the plot's own size and the margins around it, so this tile's axes fall where its neighbours' do.
     // Two scales need a second axis and keep the fitted layout.
     width: _tileFixed ? Math.max(120, (document.getElementById("vis").clientWidth || 0) - TILE_FRAME.left - _padR) : "container",
-    height: _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || 320),
+    height: _tileFixed ? tileFixedHeight() : IS_TILE ? tilePlotHeight() : (_phonePlotH || (_phoneDrawn = _phoneFit || phonePlot())),
     autosize: _tileFixed ? "none" : { type: "fit-x", contains: "padding" },
     padding: _tileFixed ? { left: TILE_FRAME.left, right: _padR, top: TILE_FRAME.top, bottom: TILE_FRAME.bottom }
                         : { left: 4, right: _direct ? 8 : hasDual ? 8 : 14, top: 12, bottom: IS_TILE ? 2 : 8 },
@@ -3098,6 +3098,14 @@ function _drawChart() {
     .then(result => {
       _currentView = result.view;
       if (IS_TILE && !_tileFixed) tileRefit();
+      // a phone: the title, chips and source line take their final lines only now; if that changed the room, draw once more
+      if (!IS_TILE && !_phonePlotH && phoneUpright()) {
+        // (a moment later, on the settled page: while a chart is being drawn the row above it and the source line
+        // under it are not in their places, so a measure taken then is some 20px out)
+        if (_phoneRefit) _phoneRefit = false;
+        else setTimeout(() => { if (_phonePlotH || !phoneUpright()) return; _phoneFit = phonePlot();
+          if (Math.abs(_phoneFit - _phoneDrawn) > 6) { _phoneRefit = true; updateChart(); } }, 120);
+      }
 
       // ── Custom multi-series tooltip ──────────────────────────────────────
       // Voronoi (nearest:true) picks ONE point per hover; we want ALL series
@@ -3569,6 +3577,26 @@ function phoneSheet() {
   root.style.setProperty("--sheet", Math.round(window.innerHeight * 0.88) + "px");
 }
 let _phonePlotH = 0;
+// A phone held upright: the plot takes the room the screen has under the chart's top edge, so the x-axis and
+// the source line end above the tab bar without a scroll, on a short screen and a tall one alike (it was a
+// fixed 320px; the kit's phoneHeight is the same rule for the Auto and Credit Card pages). Measured against
+// the smallest viewport (100svh), which does not change as the browser's bars slide away, so a scroll never
+// resizes the chart. Between 170px and 440px.
+let _svhProbe = null, _phoneRefit = false, _phoneTail = 0, _phoneFit = 0, _phoneDrawn = 0;   // _phoneFit: the height measured on the settled page, which the next draw uses   // _phoneDrawn: the height the chart on screen was drawn with
+function phoneUpright() { try { return IS_PHONE && !phoneSideways(); } catch (e) { return false; } }   // (a chart drawn before IS_PHONE is set is not a phone's)
+function phonePlot() {
+  if (!phoneUpright()) return 320;
+  const vis = document.getElementById('vis'), src = document.getElementById('chart-source'), nav = document.getElementById('mobile-nav');
+  if (!vis) return 320;
+  if (!_svhProbe) { _svhProbe = document.createElement('div'); _svhProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(_svhProbe); }
+  vis.style.minHeight = '0';
+  const screen = _svhProbe.offsetHeight || window.innerHeight, v = vis.getBoundingClientRect();
+  // the source line and its margins, under the chart. It is taken away while a chart is being drawn, so the
+  // last measure is kept (53px is one line of it, before any has been measured)
+  if (src && src.offsetHeight) _phoneTail = Math.max(20, src.getBoundingClientRect().bottom - v.bottom);
+  const tail = _phoneTail || 53;
+  return Math.max(170, Math.min(440, Math.round(screen - (nav ? nav.offsetHeight : 0) - tail - 8 - (v.top + (window.scrollY || 0)) - 46)));   // 46: the x-axis labels and the box's padding
+}
 const TILE_PANEL_W = 310;
 let TILE_BOX = null, _tileAfterOpen = null, _tileChrome = 44;
 function tileBottom() { return TILE_BOX ? TILE_BOX.y + TILE_BOX.h : window.innerHeight; }
