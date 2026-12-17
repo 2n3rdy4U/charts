@@ -316,6 +316,12 @@
   }
   document.addEventListener('keydown', function (ev) { tabKey(ev); });
 
+  // The right safe-area inset (style.css, --ccm-safe-r) is known to this page only: a pane is told it, so the
+  // rows at its top keep clear of a status pill at the screen's edge.
+  function safeRight() { var d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:0;width:var(--ccm-safe-r,0px)'; document.body.appendChild(d); var w = d.offsetWidth; d.remove(); return w; }
+  function safeTo(frame) { try { frame.contentDocument.documentElement.style.setProperty('--ccm-safe-r', safeRight() + 'px'); } catch (x) {} }
+  window.addEventListener('resize', function () { els.forEach(function (e) { if (e.frame) safeTo(e.frame); }); });
+
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
@@ -326,7 +332,7 @@
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
       e.frame.addEventListener('load', function () { if (i !== DET) { try { var markT = function () { tileActed[els.indexOf(e)] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
         if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
-        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); e.frame.contentDocument.addEventListener('keydown', function (ev) { tabKey(ev, e.frame); }); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
+        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); e.frame.contentDocument.addEventListener('keydown', function (ev) { tabKey(ev, e.frame); }); } catch (x) {} safeTo(e.frame); solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);

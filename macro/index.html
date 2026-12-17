@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=78693770"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0ea16134" defer></script><link rel="stylesheet" href="/watch/account.css?v=2a92fb18"><script src="/watch/watch.js?v=5a4836d4" defer></script><script src="/watch/account.js?v=01c057aa" defer></script>
+<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0e1a30"><link rel="stylesheet" href="/style.css?v=90db32b9"><script>try{if(localStorage.getItem('ccm.rail.v1')==='hidden')document.documentElement.classList.add('rail-hidden')}catch(e){}try{if(document.cookie.indexOf('bhv_d13419db-9a8e-44a3-9ee0-b8693fd59772_subscribed=')>-1||localStorage.getItem('ccm.watch.session.v1'))document.documentElement.classList.add('ccm-subscriber')}catch(e){}try{if(sessionStorage.getItem('ccm.intro.v1'))document.documentElement.classList.add('intro-seen');else if((location.pathname==='/'||location.pathname==='/index.html')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-play')}catch(e){}if(/[?&]embed=1(&|$)/.test(location.search))document.documentElement.classList.add('ccm-embed')</script><script src="/kit.js?v=0ea16134" defer></script><link rel="stylesheet" href="/watch/account.css?v=2a92fb18"><script src="/watch/watch.js?v=5a4836d4" defer></script><script src="/watch/account.js?v=01c057aa" defer></script>
 <meta charset="UTF-8">
   
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -52,8 +52,10 @@
        gutters or when .ccm-page height shrinks below viewport. */
     .ccm-page { height: 100%; background: #fff; color: #2c3e50; }
     .ccm-page { font-size: 14px;
-           /* top inset is carried by the shared #header (style.css) */
-           padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+           /* The insets are the shared frame's (style.css): the header carries its own, and only the rows that
+              sit under a right inset stop short of it (--ccm-safe-r, below). The .ccm-page padded both sides here
+              until 2026-12-17, which narrowed the whole page on a phone with a status pill at its edge. */
+           padding: 0; }
 
     /* ── Header ── */
     #fred-header {
@@ -1220,9 +1222,13 @@
     :root.ccm-look:not(.ccm-desk).ctl-open.ctl-bottom .tilepanel { border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(20,30,60,.22); }
     :root.ccm-look:not(.ccm-desk).ctl-bottom #tphandle { display: grid; place-items: center; flex: none; padding: 10px 0 8px; margin: -6px 0 0; cursor: grab; touch-action: none; }   /* a finger-sized strip across the sheet */
     #tphandle i { display: block; width: 42px; height: 5px; border-radius: 3px; background: #c5cbd6; }
+    /* the right safe-area inset (the frame's --ccm-safe-r): the gear, the headline beside it and the sheet's heading stop short of it */
+    :root.ccm-gear:not(.ccm-embed):not(.ctl-right) #tilectl { right: calc(14px + var(--ccm-safe-r, 0px)); }
+    :root.ccm-gear:not(.ccm-embed) #chart-title, :root.ccm-gear:not(.ccm-embed) #chart-subtitle { padding-right: calc(58px + var(--ccm-safe-r, 0px)); }
     :root.sheet-drag .tilepanel { transition: none !important; animation: none !important; -webkit-user-select: none; user-select: none; }
     :root.ccm-look:not(.ccm-desk) .tilepanel > * { flex: none; }
     :root.ccm-look:not(.ccm-desk) .tilepanel-head { position: static; margin: 0; padding: 4px 14px 8px; font-size: 16px; border-bottom: 1px solid #e4e6ea; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel-head { padding-right: calc(14px + var(--ccm-safe-r, 0px)); }   /* Done stops short of the right safe-area inset */
     :root.ccm-look:not(.ccm-desk) .tilepanel .tp-label, :root.ccm-look:not(.ccm-desk) .tilepanel .tpjump { display: none !important; }
     :root.ccm-look:not(.ccm-desk) .tilepanel #chip-strip { padding: 7px 14px; border-bottom: 1px solid #eef0f3; }
     :root.ccm-look:not(.ccm-desk) .tilepanel #controls { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 14px; border-bottom: 1px solid #eef0f3; }

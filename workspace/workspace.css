@@ -337,3 +337,6 @@ html.ccm-subscriber .ws-news-sub{display:none}
    another). Its own bar says so, so the list beside the chart does not say it again: the count and Edit stay. A
    phone's list is a pane with its own page (watchlist.html), which has no bar above it and keeps the heading. */
 #wl .wl-h h2{display:none}
+
+/* the right safe-area inset (style.css, --ccm-safe-r: a status pill at the top of a phone's right edge): the article line stops short of it */
+@media (max-width:768px){ .ws-news{padding-right:calc(6px + var(--ccm-safe-r,0px))} }

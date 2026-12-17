@@ -142,3 +142,6 @@ html.wl-pane .wl{height:100vh}
 /* the swept row's button lies beyond the rows' own edge until the row brings it in: the group of rows clips it, so the
    list's scroller has nothing to its right to scroll to (it measured 88px wider with a row open) */
 .wl-g{overflow-x:hidden;overflow-x:clip}
+
+/* the right safe-area inset (the frame's --ccm-safe-r, handed to this pane by workspace.js): the heading's Edit stops short of it */
+html.wl-pane .wl-h{padding-right:calc(12px + var(--ccm-safe-r,0px))}

@@ -566,6 +566,14 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
    in that order, so the sheet rises from behind the tabs. A page's own sheet (the chart
    controls at 300, My Portfolio's at 700 and up) covers the bar while it is open. */
 :root { --ccm-tabbar: 0px; --ccm-tabbar-side: 0px; }
+/* A phone whose screen has something of its own at the top of its right edge (a status pill beside the page,
+   2026-12-17) reports that thing's width as the right safe-area inset. The header and the tab bar keep clear of
+   it. The page keeps its whole width (William, 12-17: no narrower column for one device); only the rows that
+   sit under the pill stop short of it: a page's top rows, a chart's tool row, a sheet's heading. Each uses this
+   variable, which is zero unless the phone is upright and reports an inset. A variable, so a test can stand in
+   for the device, and so the Watchlist can hand it to its panes (workspace.js). */
+:root { --ccm-safe-r: 0px; }
+@media (orientation: portrait) { :root { --ccm-safe-r: env(safe-area-inset-right, 0px); } }
 #mobile-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; height: var(--ccm-tabbar); }
 /* a page stamped before the bar existed still carries the rows of pills: kit.js rebuilds them as the bar */
 #mobile-nav-sections, .mobile-nav-items { display: none !important; }

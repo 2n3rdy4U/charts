@@ -581,3 +581,10 @@ html.look-x .xcmp .xcx:hover{color:var(--ink);background:#eef2fb}
 html.look-x .xcmp .xadd{height:30px;padding:0 12px;border:1px dashed #b8c0cd;border-radius:8px;background:none;font:500 13px var(--sans);color:#3b4658;cursor:pointer}
 html.look-x .xcmp .xadd:hover{background:#fff;border-style:solid}
 html.look-x:not(.bb-phone) .ctxline{font-size:13px;margin:0 0 10px}
+
+/* The right safe-area inset (the frame's --ccm-safe-r: a status pill at the top of a phone's right edge). The page
+   keeps its width; the rows that can sit under the pill stop short of it: the tabs and the basis switch at the top
+   of the page, the chart's tool row (at the top of the screen while the sheet is open), the sheet's heading. */
+html.bb-phone:not(.bb-land) .mtabs, html.bb-phone:not(.bb-land):not(.ccm-embed) .basisbar:not([hidden]){margin-right:var(--ccm-safe-r,0px)}
+html.bb-phone:not(.bb-land) .tilebar{padding-right:var(--ccm-safe-r,0px)}
+html.bb-phone:not(.bb-land) .tilepanel-head{padding-right:calc(16px + var(--ccm-safe-r,0px))}
