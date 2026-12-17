@@ -469,7 +469,7 @@ const chipLegend=()=>isEmbed()||(isPhone()&&!isLandscapePhone());
 // pins the chart to that box and leaves the rest of the frame clear. Opened on its own
 // (no workspace above it), the panel takes the frame's right side, or its foot when narrow.
 const PANEL_W=310;
-let TILE_BOX=null, _afterOpen=null;
+let TILE_BOX=null, _afterOpen=null, _sheetFit=false;   // _sheetFit: a phone's chart was redrawn shorter to sit above its open sheet
 const tileBottom=()=>TILE_BOX ? TILE_BOX.y+TILE_BOX.h : window.innerHeight;
 const inWorkspace=()=>{ try{ return window.parent!==window && typeof window.parent.ccmTilePanel==='function'; }catch(e){ return false; } };
 // The panel leaves as it came (2026-11-28): the page plays the closing animation and whoever
@@ -493,7 +493,7 @@ window.ccmTileBox=function(b){
     if(b.ph) root.style.setProperty('--ph', Math.round(b.ph)+'px'); else root.style.removeProperty('--ph');   // a sheet's height, when the workspace made room for it under the chart
     if(b.resized) renderChart();                 // the chart gave up some width to the panel
     const f=_afterOpen; _afterOpen=null; if(f) setTimeout(f, 0);
-  } else if(was){ sheetMode(false); if(was.resized) renderChart(); const t=el('tilectl'); if(t) t.focus(); if(_popAfter){ _popAfter=false; setTimeout(openPop, 0); } }
+  } else if(was){ sheetMode(false); const refit=_sheetFit; _sheetFit=false; if(was.resized || refit) renderChart(); const t=el('tilectl'); if(t) t.focus(); if(_popAfter){ _popAfter=false; setTimeout(openPop, 0); } }
 };
 function tileControls(open, then){
   if(_closing) return;
@@ -555,6 +555,9 @@ function phoneSheet(){
   const H=window.innerHeight;
   root.style.setProperty('--sheet', Math.round(H*0.7)+'px');     // room to scroll first: the page ends in the sheet's height (css)
   r.scrollIntoView({block:'start', behavior:'auto'});
+  // The chart is as tall as the screen allows (phoneHeight), which leaves the sheet no room: it is redrawn to
+  // end where the sheet's least height (40% of the screen) begins, and drawn whole again when the sheet goes.
+  if(c.getBoundingClientRect().bottom > H*0.6 - 8 + 1){ _sheetFit=true; renderChart(); root.style.setProperty('--sheet', Math.round(H*0.4)+'px'); return; }
   const left=H - c.getBoundingClientRect().bottom - 8;
   root.style.setProperty('--sheet', Math.round(Math.max(H*0.4, Math.min(left, H*0.7)))+'px');
 }
@@ -776,11 +779,20 @@ function describeChart(box){   // the box is the image; the SVG's own node tree 
   box.setAttribute('role','img'); box.setAttribute('aria-label', t+'. The Table display lists the same figures.');
   box.querySelectorAll('svg').forEach(s=>s.setAttribute('aria-hidden','true'));
 }
-function fitChart(box,spec){
+function fitChart(box,spec,pass){
   // One corrective pass. The plot box is the only part Vega sizes to order;
   // axis, axis title and legend are added on top, so the rendered SVG is the
   // only honest measure of what the chart actually occupies.
-  const svg=box.querySelector('svg'); if(!svg||typeof spec.height!=='number'||isPhone()) return;
+  const svg=box.querySelector('svg'); if(!svg||typeof spec.height!=='number'||isLandscapePhone()) return;
+  if(isPhone()){   // portrait: what the legend added under the plot comes off the plot, down to its floor
+    // The box as drawn, not the first estimate: the chips over the chart are drawn after it and may wrap
+    // to a second row, which moves the chart down. So the measure is taken once more a moment later.
+    pass=pass||0;
+    const extra=box.getBoundingClientRect().height-phoneRoom(box), h=Math.max(170, Math.round(spec.height-extra));
+    const later=sp=>pass<2 ? new Promise(r=>setTimeout(r,80)).then(()=>box.querySelector('svg')&&isPhone()&&!isLandscapePhone() ? fitChart(box,sp,pass+1) : null) : null;
+    if(extra>4 && h<spec.height-4){ const sp={...spec,height:h}; return vegaEmbed(box,sp,VEGA_OPTS).then(r=>{ box._view=r&&r.view; describeChart(box); return later(sp); }).catch(()=>{}); }
+    return later(spec);
+  }
   const avail=(isEmbed()?tileBottom():window.innerHeight)-box.getBoundingClientRect().top-bottomReserve();
   const over=svg.getBoundingClientRect().height-avail;
   if(over>4 && spec.height-over>=(isEmbed()?80:200)){
@@ -851,6 +863,31 @@ function renderSeriesChips(list, showAxis){   // each chart series: [swatch] nam
   }).join('');
   bar.querySelectorAll('.sx').forEach(b=>b.onclick=()=>window.unsel(b.dataset.tk));
 }
+// Portrait phone: the plot takes what the screen has left under the chart's top edge, so the x-axis and
+// the source line sit above the tab bar without a scroll, on a short screen and a tall one alike (it was a
+// fixed 280px, which a short, wide phone cut off at the axis). Measured against the smallest viewport
+// (100svh), which does not change as the browser's bars slide away, so a scroll never resizes the chart.
+// Between 170px and 440px; a legend under the plot is taken off by fitChart's corrective pass.
+let _svh=null;
+function smallViewport(){
+  if(!_svh){ _svh=document.createElement('div'); _svh.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; document.body.appendChild(_svh); }
+  return _svh.offsetHeight || window.innerHeight;
+}
+function phoneBottom(box){   // where the chart must end: the tab bar's top edge, less everything the page draws under the chart (the source line and its margins)
+  const nav=document.getElementById('mobile-nav'), src=document.querySelector('.chart-src');
+  const tail=src ? Math.max(20, src.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom) : 30;
+  return smallViewport() - ((nav && nav.offsetHeight) || 0) - tail - 8;
+}
+function phoneTop(box){ const sc=scroller(); return box.getBoundingClientRect().top + (window.scrollY||0) + ((sc && sc!==document.scrollingElement && sc.scrollTop) || 0); }
+function phoneRoom(box){   // the height the chart's box may take
+  const r=el('export-region');
+  if(_sheetFit && r) return window.innerHeight*0.6 - 8 - (box.getBoundingClientRect().top - r.getBoundingClientRect().top);   // above the open sheet, the chart's region at the top of the screen
+  return phoneBottom(box) - phoneTop(box);
+}
+function phoneHeight(){
+  const box=el('chart'); if(!box) return 280;
+  return Math.max(170, Math.min(440, Math.round(phoneRoom(box) - 46)));   // 46: the x-axis labels under the plot and the box's own padding
+}
 function chartHeight(nEntries, nCols){
   if(isLandscapePhone()){
     // Title, plot, axis and source line together fill the screen: the reader
@@ -859,7 +896,7 @@ function chartHeight(nEntries, nCols){
     const xh = LOOK() && el('xhead');                                          // the look's header has its accent bar and margins too
     return Math.max(140, Math.round(visibleHeight() - (xh ? Math.max(head, xh.offsetHeight + 8) : head) - 46 - 26 - 14));
   }
-  if(isPhone()) return 280;   // portrait: the chart keeps a readable fixed height (the Explorer's #vis)
+  if(isPhone()) return phoneHeight();
   nEntries = nEntries || 1; nCols = nCols || 6;
   // Whatever remains below the chart's top edge, less room for the source
   // line and the panel's own padding. Floored so it never collapses to a
