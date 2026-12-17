@@ -279,6 +279,43 @@
   function solo(e) { try { var c = e.frame.contentDocument.documentElement.classList; c.toggle('ws-solo', narrow()); c.toggle('ws-pick-top', narrow()); c.toggle('ws-pick-desk', !narrow());
     // a desktop pane with a picker: its button and gear are on the top row's own line, at the pane's right corner, so the page comes up under the row
     e.tile.classList.toggle('ws-over', !narrow() && !!e.frame.contentDocument.getElementById('tilebar')); } catch (x) {} }
+  // ── Tab follows the screen. A dragged tile is placed by CSS order and stays where it was in the page
+  //    (a moved frame reloads), so the browser's own Tab would walk the tiles in the order they were made.
+  //    Only the step that would go to the wrong place is taken here: every other Tab is the browser's. ──
+  function tabbables(doc) {
+    return [].filter.call(doc.querySelectorAll('a[href],button,input,select,textarea,iframe,[tabindex]'), function (n) {
+      return !n.disabled && (n.tagName === 'IFRAME' || n.tabIndex >= 0) && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden';
+    });
+  }
+  function tabKey(ev, frame) {
+    if (ev.key !== 'Tab' || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
+    var back = ev.shiftKey, step = back ? -1 : 1, cur = document.activeElement, inner;
+    if (frame) {                       // inside a pane: only its first or last control leaves it
+      try { inner = tabbables(frame.contentDocument); if (!inner.length || frame.contentDocument.activeElement !== inner[back ? 0 : inner.length - 1]) return; } catch (x) { return; }
+      cur = frame;
+    }
+    var dom = tabbables(document), seq = [], placed = false;
+    var tiles = els.filter(function (e) { return e.tile && !e.tile.hidden; }).sort(function (a, b) { return (+a.tile.style.order || 0) - (+b.tile.style.order || 0); });
+    dom.forEach(function (n) {
+      if (!n.closest || !n.closest('.ws-tile')) { seq.push(n); return; }
+      if (placed) return; placed = true;
+      tiles.forEach(function (e) { dom.forEach(function (m) { if (e.tile.contains(m)) seq.push(m); }); });
+    });
+    var i = seq.indexOf(cur), next = i < 0 ? null : seq[i + step];
+    if (i >= 0 && !next && !back && cur !== dom[dom.length - 1]) {
+      // The last tile on the screen is the end of the page, yet another tile follows it in the page. Focus is put
+      // on the page's own last control and the key is left alone: the browser's step from there leaves the page.
+      var end = dom[dom.length - 1];
+      if (end.tagName === 'IFRAME') { try { inner = tabbables(end.contentDocument); if (inner.length) end = inner[inner.length - 1]; } catch (x) {} }
+      end.focus({ preventScroll: true }); return;
+    }
+    if (!next || next === dom[dom.indexOf(cur) + step]) return;
+    var to = next;
+    if (next.tagName === 'IFRAME') { try { inner = tabbables(next.contentDocument); if (inner.length) to = inner[back ? inner.length - 1 : 0]; } catch (x) {} }
+    ev.preventDefault(); to.focus();
+  }
+  document.addEventListener('keydown', function (ev) { tabKey(ev); });
+
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];
     e.sel.value = typeOf(t);
@@ -289,7 +326,7 @@
       e.frame = document.createElement('iframe'); e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
       e.frame.addEventListener('load', function () { if (i !== DET) { try { var markT = function () { tileActed[els.indexOf(e)] = true; }; e.frame.contentDocument.addEventListener('pointerdown', markT, true); e.frame.contentDocument.addEventListener('keydown', markT, true); } catch (x) {} }
         if (i === DET) { try { var mark = function () { detActed = true; }; e.frame.contentDocument.addEventListener('pointerdown', mark, true); e.frame.contentDocument.addEventListener('keydown', mark, true); } catch (x) {} }
-        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
+        try { e.frame.contentDocument.addEventListener('pointerdown', act, true); e.frame.contentDocument.addEventListener('keydown', act, true); e.frame.contentDocument.addEventListener('keydown', function (ev) { tabKey(ev, e.frame); }); } catch (x) {} solo(e); measure(e); setTimeout(function () { measure(e); }, 700); try { swipes(e.frame.contentDocument, true); } catch (x) {} if (i === DET) tellLine(); });
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);

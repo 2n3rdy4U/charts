@@ -265,8 +265,9 @@ html.ccm-subscriber .ws-news-sub{display:none}
 .ws-tile.ws-added{box-shadow:0 0 0 2px #0034a5;transition:box-shadow .4s ease}
 .ws-note{position:fixed;left:50%;bottom:calc(24px + var(--ccm-tabbar, 0px));transform:translate(-50%, 12px);background:#1a202e;color:#fff;
   font:500 13px Inter,system-ui,sans-serif;padding:8px 14px;border-radius:8px;opacity:0;pointer-events:none;z-index:400;
-  transition:opacity .25s ease, transform .25s ease;box-shadow:0 6px 20px rgba(16,24,40,.25)}
-.ws-note.show{opacity:1;transform:translate(-50%, 0)}
+  transition:opacity .25s ease, transform .25s ease, visibility 0s .25s;box-shadow:0 6px 20px rgba(16,24,40,.25);visibility:hidden}
+/* hidden, not only faded: a faded note's Undo was still reached by Tab and by a press where it had been */
+.ws-note.show{opacity:1;transform:translate(-50%, 0);visibility:visible;transition-delay:0s}
 @media (prefers-reduced-motion: reduce){ .ws-note{transition:none} }
 /* "Add to Overview" with four panes already: which one gives way (2026-12-02) */
 .ws-ask-back{position:fixed;inset:0;z-index:400;background:rgba(17,24,39,.42);display:flex;align-items:center;justify-content:center;padding:20px}
