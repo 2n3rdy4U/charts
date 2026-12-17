@@ -695,7 +695,7 @@ const legendCols=()=>isPhone()?4:window.matchMedia('(max-width:1024px)').matches
 const longCols=()=>Math.max(1,Math.min(6,Math.floor(((el('chart')||{}).clientWidth||600)/190)));   // issuer names need about 190px each
 const legendCfg=(long)=>isLandscapePhone()
   ? {orient:"right",direction:"vertical",columns:long?1:2,columnPadding:8,labelLimit:long?150:70,labelFontSize:10.5,symbolSize:80,symbolLimit:1000,symbolType:"stroke",symbolStrokeWidth:2,title:null,rowPadding:2}
-  : ({orient:"bottom",direction:"horizontal",columns:long?longCols():legendCols(),columnPadding:isPhone()?10:24,labelLimit:long?170:90,...(long?{title:null}:{}),symbolSize:110,symbolLimit:1000,symbolType:"stroke",symbolStrokeWidth:2});
+  : ({orient:"bottom",direction:"horizontal",columns:long?longCols():legendCols(),columnPadding:isPhone()?10:24,labelLimit:long?170:90,...(long||isPhone()?{title:null}:{}),symbolSize:110,symbolLimit:1000,symbolType:"stroke",symbolStrokeWidth:2});
 // Calendar x-axis. The tick step is chosen from the pixels the plot has, not
 // from the orientation: a label needs about 44px of room as a year and 70px as
 // "Mar 2026" (labelFontSize 10–11); with less room per label the next coarser
@@ -788,7 +788,7 @@ function fitChart(box,spec,pass){
     // The box as drawn, not the first estimate: the chips over the chart are drawn after it and may wrap
     // to a second row, which moves the chart down. So the measure is taken once more a moment later.
     pass=pass||0;
-    const extra=box.getBoundingClientRect().height-phoneRoom(box), h=Math.max(170, Math.round(spec.height-extra));
+    const extra=box.getBoundingClientRect().height-phoneRoom(box), h=Math.max(120, Math.round(spec.height-extra));   // 120: a plot with a legend under it may go below the 170 a plain chart keeps, so the whole chart stays on a short screen
     const later=sp=>pass<2 ? new Promise(r=>setTimeout(r,80)).then(()=>box.querySelector('svg')&&isPhone()&&!isLandscapePhone() ? fitChart(box,sp,pass+1) : null) : null;
     if(extra>4 && h<spec.height-4){ const sp={...spec,height:h}; return vegaEmbed(box,sp,VEGA_OPTS).then(r=>{ box._view=r&&r.view; describeChart(box); return later(sp); }).catch(()=>{}); }
     return later(spec);
