@@ -42,6 +42,10 @@
 /abs/issuance/presale/issuing-entity-nissan-auto-lease-trust-2025-a /abs/issuance/presale/nissan-auto-lease-trust-2025-a.html 301
 /abs/issuance/presale/world-omni-auto-securitization-trust-2026-a.html /abs/issuance/presale/world-omni-select-auto-trust-2026-a.html 301
 /abs/issuance/presale/world-omni-auto-securitization-trust-2026-a /abs/issuance/presale/world-omni-select-auto-trust-2026-a.html 301
+# a pre-launch issue page, removed 2026-12-19
+/newsletter/2026-05-25/ /newsletter/ 301
+/newsletter/2026-05-25 /newsletter/ 301
+/newsletter/2026-05-25/index.html /newsletter/ 301
 # presale pages moved by a rename of the stored deal name (config/presale_renames.yaml)
 /abs/issuance/presale/american-express-credit-account-master-trust-series-2024-1.html /abs/issuance/presale/american-express-credit-account-master-trust-2024-1.html 301
 /abs/issuance/presale/american-express-credit-account-master-trust-series-2024-1 /abs/issuance/presale/american-express-credit-account-master-trust-2024-1.html 301
