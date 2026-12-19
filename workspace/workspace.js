@@ -318,9 +318,23 @@
 
   // The right safe-area inset (style.css, --ccm-safe-r) is known to this page only: a pane is told it, so the
   // rows at its top keep clear of a status pill at the screen's edge.
-  function safeRight() { var d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;height:0;width:var(--ccm-safe-r,0px)'; document.body.appendChild(d); var w = d.offsetWidth; d.remove(); return w; }
+  // A phone may report the inset a moment after the page has loaded, with no resize (William's phone, 12-18:
+  // the article line, which is CSS, kept clear of the pill and the pane's Edit did not). So the measure is a
+  // box that stays on the page, as wide as the inset, and every pane is told again whenever its width changes.
+  var safeBox = null;
+  function safeAll() { els.forEach(function (e) { if (e.frame) safeTo(e.frame); }); }
+  function safeRight() {
+    if (!safeBox && document.body) {
+      safeBox = document.createElement('div'); safeBox.id = 'ws-safe-r'; safeBox.setAttribute('aria-hidden', 'true');
+      safeBox.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;height:0;width:var(--ccm-safe-r,0px)';
+      document.body.appendChild(safeBox);
+      if (window.ResizeObserver) { try { new ResizeObserver(safeAll).observe(safeBox); } catch (x) {} }
+    }
+    return safeBox ? safeBox.offsetWidth : 0;
+  }
   function safeTo(frame) { try { frame.contentDocument.documentElement.style.setProperty('--ccm-safe-r', safeRight() + 'px'); } catch (x) {} }
-  window.addEventListener('resize', function () { els.forEach(function (e) { if (e.frame) safeTo(e.frame); }); });
+  ['resize', 'orientationchange', 'pageshow'].forEach(function (n) { window.addEventListener(n, safeAll); });
+  document.addEventListener('visibilitychange', safeAll);
 
   function load(i) {              // (re)load a tile's page; an iframe is made only for a tile that is shown
     var e = els[i], t = state.tiles[i];

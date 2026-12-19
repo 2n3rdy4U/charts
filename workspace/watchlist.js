@@ -197,7 +197,11 @@
     try { picked = localStorage.getItem(ROW); } catch (e) {}
     el.classList.add('wl');
     el.innerHTML = '<div class="wl-h"><h2>Watchlist</h2><span class="wl-n" id="wl-n"></span><span class="wl-sp1"></span>' +
+      '<button type="button" class="wl-plus" id="wl-plus" aria-label="Add an issuer, deal, trust or series" title="Add to your watchlist" aria-expanded="false" aria-controls="wl-find">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>' +
       '<button type="button" class="wl-btn" id="wl-edit" aria-pressed="false">Edit</button></div>' +
+      '<div class="wl-shade" id="wl-shade" hidden></div>' +
+      '<button type="button" class="wl-btn wl-done" id="wl-done" hidden>Done</button>' +
       '<div class="wl-find" id="wl-find" role="combobox" aria-expanded="false" aria-haspopup="listbox">' + MAG +
         '<input id="wl-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Add an issuer, deal, trust or series" aria-label="Add an issuer, deal, trust or series" aria-controls="wl-res">' +
         '<div class="wl-res" id="wl-res" role="listbox" hidden></div></div>' +
@@ -646,6 +650,20 @@
 
     }
     finder(find, q, res, {});
+    // A phone's pane (2026-12-18): the field is out of sight until the heading's plus is pressed, then it takes the
+    // heading's place with the keyboard up and the list shaded behind it. It stays open after an add, so several
+    // can be added in a row; Done, the shade or Escape on an empty field closes it. An empty list keeps the field
+    // in view (watchlist.css), and so does a desktop, where the plus is not drawn.
+    var plus = el.querySelector('#wl-plus'), shade = el.querySelector('#wl-shade'), done = el.querySelector('#wl-done');
+    function adding(on) {
+      el.classList.toggle('wl-adding', on); shade.hidden = done.hidden = !on; plus.setAttribute('aria-expanded', String(on));
+      if (on) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } }
+      else { q.value = ''; q.dispatchEvent(new Event('input')); q.blur(); }
+    }
+    plus.addEventListener('click', function () { adding(!el.classList.contains('wl-adding')); });
+    done.addEventListener('click', function () { adding(false); plus.focus(); });
+    shade.addEventListener('click', function () { adding(false); });
+    q.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !q.value && el.classList.contains('wl-adding')) { ev.preventDefault(); adding(false); plus.focus(); } });
 
     var api = {}; el._wl = api;
     // ── a chart page's star (2026-12-04; web/js/kit/core.js). The chart's subjects (the sector, each issuer, the

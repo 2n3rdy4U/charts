@@ -145,3 +145,19 @@ html.wl-pane .wl{height:100vh}
 
 /* the right safe-area inset (the frame's --ccm-safe-r, handed to this pane by workspace.js): the heading's Edit stops short of it */
 html.wl-pane .wl-h{padding-right:calc(12px + var(--ccm-safe-r,0px))}
+/* a phone's pane: the add field is behind the heading's plus (watchlist.js, adding). A desktop draws no plus and
+   keeps the field; so does an empty list, where the field is the way in. */
+.wl-plus,.wl-shade,.wl-done{display:none}
+@media (max-width:900px){
+  html.wl-pane .wl-h{align-items:center}
+  html.wl-pane .wl-plus{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;margin:-4px 6px -4px 0;padding:0;border:0;border-radius:16px;background:#0034a5;cursor:pointer}
+  html.wl-pane .wl-plus svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
+  html.wl-pane .wl-plus:focus-visible{outline:2px solid #0034a5;outline-offset:2px}
+  html.wl-pane .wl:not(.wl-adding):not(:has(.wl-empty)) .wl-find{display:none}
+  html.wl-pane .wl:has(.wl-empty) .wl-plus, html.wl-pane .wl-editing .wl-plus{display:none}
+  html.wl-pane .wl-adding .wl-shade{display:block;position:fixed;inset:0;z-index:40;background:linear-gradient(#fff 0,#fff 58px,rgba(18,26,46,.38) 58px)}
+  html.wl-pane .wl-adding .wl-find{position:fixed;z-index:41;top:8px;left:12px;right:calc(70px + var(--ccm-safe-r,0px));margin:0;border-color:#0034a5;box-shadow:0 0 0 3px #e9eefb}
+  html.wl-pane .wl-adding .wl-done{display:block;position:fixed;z-index:41;top:8px;right:calc(12px + var(--ccm-safe-r,0px));height:42px;padding:0 4px;font-size:15px}
+  html.wl-pane .wl-adding .wl-res{left:-13px;right:auto;width:100vw;top:50px;border-left:0;border-right:0;border-radius:0 0 14px 14px;max-height:calc(100vh - 70px)}
+  html.wl-pane .wl-adding .wl-toast{z-index:42}
+}
