@@ -15,42 +15,55 @@
       "id": "abs-data",
       "label": "Markets",
       "short_label": "Markets",
-      "description": "Loan-level performance, issuance, and the macro indicators behind them: auto loans and leases, credit cards, new deals, FRED series and the release calendar.",
+      "description": "Securitized pools, the lenders' whole books, and the economy behind them: auto loan and lease ABS, credit card trusts, new deals, banks, credit unions and FinCos, FRED series and the release calendar.",
       "icon": "chart-bar",
       "badge": null,
       "type": "accordion",
       "items": [
         {
           "id": "abs-auto",
-          "label": "Auto Loan",
+          "label": "Auto Loan ABS",
           "icon": "auto-loan",
           "type": "panel",
           "url": "abs/performance/index.html?ac=loan",
-          "badge": null
+          "badge": null,
+          "group": "abs"
         },
         {
           "id": "abs-auto-lease",
-          "label": "Auto Lease",
+          "label": "Auto Lease ABS",
           "icon": "auto-lease",
           "type": "panel",
           "url": "abs/performance/index.html?ac=lease",
-          "badge": null
+          "badge": null,
+          "group": "abs"
         },
         {
           "id": "abs-credit-card",
-          "label": "Credit Card",
+          "label": "Credit Card ABS",
           "icon": "credit-card",
           "type": "panel",
           "url": "abs/credit-card/index.html",
-          "badge": null
+          "badge": null,
+          "group": "abs"
         },
         {
           "id": "abs-issuance",
-          "label": "Issuance & PSRs",
+          "label": "Issuance & Presales",
           "icon": "stack",
           "type": "panel",
           "url": "abs/issuance/index.html",
-          "badge": null
+          "badge": null,
+          "group": "abs"
+        },
+        {
+          "id": "lenders",
+          "label": "Lenders",
+          "icon": "bank",
+          "type": "panel",
+          "url": "lenders/",
+          "badge": null,
+          "group": "lend"
         },
         {
           "id": "macro-data",
@@ -58,7 +71,8 @@
           "icon": "globe",
           "type": "panel",
           "url": "macro/index.html",
-          "badge": null
+          "badge": null,
+          "group": "macro"
         },
         {
           "id": "data-calendar",
@@ -66,7 +80,25 @@
           "icon": "calendar",
           "type": "panel",
           "url": "abs/schedule/Data_Cal_Calendar.html",
-          "badge": null
+          "badge": null,
+          "group": "macro"
+        }
+      ],
+      "groups": [
+        {
+          "id": "abs",
+          "label": "ABS",
+          "sub": "securitized pools"
+        },
+        {
+          "id": "lend",
+          "label": "Lenders",
+          "sub": "whole loan books"
+        },
+        {
+          "id": "macro",
+          "label": "Macro",
+          "sub": "the economy"
         }
       ]
     },

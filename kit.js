@@ -123,6 +123,66 @@
     nav.innerHTML = sheet + '<div id="mobile-nav-tabs">' + tabs + '</div>';
     nav.setAttribute('aria-label', 'Site sections');
   })();
+  // ── Markets by source (2026-12-19). A page rendered before then carries the old Markets
+  //    accordion in its markup, and only the pages a run renders are stamped afresh. Such a page
+  //    takes the groups from /nav_config.json here (the same config site_frame draws them from),
+  //    so the whole site shows one menu from the publish that carries this file. ──
+  (function () {
+    var head = document.querySelector('#rail .nav-section-header[data-section="abs-data"]');
+    var sheet = document.querySelector('#mobile-nav-sheet[data-section-id="abs-data"]');
+    var oldSheet = sheet && sheet.querySelector('.mobile-nav-sub[data-item-id]') && !sheet.querySelector('.mnav-src');
+    if (!head && !oldSheet) return;
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var href = function (u) { return /^(https?:)?\//.test(u) ? u : '/' + u; };
+    var BANK = '<svg class="nav-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9.5 12 4l9 5.5M4.5 10v8M9.5 10v8M14.5 10v8M19.5 10v8M3 20.5h18"/></svg>';
+    fetch('/nav_config.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
+      var sec = cfg && (cfg.sections || []).filter(function (x) { return x.id === 'abs-data'; })[0];
+      if (!sec || !sec.groups) return;
+      var groups = sec.groups.map(function (g) { return { g: g, items: sec.items.filter(function (it) { return it.group === g.id; }) }; })
+                             .filter(function (x) { return x.items.length; });
+      var label = function (g, cls, sub) {
+        return '<div class="' + cls + '"><i class="src-dot src-dot-' + esc(g.id) + '"></i>' + esc(g.label) + ' <span class="' + sub + '">' + esc(g.sub) + '</span></div>';
+      };
+      if (head) {
+        var icons = {}, active = null;
+        document.querySelectorAll('#rail .nav-item[data-id]').forEach(function (a) {
+          var svg = a.querySelector('svg'); if (svg) icons[a.dataset.id] = svg.outerHTML;
+          if (a.classList.contains('active')) active = a.dataset.id;
+        });
+        var out = '';
+        groups.forEach(function (x) {
+          out += label(x.g, 'rail-heading rail-src', 'rail-sub') + '<div class="nav-items open grp">';
+          x.items.forEach(function (it) {
+            var on = it.id === active;
+            out += '<a class="nav-item' + (on ? ' active' : '') + '" data-id="' + esc(it.id) + '" href="' + esc(href(it.url)) + '"' + (on ? ' aria-current="page"' : '')
+              + '>' + (icons[it.id] || (it.icon === 'bank' ? BANK : '')) + '<span>' + esc(it.label) + '</span></a>';
+          });
+          out += '</div>';
+        });
+        var box = head.parentNode, div = document.createElement('div');
+        div.className = 'nav-section nav-grouped'; div.dataset.grouped = 'abs-data'; div.innerHTML = out;
+        box.parentNode.replaceChild(div, box);
+        var now = sec.items.filter(function (it) { return it.id === active; })[0], crumb = document.getElementById('panel-title');
+        if (now && crumb) crumb.textContent = now.label;                 // the breadcrumb takes the entry's new name too
+      }
+      if (oldSheet) {
+        var rows = sheet.querySelectorAll('.mobile-nav-sub[data-item-id]'), first = rows[0], on = null;
+        var marks = Array.prototype.map.call(first.querySelectorAll('svg'), function (v) { return v.outerHTML; }).join('');
+        rows.forEach(function (a) { if (a.classList.contains('active')) on = a.dataset.itemId; });
+        var html = '';
+        groups.forEach(function (x) {
+          html += label(x.g, 'mnav-sheet-label mnav-src', 'mnav-sub');
+          x.items.forEach(function (it) {
+            var cur = it.id === on;
+            html += '<a class="mobile-nav-sub' + (cur ? ' active' : '') + '" data-item-id="' + esc(it.id) + '" href="' + esc(href(it.url)) + '"'
+              + (cur ? ' aria-current="page"' : '') + '><span>' + esc(it.label) + '</span>' + marks + '</a>';
+          });
+        });
+        first.insertAdjacentHTML('beforebegin', html);
+        rows.forEach(function (a) { a.parentNode.removeChild(a); });
+      }
+    }).catch(function () {});
+  })();
   var mnav = document.getElementById('mobile-nav'), msheet = document.getElementById('mobile-nav-sheet');
   var mtab = mnav && mnav.querySelector('button.mnav-tab'), mshade = document.getElementById('mobile-nav-shade');
   function sheetOpen() { return !!(mnav && mnav.classList.contains('open')); }

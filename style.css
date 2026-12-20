@@ -357,6 +357,17 @@ html.ccm-subscriber #header .header-right .btn-primary { display: none; }
   color: var(--color-shell-muted, #7f8db0);
 }
 
+/* Markets by source (2026-12-19): three headed groups, always open, each with a dot and a
+   line saying what the source is (securitized pools, whole loan books, the economy) */
+.rail-src { display: flex; align-items: center; margin-top: 12px; color: #c9d4ee; }
+.nav-grouped .rail-src:first-child { margin-top: 4px; }
+.rail-sub, .mnav-sub { margin-left: 6px; font-size: 10.5px; font-weight: 500; letter-spacing: .02em; text-transform: none; opacity: .75; }
+.src-dot { display: inline-block; flex-shrink: 0; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; }
+.src-dot-abs { background: #7eb3ff; } .src-dot-lend { background: #34d399; } .src-dot-macro { background: #fbbf24; }
+#rail .grp .nav-item { padding-left: 26px; }
+.mnav-src { display: flex; align-items: center; }
+.mnav-src .src-dot-abs { background: #2563eb; } .mnav-src .src-dot-lend { background: #059669; } .mnav-src .src-dot-macro { background: #d97706; }
+
 /* ── Main content panel ────────────────────────────────────────── */
 #main {
   grid-area: main;

@@ -1,0 +1,390 @@
+/* The Lenders page. Every rule is scoped to .ln-page, so nothing here reaches the site frame
+   and nothing in the frame's stylesheet is overridden by a bare table, h1 or .card rule. */
+.ln-page {
+  --shell:#152240; --bg:#f0f3f8; --surface:#fff; --border:#dde2ed; --text:#111827; --muted:#5b6472;
+  --brand:#0034A5; --accent:#2563eb; --bank:#0034A5; --cu:#b45309;
+  --ok:#0f7a4d; --okbg:#e3f5ec; --warn:#92580a; --warnbg:#fdf1d8; --no:#a12a2a; --nobg:#fbe6e6;
+  --up:#0f7a4d; --down:#b42318;
+}
+.ln-page * { box-sizing: border-box; }
+.ln-page { margin:0; font-family:'Inter',system-ui,sans-serif; font-size:13px; line-height:1.45; color:var(--text); background:var(--bg); }
+.ln-page .wrap { max-width:1480px; margin:0 auto; padding:20px 24px 60px; }
+.ln-page h1 { font-size:19px; margin:0 0 2px; }
+.ln-page .sub { color:var(--muted); font-size:12.5px; margin-bottom:16px; }
+.ln-page .tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+.ln-page .tabs button { font:inherit; font-weight:600; font-size:13.5px; border:0; background:none; padding:9px 14px; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; }
+.ln-page .tabs button.on { color:var(--brand); border-bottom-color:var(--brand); }
+.ln-page .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:12px; margin-bottom:16px; }
+.ln-page .tile.fin { border-top-color:#5b6472; }
+.ln-page .tile .src { font-size:11px; color:var(--muted); margin-top:6px; }
+.ln-page .wb { display:inline-flex; align-items:center; justify-content:center; vertical-align:-4px; width:22px; height:22px; padding:0; margin-right:1px; border:0; border-radius:11px; background:none; color:#9aa3b2; cursor:pointer; }
+.ln-page .wb[data-bell] { opacity:0; }
+.ln-page tr:hover .wb[data-bell], .ln-page .wb[data-bell].on, .ln-page .wb[data-bell]:focus-visible { opacity:1; }
+.ln-page .wb svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
+.ln-page .wb:hover { color:var(--brand); background:#e9eefb; }
+.ln-page .wb.on { color:var(--brand); }
+.ln-page .wb.on svg path:first-child { fill:currentColor; }
+.ln-page #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#152240; color:#fff; padding:9px 16px; border-radius:8px; font-size:12.5px; opacity:0; transition:opacity .2s; pointer-events:none; }
+.ln-page #toast.on { opacity:1; }
+.ln-page .tile { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px 16px; border-top:3px solid var(--bank); }
+.ln-page .tile.cu { border-top-color:var(--cu); }
+.ln-page .tile h3 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.ln-page .tile .nums { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.ln-page .tile .v { font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; }
+.ln-page .tile .l { font-size:11.5px; color:var(--muted); }
+.ln-page .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:10px; }
+.ln-page .seg { display:inline-flex; border:1px solid var(--border); border-radius:7px; overflow:hidden; background:var(--surface); }
+.ln-page .seg button { font:inherit; font-size:12.5px; border:0; background:none; padding:6px 12px; cursor:pointer; color:var(--muted); border-right:1px solid var(--border); }
+.ln-page .seg button:last-child { border-right:0; }
+.ln-page .seg button.on { background:var(--accent); color:#fff; font-weight:600; }
+.ln-page .opts { font-size:12.5px; }
+.ln-page .opts summary { cursor:pointer; color:var(--muted); padding:6px 2px; user-select:none; }
+.ln-page .opts[open] { flex-basis:100%; order:9; }
+.ln-page .optrow { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:4px; }
+.ln-page .controls label { font-size:12px; color:var(--muted); margin-right:6px; }
+.ln-page .controls input[type=search] { font:inherit; padding:6px 10px; border:1px solid var(--border); border-radius:7px; width:210px; }
+.ln-page .card { background:var(--surface); border:1px solid var(--border); border-radius:8px; overflow-x:auto; }
+.ln-page table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+.ln-page th, .ln-page td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--border); white-space:nowrap; }
+.ln-page th:nth-child(2), .ln-page td:nth-child(2) { text-align:left; }
+.ln-page th:first-child, .ln-page td:first-child { text-align:right; width:38px; color:var(--muted); }
+.ln-page thead th { background:#f6f8fb; font-size:11.5px; font-weight:600; color:var(--muted); cursor:pointer; user-select:none; vertical-align:bottom; white-space:normal; min-width:66px; }
+.ln-page thead th .cmp { display:inline; margin-left:5px; }
+.ln-page thead th .cmp .lpill, .ln-page .lg { display:inline-block; width:7px; height:7px; padding:0; border-radius:50%; font-size:0; vertical-align:1px; }
+.ln-page thead th .cmp .lpill.aligned, .ln-page .lg.aligned { background:var(--ok); }
+.ln-page thead th .cmp .lpill.aligned_with_caveat, .ln-page .lg.aligned_with_caveat { background:#d99a1b; }
+.ln-page thead th .cmp .lpill.not_comparable, .ln-page .lg.not_comparable { background:var(--no); }
+.ln-page thead th .cmp .lpill.cu_only { background:var(--cu); }
+.ln-page thead th .cmp .lpill.bank_only { background:var(--bank); }
+.ln-page .lg { margin:0 4px 0 10px; }
+.ln-page thead th.sorted { color:var(--text); }
+.ln-page tbody tr.row { cursor:pointer; }
+.ln-page tbody tr.row:hover { background:#f6f8fb; }
+.ln-page tr.other td { background:#fafbfd; font-style:italic; color:var(--muted); }
+.ln-page tr.grp td { background:#eef0f4; text-align:left !important; white-space:normal; font-size:12px; color:#3d4553; padding:8px 12px; width:auto !important; }
+.ln-page tr.finrow td { background:#fbfbfc; }
+.ln-page .lbadge.fin { color:#3d4553; background:#e3e6ec; }
+.ln-page .lbadge { display:inline-block; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:4px; margin-left:6px; vertical-align:1px; }
+.ln-page .lbadge.bank { color:var(--bank); background:#e6ecf9; }
+.ln-page .lbadge.cu { color:var(--cu); background:#fbeedd; }
+.ln-page .lbadge.mrg { color:var(--muted); background:#eef0f4; font-weight:500; }
+.ln-page .lpill { display:inline-block; font-size:10px; font-weight:600; padding:1px 6px; border-radius:9px; letter-spacing:.01em; }
+.ln-page .lpill.aligned { color:var(--ok); background:var(--okbg); }
+.ln-page .lpill.aligned_with_caveat { color:var(--warn); background:var(--warnbg); }
+.ln-page .lpill.not_comparable { color:var(--no); background:var(--nobg); }
+.ln-page .lpill.cu_only { color:var(--cu); background:#fbeedd; }
+.ln-page .lpill.bank_only { color:var(--bank); background:#e6ecf9; }
+.ln-page .up { color:var(--up); }
+.ln-page .down { color:var(--down); }
+.ln-page .na { color:#9aa3b2; }
+.ln-page .bar { display:inline-block; height:8px; border-radius:2px; vertical-align:middle; margin-left:8px; opacity:.75; }
+.ln-page tr.detail td { background:#fbfcfe; padding:14px 18px 18px 50px; text-align:left; white-space:normal; }
+.ln-page .dgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:18px 28px; }
+.ln-page .entbar { grid-column:1 / -1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.ln-page .lbadge.absoth { color:#0f7a4d; background:#fff; border:1px dashed #0f7a4d; }
+.ln-page .cov td, .ln-page .cov th { text-align:left !important; width:auto !important; color:var(--text) !important; white-space:normal; }
+.ln-page details.cov summary { cursor:pointer; font-weight:600; font-size:13.5px; margin:26px 0 8px; }
+.ln-page .chart h4, .ln-page .facts h4 { margin:0 0 4px; font-size:12px; }
+.ln-page .chart svg { width:100%; height:130px; display:block; }
+.ln-page .chart .leg { font-size:11px; color:var(--muted); }
+.ln-page .facts dd.big { font-size:15px; font-weight:700; color:#0f1b33; }
+.ln-page .xgos { display:flex; flex-wrap:wrap; gap:6px 16px; margin:9px 0 2px; padding-top:8px; border-top:1px solid #e6e9ef; }
+.ln-page a.xgo { font-size:12.5px; font-weight:600; color:#1d4fa3; text-decoration:none; }
+.ln-page a.xgo:hover { text-decoration:underline; }
+.ln-page .facts dl { margin:0; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; font-size:12px; align-items:baseline; }
+.ln-page .facts dt { color:var(--muted); }
+.ln-page .facts dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ln-page .facts h4 { border-bottom:1px solid var(--border); padding-bottom:4px; margin-bottom:6px; }
+.ln-page .gapline { font-size:12.5px; line-height:1.45; margin:0 0 10px; padding:7px 11px; border-left:3px solid var(--brand); background:#eef2fb; border-radius:0 6px 6px 0; }
+.ln-page .gapline a { color:#1d4fa3; font-weight:600; text-decoration:none; white-space:nowrap; }
+.ln-page .elsew { font-size:12.5px; line-height:1.5; margin:0 0 10px; padding:7px 11px; border:1px dashed #9db2e8; background:#f5f8ff; border-radius:6px; }
+.ln-page .elsew > div + div { margin-top:3px; }
+.ln-page .elsew a { color:#1d4fa3; font-weight:600; text-decoration:none; white-space:nowrap; }
+.ln-page .elsew .sm { color:var(--muted); }
+.ln-page .elsew.none { color:var(--muted); border-style:solid; border-color:#dde2ed; background:#fbfbfc; }
+.ln-page .notice { color:var(--muted); font-size:12px; margin:0 0 8px; line-height:1.45; }
+.ln-page .notice b { color:#3d4553; font-weight:600; }
+.ln-page .notice a, .ln-page thead a, .ln-page .sub a { color:inherit; }
+.ln-page .st { color:var(--muted); font-size:11px; margin-left:6px; }
+.ln-page th.own { background:#eef1f6; }
+.ln-page .lbadge.abs { color:#fff; background:#0f7a4d; }
+.ln-page .lbadge.absaff { color:#0f7a4d; background:#e3f5ec; }
+.ln-page .sm { color:var(--muted); font-size:11px; margin-left:5px; }
+.ln-page .book { color:var(--muted); font-size:11.5px; margin:2px 0 0 34px; white-space:normal; max-width:46ch; line-height:1.35; }
+/* the All consumer credit tab: a mix bar per lender, each book a link to its tab (grey: not named there) */
+.ln-page .mix { display:inline-flex; height:10px; border-radius:3px; overflow:hidden; vertical-align:-1px; background:#eef0f4; }
+.ln-page .mix i { display:block; height:10px; }
+.ln-page .mixh, .ln-page td.mixc { text-align:left; }
+.ln-page td.mixc .ml { color:var(--muted); font-size:11.5px; margin-left:8px; }
+.ln-page a.bkl { color:#1d4fa3; text-decoration:none; border-bottom:1px dotted #9db2e8; }
+.ln-page a.bkl:hover { border-bottom-style:solid; }
+.ln-page .bkn { color:var(--muted); }
+.ln-page tr.arow { cursor:pointer; }
+.ln-page tr.arow.nolink { cursor:default; }
+.ln-page .mkey { display:inline-flex; gap:12px; }
+.ln-page .mkey i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.ln-page .tile .nums.nums3 { grid-template-columns:1fr 1fr 1.6fr; align-items:end; }
+.ln-page .tile .nums3 .mix { height:12px; margin:0 0 6px; }
+.ln-page .tile .nums3 .mix i { height:12px; }
+.ln-page .ptg.ptg3 { grid-template-columns:auto repeat(3,minmax(0,1fr)); }
+.ln-page .ptile .src .mkey { gap:8px; margin-right:6px; }
+/* the whole lender, above its book cards: sizes and one bar of what its loans are */
+.ln-page .whole { border-left:3px solid #0034A5; background:#f5f8ff; border-radius:0 8px 8px 0; padding:8px 12px 9px; margin:0 0 10px; max-width:760px; }
+.ln-page .wh1 { display:flex; flex-wrap:wrap; gap:0 8px; align-items:baseline; font-size:12.5px; }
+.ln-page .wh1 span { color:var(--muted); font-size:12px; }
+.ln-page .wh2 { display:flex; flex-wrap:wrap; gap:2px 18px; margin:3px 0 6px; font-size:13px; font-variant-numeric:tabular-nums; }
+.ln-page .wbar { position:relative; }
+.ln-page .wbar.brk { padding-top:13px; }
+.ln-page .wbar .segs { display:flex; height:10px; border-radius:3px; overflow:hidden; background:#e3e7ee; }
+.ln-page .wbar .segs i { display:block; height:10px; }
+.ln-page .wbrk { position:absolute; top:0; left:0; height:9px; border:1px solid #0034A5; border-bottom:0; border-radius:3px 3px 0 0; }
+.ln-page .wbrk span { position:absolute; top:-3px; left:4px; background:#f5f8ff; padding:0 3px; font-size:10px; line-height:1; color:#0034A5; }
+.ln-page .wleg { display:flex; flex-wrap:wrap; gap:3px 12px; margin-top:6px; color:var(--muted); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.ln-page .wleg i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+.ln-page .wleg .sep { width:1px; background:#cfd6e4; }
+/* a lender's books, one card each, at the top of its panel; the book shown is marked, the others open their tab */
+.ln-page .bkstrip { display:flex; gap:10px; margin:0 0 12px; }
+.ln-page .bk { display:flex; flex-direction:column; gap:1px; min-width:170px; padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:#fff; font:inherit; text-align:left; color:inherit; }
+.ln-page button.bk { cursor:pointer; }
+.ln-page button.bk:hover { border-color:#9db2e8; background:#f5f8ff; }
+.ln-page .bk.on { border-color:#0034A5; background:#e6ecf9; }
+.ln-page .bk1 { font-weight:600; font-size:12.5px; }
+.ln-page button.bk .bk1 { color:#1d4fa3; }
+.ln-page .bkv { font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; }
+.ln-page .bks { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+@media (max-width:640px) { .ln-page .bkstrip { overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:2px; } .ln-page .bk { min-width:142px; flex:0 0 auto; } }
+.ln-page .bookd { font-size:13px; margin:0 0 10px; padding:8px 10px; background:#f6f8fc; border-radius:6px; }
+.ln-page .bookd .src { display:block; color:var(--muted); font-size:11px; margin-top:3px; }
+.ln-page #scatter svg { width:100%; height:auto; display:block; }
+.ln-page #scatter circle { cursor:pointer; }
+.ln-page #scatter .card { padding:10px 14px 14px; }
+.ln-page .quad { font-size:11px; fill:#9aa3b2; font-weight:600; }
+.ln-page .why { font-size:12.5px; line-height:1.45; margin:2px 0 12px; padding:8px 12px; border-left:3px solid #9aa3b2; background:#f4f6fa; border-radius:0 6px 6px 0; max-width:1050px; }
+.ln-page .moves { margin-top:12px; }
+.ln-page .moves summary { cursor:pointer; font-size:12.5px; font-weight:600; margin-bottom:8px; }
+.ln-page .moves .mv { color:var(--muted); font-size:11.5px; }
+.ln-page .evl { grid-column:1 / -1; margin:-8px 0 0; padding:0; list-style:none; font-size:12px; line-height:1.5; color:#3d4553; }
+.ln-page .evl b { font-weight:600; margin-right:5px; }
+.ln-page .evl .n { display:inline-block; min-width:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.ln-page .evl .src { color:var(--muted); font-size:11px; margin-left:6px; }
+.ln-page .why b { margin-right:4px; }
+.ln-page .why .src { display:block; font-size:11px; color:var(--muted); margin-top:3px; }
+.ln-page .why.open { border-left-color:#b45309; }
+.ln-page .note { font-size:11.5px; color:var(--muted); margin-top:8px; }
+.ln-page h2 { font-size:15px; margin:30px 0 4px; }
+/* the phone layout (640px and under): a ranked list for the table, a sheet for the detail panel */
+.ln-page #plist { display:none; }
+.ln-page .pbar { display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+/* the picker shows its choice at the page's own type size; the real select lies over it, unseen, at 16px so an iPhone does not zoom the page on tap */
+.ln-page .pmw { position:relative; flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:13px; font-weight:600; padding:7px 10px; border:1px solid var(--border); border-radius:7px; background:#fff; color:var(--text); }
+.ln-page .pmw span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ln-page .pmw svg { flex:none; width:11px; height:11px; stroke:var(--muted); fill:none; stroke-width:1.8; }
+.ln-page .pmw select { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; }
+.ln-page .pbar button { font:inherit; font-size:12px; border:1px solid var(--border); background:#fff; border-radius:7px; padding:7px 10px; color:var(--muted); white-space:nowrap; }
+.ln-page .plist { background:#fff; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.ln-page .prow { padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; }
+.ln-page .prow:last-child { border-bottom:0; }
+.ln-page .prow .p1 { display:flex; align-items:baseline; gap:8px; }
+.ln-page .pn { color:var(--muted); font-size:11.5px; min-width:18px; font-variant-numeric:tabular-nums; }
+.ln-page .pname { font-weight:600; font-size:14px; flex:1; min-width:0; }
+.ln-page .pv { font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ln-page .prow .p2 { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:12px; margin:2px 0 0 26px; font-variant-numeric:tabular-nums; }
+.ln-page .prow .p2 span:last-child { white-space:nowrap; }
+.ln-page .prow.oth { background:#fafbfd; cursor:default; }
+.ln-page .prow.oth .pname { font-weight:400; font-style:italic; color:var(--muted); font-size:13px; }
+.ln-page .pgrp { background:#eef0f4; font-size:12px; color:#3d4553; padding:8px 12px; border-bottom:1px solid var(--border); }
+.ln-page .pmark { color:#b45309; font-weight:700; margin-left:5px; font-size:12px; }
+.ln-page #sheet { position:fixed; inset:0; background:#fff; z-index:50; overflow-y:auto; display:none; -webkit-overflow-scrolling:touch; }
+.ln-page #sheet.on { display:block; }
+.ln-page .shead { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--border); padding:8px 10px 8px 4px; display:flex; align-items:center; gap:4px; z-index:2; }
+.ln-page .shead b { flex:1; font-size:15px; min-width:0; }
+.ln-page .shead .st { display:block; margin:0; font-weight:400; }
+.ln-page .shead .wb { width:36px; height:36px; border-radius:18px; }
+.ln-page .shead .wb[data-bell] { opacity:1; }
+.ln-page .shead .wb svg { width:19px; height:19px; }
+.ln-page .sx { font:inherit; font-size:26px; line-height:1; border:0; background:none; padding:4px 12px 6px; color:var(--brand); cursor:pointer; }
+.ln-page .sbody { padding:12px 12px 48px; }
+.ln-page .psel { border-top:1px solid var(--border); margin-top:10px; padding-top:10px; font-size:13px; }
+.ln-page .psel b { font-size:14px; }
+.ln-page .psel .mv { display:block; color:var(--muted); font-size:12px; margin:1px 0 6px; }
+@media (max-width:640px) {
+.ln-page .wrap { padding:14px 12px 70px; }
+.ln-page .tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; border:1px solid #c9d2e3; border-radius:9px; overflow:hidden; background:#fff; margin-bottom:12px; }
+.ln-page .tabs button { padding:10px 4px; font-size:13.5px; font-weight:500; color:#3d4553; white-space:nowrap; border:0; border-right:1px solid #c9d2e3; margin:0; text-align:center; }
+.ln-page .tabs button:last-child { border-right:0; }
+.ln-page .tabs button.on { background:#e6ecf9; color:var(--brand); font-weight:700; border-bottom:0; }
+.ln-page .tiles { display:block; margin-bottom:12px; }
+.ln-page .ptile { border-top:1px solid var(--border); padding:10px 12px; }
+.ln-page .ptg { display:grid; grid-template-columns:auto repeat(4,minmax(0,1fr)); gap:7px 6px; align-items:baseline; font-variant-numeric:tabular-nums; }
+.ln-page .ptg .h { font-size:10.5px; color:var(--muted); text-align:right; white-space:nowrap; }
+.ln-page .ptg .n { font-size:12.5px; font-weight:600; white-space:nowrap; }
+.ln-page .ptg .n i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:1px; }
+.ln-page .ptg .v { font-size:13.5px; font-weight:700; text-align:right; white-space:nowrap; }
+.ln-page .ptile .src { margin-top:8px; line-height:1.4; }
+.ln-page .dgrid > * { min-width:0; }
+.ln-page .controls { gap:8px; }
+.ln-page .controls > div { max-width:100%; display:flex; align-items:center; }
+.ln-page .controls > div > label { display:none; }
+.ln-page .seg { max-width:100%; overflow-x:auto; }
+.ln-page .seg button { white-space:nowrap; padding:6px 9px; font-size:12px; }
+.ln-page #scatter .controls label { display:block; margin:0 0 -4px; flex-basis:100%; }
+.ln-page .controls input[type=search] { width:100%; font-size:16px; padding:8px 10px; }
+.ln-page #tcard { display:none !important; }
+.ln-page #plist { display:block; }
+.ln-page .dgrid { grid-template-columns:1fr; gap:16px; }
+.ln-page .chart svg { height:150px; }
+.ln-page #scatter .card { padding:8px 8px 12px; overflow:visible; }
+.ln-page .why { font-size:13px; }
+.ln-page .evl { margin:0; }
+}
+.ln-page .cmpt th, .ln-page .cmpt td { text-align:left !important; white-space:normal; vertical-align:top; font-size:12px; width:auto !important; color:var(--text) !important; }
+.ln-page .cmpt thead th { cursor:default; position:static; }
+.ln-page .cmpt td.cav { color:var(--muted) !important; }
+
+/* --- on the site ---------------------------------------------------------------------------------
+   The page sits beside the site's rail, so it has less width than the mock had. The lender's name
+   wraps before a figure column is pushed out of view, and a lender's open panel never widens the table. */
+.ln-page { background:transparent; }
+.ln-page td:nth-child(2) { white-space:normal; min-width:210px; }
+.ln-page th, .ln-page td { padding:7px 8px; }
+.ln-page thead th { min-width:58px; }
+.ln-page tr.detail td { padding:14px 18px 18px 46px; }
+.ln-page .dgrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ln-page .entbar .seg { flex-wrap:wrap; }
+.ln-page .entbar .seg button { white-space:nowrap; }
+.ln-page .facts dd { white-space:normal; }
+.ln-page .lbadge { white-space:nowrap; }
+.ln-page .st { white-space:nowrap; }
+.ln-page .tabs button, .ln-page .seg button { min-height:0; }
+/* a phone's lender sheet covers the page and the site header, and stops above the tab bar */
+.ln-page #sheet { z-index:150; bottom:var(--ccm-tabbar, 0px); }
+@media (max-width:640px) {
+  .ln-page .dgrid { grid-template-columns:minmax(0,1fr); }
+  .ln-page td:nth-child(2) { min-width:0; }
+}
+
+/* The methodology page (methodology/index.html): reading width, the table of measures. */
+.ln-page.meth .wrap { max-width:1040px; }
+.ln-page.meth { font-size:13.5px; line-height:1.55; }
+.ln-page.meth h2 { font-size:15px; margin:30px 0 6px; scroll-margin-top:70px; }
+.ln-page.meth p, .ln-page.meth ul { margin:0 0 10px; max-width:780px; }
+.ln-page.meth li { margin-bottom:4px; }
+.ln-page.meth a { color:var(--brand); }
+.ln-page.meth .back { font-size:12.5px; margin-bottom:8px; }
+.ln-page.meth .lede { color:var(--text); }
+.ln-page.meth .toc { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; padding:10px 0 2px; border-bottom:1px solid var(--border); margin-bottom:6px; }
+.ln-page.meth .toc a { text-decoration:none; padding:3px 0; }
+.ln-page.meth .toc a:hover { text-decoration:underline; }
+.ln-page.meth .card { background:var(--surface); border:1px solid var(--border); border-radius:8px; overflow-x:auto; margin:6px 0 12px; }
+.ln-page.meth table { border-collapse:collapse; width:100%; }
+.ln-page.meth th, .ln-page.meth td { padding:9px 12px; text-align:left; vertical-align:top; border-bottom:1px solid var(--border); font-size:12.5px; }
+.ln-page.meth tbody tr:last-child td { border-bottom:0; }
+.ln-page.meth th { background:#f6f8fb; font-size:11.5px; color:var(--muted); font-weight:600; }
+.ln-page.meth td { white-space:normal; color:var(--text); }
+.ln-page.meth td.cav { color:var(--muted); }
+.ln-page.meth tr[id], .ln-page.meth tr span[id] { scroll-margin-top:70px; }
+.ln-page.meth tr:target td, .ln-page.meth tr:has(span:target) td { background:#fff8e6; }
+.ln-page.meth table.nums td:not(:first-child), .ln-page.meth table.nums th:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+.ln-page.meth .lpill { white-space:nowrap; }
+.ln-page.meth table:not(.nums) { table-layout:fixed; }
+.ln-page.meth table:not(.nums) th:nth-child(1) { width:16%; } .ln-page.meth table:not(.nums) th:nth-child(2) { width:14%; }
+.ln-page.meth table:not(.nums) th:nth-child(3) { width:24%; } .ln-page.meth table:not(.nums) th:nth-child(4) { width:20%; }
+.ln-page.meth table.nums td:first-child { white-space:nowrap; }
+.ln-page.meth .card.figs { max-width:640px; }
+.ln-page.meth .foot { color:var(--muted); font-size:12px; margin-top:24px; }
+@media (max-width: 700px) {
+  .ln-page.meth .wrap { padding:14px 14px 40px; }
+  .ln-page.meth table:not(.nums) thead { display:none; }
+  .ln-page.meth table:not(.nums), .ln-page.meth table:not(.nums) tbody, .ln-page.meth table:not(.nums) tr, .ln-page.meth table:not(.nums) td { display:block; width:auto; min-width:0; }
+  .ln-page.meth .card { overflow-x:visible; }
+  .ln-page.meth table:not(.nums) tr { padding:10px 12px; border-bottom:1px solid var(--border); }
+  .ln-page.meth table:not(.nums) tr:last-child { border-bottom:0; }
+  .ln-page.meth table:not(.nums) td { border:0; padding:2px 0; }
+  .ln-page.meth table:not(.nums) td:nth-child(3)::before { content:"Banks: "; font-weight:600; color:var(--text); }
+  .ln-page.meth table:not(.nums) td:nth-child(4)::before { content:"Credit unions: "; font-weight:600; color:var(--text); }
+}
+
+/* the table: the name alone in its column, a sector square before it; ABS programs and the kind of book
+   in their own columns; footnote letters; caveat dots that open on a click */
+.ln-page .sq { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:8px; vertical-align:0; }
+.ln-page td.nm { white-space:normal; min-width:0; padding-left:24px !important; }
+.ln-page td.nm .sq { margin-left:-17px; }
+.ln-page tr.finrow td.nm .st { display:block; margin:1px 0 0; white-space:normal; }
+.ln-page tr.unrep td { background:#fbfbfc; }
+.ln-page tr.unrep td.nm { text-align:left; white-space:normal; }
+.ln-page tr.unrep td.nm .st { display:block; margin:1px 0 0; white-space:normal; }
+.ln-page .ugrp .ulink { border:0; background:none; padding:0; font:inherit; color:var(--link, #1d4ed8); cursor:pointer; text-decoration:underline; }
+.ln-page .prow.urow { cursor:default; }
+.ln-page .prow.urow .p2 { margin-left:0; }
+.ln-page .prow.urow .p2 span:last-child { white-space:normal; }
+.ln-page #t th:first-child, .ln-page #t td:first-child { width:30px; padding-left:8px !important; padding-right:4px !important; }
+.ln-page th.absh, .ln-page th.mainh, .ln-page td.absc, .ln-page td.mainc { text-align:left !important; font-size:12px; white-space:nowrap; }
+.ln-page td.absc, .ln-page td.mainc { color:var(--muted); }
+.ln-page td.absc { white-space:normal; max-width:60px; }
+.ln-page th.absh, .ln-page td.absc { padding-left:4px !important; padding-right:4px !important; }
+.ln-page a.absl { color:#0f7a4d; font-weight:600; text-decoration:none; }
+.ln-page a.absl:hover { text-decoration:underline; }
+.ln-page .absaff2 { color:#0f7a4d; opacity:.75; }
+.ln-page sup.fn { color:var(--muted); font-size:9.5px; margin-left:2px; font-weight:600; }
+.ln-page .flat { color:var(--muted); }
+.ln-page .key { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; font-size:12px; color:var(--muted); margin:2px 0 8px; }
+.ln-page .key .sep { width:1px; height:14px; background:var(--color-border, #dde2ea); }
+.ln-page .key .lg { margin:0 6px 0 0; }
+.ln-page .cmpb { border:0; background:none; padding:2px; margin:0; cursor:pointer; line-height:0; vertical-align:1px; }
+.ln-page .fns { margin:0 0 8px; }
+.ln-page .fns div { margin:2px 0; }
+.ln-page #cavpop { display:none; position:fixed; z-index:50; width:280px; padding:10px 12px; background:#fff; border:1px solid #dde2ea; border-radius:8px;
+  box-shadow:0 8px 24px rgba(16,24,40,.14); font:12.5px/1.45 var(--font, system-ui); color:#1f2937; }
+.ln-page #cavpop a { color:#0034A5; }
+
+/* the panels sit in one row on a desktop, however many there are; they stack only on a narrow window */
+@media (min-width: 900px) { .ln-page .tiles { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } }
+
+/* --- one line per row, two header rows, size changes in plain ink (2026-12-20) ----------------------
+   A group's name spans its columns over short labels; a caveat dot sits right after its label. Names are
+   shortened for the row (js tName) and stay on one line; the ABS cell and a FinCo's source line do too. */
+.ln-page #t thead th { white-space:nowrap; vertical-align:bottom; padding-top:6px; padding-bottom:6px; }
+.ln-page #t thead th .hl { white-space:nowrap; }
+.ln-page #t thead th .cmpb { margin-left:3px; }
+.ln-page #t thead th.grph { text-align:center !important; color:#3d4553; cursor:default; border-bottom:1px solid #cfd6e4; padding-bottom:4px; }
+/* the second header row: every label right-aligned over its figures (the first- and second-column rules are for the body) */
+.ln-page #t thead tr + tr th, .ln-page #t thead tr + tr th:first-child, .ln-page #t thead tr + tr th:nth-child(2) { text-align:right; width:auto; padding:3px 8px 6px !important; }
+.ln-page #t thead tr + tr th:not(.sorted) { color:var(--muted); }
+.ln-page td.nm { white-space:nowrap; max-width:250px; overflow:hidden; text-overflow:ellipsis; }
+.ln-page tr.other td.nm { white-space:normal; }
+/* a FinCo's source: on its own line on a product tab (FinCos sit together at the bottom), beside the name on the All tab */
+.ln-page tr.arow td.nm .st { display:inline; margin:0 0 0 8px; white-space:nowrap; }
+.ln-page tr.arow td.nm { max-width:330px; }
+.ln-page td.absc { white-space:nowrap; max-width:none; }
+.ln-page .nt { color:inherit; }
+.ln-page .tnote { font-size:11.5px; color:var(--muted); margin:-8px 0 14px; }
+.ln-page .tnote a { color:inherit; }
+/* the controls: "More options" a button the height of the others, with an icon */
+.ln-page .opts summary { list-style:none; display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid var(--border); border-radius:7px; background:var(--surface); }
+.ln-page .opts summary::-webkit-details-marker { display:none; }
+.ln-page .opts summary svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; }
+.ln-page .opts summary svg circle { fill:var(--surface); }
+.ln-page .opts[open] summary { color:var(--brand); border-color:#9db2e8; }
+/* the panel: the whole lender, the book cards and the charts on one width; the cards in thirds */
+.ln-page .whole { max-width:none; }
+.ln-page .bkstrip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ln-page .bk { min-width:0; }
+.ln-page .why { max-width:none; }
+.ln-page .entsel { flex:0 1 auto; min-width:260px; font-weight:500; }
+@media (max-width:640px) {
+  .ln-page .bkstrip { display:flex; }
+  /* who is shown across the width; then the search, the list/scatter switch and the options icon on one line */
+  .ln-page .controls > div:has(#ftype) { flex-basis:100%; order:1; }
+  .ln-page #ftype { display:flex; width:100%; }
+  .ln-page #ftype button { flex:1; }
+  .ln-page .controls input[type=search] { order:2; flex:1; width:auto; min-width:0; }
+  .ln-page .controls > div:has(#fview) { order:3; }
+  .ln-page .opts { order:4; }
+  .ln-page .opts[open] { order:9; }
+  .ln-page .opts summary { padding:9px 10px; }
+  .ln-page .opts summary span { display:none; }
+  .ln-page .opts summary svg { width:16px; height:16px; }
+  .ln-page .prow { padding:7px 12px; }
+  .ln-page .prow .p2 { margin-top:1px; font-size:11.5px; }
+  .ln-page .entsel { min-width:0; flex:1; }
+}
