@@ -116,15 +116,15 @@ function detail(id) {
     <div class="chart"><h4>Net charge-offs, ${NCOL()}</h4>${lineChart([{p: ser(h, qtr ? "nco" : "nco_quarter"), c: "#c9d0dc", w: 1}, {p: ser(sh, "nco"), c: "#9aa3b2", dash: 1, w: 1.3}, {p: ser(h, qtr ? "nco_quarter" : "nco"), c: col}], {...span, fmt: pct1, label: "Net charge-offs"})}<div class="leg">Solid: this lender. Dashed: ${sect}, last four quarters. Thin grey: ${qtr ? "last four quarters" : "single quarter, annualized"}.</div></div>
     ${evList(ev)}
     <div class="facts"><h4>${esc(ent ? ent.label : L.name)}</h4><dl>
-      <dt>${t === BANK ? "FDIC certificate" : "NCUA charter"}</dt><dd>${solo ? esc(ent.key.slice(1)) : pr.number == null ? "n/a" : pr.number}</dd>
-      <dt>Figures through</dt><dd>${qLabel(L.own_period)}, ${t === BANK ? "FDIC call report" : "NCUA call report"}</dd>
+      <dt>Source</dt><dd>${t === BANK ? "FDIC call report" : "NCUA call report"}</dd>
+      <dt>Figures through</dt><dd>${qLabel(L.own_period)}</dd>
       <dt>State</dt><dd>${esc(pr.state)}</dd>${pr.parent ? `<dt>Parent</dt><dd>${esc(pr.parent.length > 30 ? pr.parent.slice(0, 29) + "…" : pr.parent)}</dd>` : ""}
       <dt>Lenders absorbed since 2011</dt><dd>${pr.absorbed || 0}</dd>
       <dt>Recovery rate, last four quarters <a href="${METH}#recovery" title="Compare within one sector only. Banks charge off at 120 days, usually before the car is sold; credit unions usually sell first. Click for the evidence.">†</a></dt><dd>${fPct(lastOf(h, "recovery"), 0)}</dd>${p === "card" ? `<dt>Utilization</dt><dd>${fPct(lastOf(h, "utilization"), 0)}</dd>` : ""}</dl></div>
     <div class="facts"><h4>Securitization</h4><dl>${abs || "<dt>No ABS program on this site</dt><dd></dd>"}</dl>${programLinks(progs)}
       ${progs.some(q => q.how !== "affiliate") ? '<div class="note">Receivables in a trust the bank consolidates are counted in its loans above. The call report\'s "securitized" line counts only loans sold off the balance sheet.</div>' : ""}</div>
     <div class="facts"><h4>Reported by ${t === BANK ? "banks" : "credit unions"} only <span class="lpill ${t === BANK ? "bank_only" : "cu_only"}">${t === BANK ? "Banks only" : "Credit unions only"}</span></h4><dl>${own}</dl>
-      <div class="note">These do not line up with the other sector's figures.</div></div></div>`;
+      <div class="note">${t === BANK ? "Compare these with other banks only: credit unions report them differently or not at all." : "Compare these with other credit unions only: banks report them differently or not at all."}</div></div></div>`;
 }
 
 // a finance company: its own periods, on its own definitions
