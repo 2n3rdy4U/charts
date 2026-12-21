@@ -1,3 +1,8 @@
+// A lender that writes a loan off only at foreclosure or title keeps loans more than 120 days late on its books:
+// the share on them, and when its loss rate books a loss, under its two rates (the panel gives the whole reason)
+const woDq = r => !r.wo ? "" : r.over120 != null ? `+${fPct(r.over120, 1)} over 120 days` : r.wo === "120 days" ? "none over 120 days" : "";
+const woLoss = r => r.wo ? "loss at " + r.wo : "";
+const sub = s => s ? `<span class="tsub">${esc(s)}</span>` : "";
 // The Lenders page · the summary tiles, the controls, the table, and on a phone the ranked
 // list and the lender sheet. render() draws the whole page from S and the data files.
 const NCOL = () => S.nco === "qtr" ? "latest quarter, annualized" : "last four quarters";
@@ -27,7 +32,7 @@ function tableRows() {
     other.push({other: true, t: FIN, name: "All FinCos (Federal Reserve estimate; no lender detail)", bal: F.finance_companies, share: F.share, chg: F.change, pct: F.growth}); }
   let fin = hasFin() && (S.type === "all" || S.type === FIN) ? (P.fincos || []).map(f => ({
     fin: true, t: FIN, id: f.id, name: f.name, state: "", asof: monLabel(f.period), bal: f.bal, share: f.share, chg: f.change, pct: f.growth,
-    dq: f.dq, dqchg: f.dq_change, t4q: f.net_loss_rate, t4qchg: f.net_loss_rate_change, basis: f.dq_basis, span: f.span_months,
+    dq: f.dq, dqchg: f.dq_change, t4q: f.net_loss_rate, t4qchg: f.net_loss_rate_change, basis: f.dq_basis, over120: f.over120, wo: f.writeoff_at, span: f.span_months,
     notes: [f.notes, f.overlap_note].filter(Boolean).join(" "), filed: f.filed, whole: !!f.core, src: f.source === "10-Q" ? "10-Q" : "prospectus", programs: f.programs || []})) : [];
   if (S.q) fin = fin.filter(r => r.name.toLowerCase().includes(S.q));
   if (S.abs === "abs") fin = fin.filter(r => r.programs.length);
@@ -210,8 +215,8 @@ function render() {
   const trFin = r => `<tr class="row finrow" data-id="${r.id}"><td></td><td class="nm">${sq(r)}<span title="${esc(r.name)}">${esc(tName(r.name))}</span><span class="st" title="${r.src === "10-Q" ? "10-Q" : "Prospectus"} filed ${esc(r.filed)}. ${esc(r.notes)}">${r.src}, ${esc(r.asof)}</span></td>${xtd(r)}
     <td>${fB(r.bal)}${bar(r)}</td><td>${fPct(r.share, 1)}</td>
     <td class="sz">${fChgN(r.chg, fBc)}</td><td class="sz">${fChgN(r.pct, pc1)}</td>
-    <td title="${r.whole ? "Not reported for the whole book. Open the row for the core portfolio." : r.dq == null ? "Not reported by this company." : "Company's definition: " + esc(r.basis)}">${r.dq == null ? NA : fPct(r.dq) + " ‡"}</td><td>${bad(fChg(r.dqchg, bp))}</td>
-    <td title="${r.t4q == null ? "Not reported by this company." : r.whole ? "Net charge-offs over the last four quarters, over the average balance, from the company's 10-Q" : "Net losses for the " + (r.span === 12 ? "fiscal year" : "first " + r.span + " months of the fiscal year") + ", annualized, over the average balance"}">${r.t4q == null ? NA : fPct(r.t4q) + " ‡"}</td><td>${bad(fChg(r.t4qchg, bp))}</td>${pad}</tr>` + open(r, true);
+    <td title="${r.whole ? "Not reported for the whole book. Open the row for the core portfolio." : r.dq == null ? "Not reported by this company." : "Company's definition: " + esc(r.basis)}">${r.dq == null ? NA : fPct(r.dq) + " ‡"}${sub(woDq(r))}</td><td>${bad(fChg(r.dqchg, bp))}</td>
+    <td title="${r.t4q == null ? "Not reported by this company." : r.whole ? "Net charge-offs over the last four quarters, over the average balance, from the company's 10-Q" : "Net losses for the " + (r.span === 12 ? "fiscal year" : "first " + r.span + " months of the fiscal year") + ", annualized, over the average balance"}">${r.t4q == null ? NA : fPct(r.t4q) + " ‡"}${sub(woLoss(r))}</td><td>${bad(fChg(r.t4qchg, bp))}</td>${pad}</tr>` + open(r, true);
   const finHead = FINROWS.length && S.type !== FIN ? `<tr class="grp"><td colspan="${ncols}"><b>FinCos</b> (finance companies) · from each company's ABS prospectus or 10-Q, as marked · ‡ its own definitions, not ranked against the lenders above</td></tr>` : "";
   $("tcard").style.display = S.view === "table" ? "" : "none";
   let key = $("key"); if (!key) { key = document.createElement("div"); key.id = "key"; key.className = "key"; $("tcard").before(key); }
@@ -261,7 +266,7 @@ function renderPhone(rows, other) {
   const row = (r, i) => { const nt = r.id && noteOf(r.id);
     const left = r.other ? "" : [r.fin ? "FinCo · " + esc(r.asof) : sectorWord(r.t), esc(r.state), lvl ? "" : fB(r.bal)].filter(Boolean).join(" · ");
     const right = r.other && (k2 === "dqchg" || k2 === "t4qchg") ? "" : cell(r, k2) + TAIL[k2];
-    return `<div class="prow ${r.other ? "oth" : ""}" data-id="${r.id || ""}"><div class="p1"><span class="pn">${r.other || r.fin ? "" : i + 1}</span><span class="pname">${esc(r.other ? r.name : tName(r.name))}${nt ? '<span class="pmark" title="A large move, with an explanation">ⓘ</span>' : ""}</span><span class="pv">${cell(r, k)}</span></div>
+    return `<div class="prow ${r.other ? "oth" : ""}" data-id="${r.id || ""}"><div class="p1"><span class="pn">${r.other || r.fin ? "" : i + 1}</span><span class="pname">${esc(r.other ? r.name : tName(r.name))}${nt ? '<span class="pmark" title="A large move, with an explanation">ⓘ</span>' : ""}</span><span class="pv">${cell(r, k)}${r.fin ? sub(k === "dq" ? woDq(r) : k === "t4q" ? woLoss(r) : "") : ""}</span></div>
       <div class="p2"><span>${left}</span><span>${right}</span></div></div>`; };
   pl.style.display = S.view === "table" ? "" : "none";
   pl.innerHTML = `<div class="pbar"><label class="pmw"><span>${PM.find(m => m[0] === k)[1]}</span><svg viewBox="0 0 12 12"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg><select id="pm" aria-label="Measure">${PM.map(([v, l]) => `<option value="${v}" ${v === k ? "selected" : ""}>${l}</option>`).join("")}</select></label><button id="pd" type="button">${S.dir < 0 ? "High to low ▾" : "Low to high ▴"}</button></div>

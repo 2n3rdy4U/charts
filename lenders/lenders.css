@@ -388,3 +388,9 @@
   .ln-page .prow .p2 { margin-top:1px; font-size:11.5px; }
   .ln-page .entsel { min-width:0; flex:1; }
 }
+
+/* FinCo rows: figures on the name's line, so a note under a figure sits beside the source line and never
+   over the next column; the note does not widen its column (it runs left from the figure's right edge) */
+.ln-page #t tr.finrow > td { vertical-align: top; }
+.ln-page .tsub { display: flex; justify-content: flex-end; width: 0; min-width: 100%; font-size: 11px; color: var(--muted, #5b6472); line-height: 1.2; margin-top: 1px; white-space: nowrap; }
+.ln-page .prow .tsub { font-size: 11.5px; }

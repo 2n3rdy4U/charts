@@ -54,7 +54,9 @@ function bookStrip(id) {
   const l = NAMES.lenders.find(e => e.id === id); if (!l) return "";
   const card = p => { const b = l.books[p]; if (!b) return "";
     const fin = !b.of, place = fin ? "FinCo · " + (b.source === "10-Q" ? "its own 10-Q" : "its ABS prospectus") : b.rank ? `#${b.rank} of ${b.of} named` : "Named";
-    const dq = `Past due${b.dq_core ? ", core" : ""} ${fPct(b.dq)}${fin && b.dq != null ? " ‡" : ""}`;
+    const F = fin ? ((TAB[p] || {}).fincos || []).find(f => f.id === id) : null;
+    const wo = F && F.writeoff_at ? (F.over120 != null ? `<br>Over 120 days, kept until ${esc(F.writeoff_at)}: ${fPct(F.over120, 1)}` : F.writeoff_at === "120 days" ? "<br>None over 120 days: written off at 120" : "") : "";
+    const dq = `Past due${b.dq_core ? ", core" : ""} ${fPct(b.dq)}${fin && b.dq != null ? " ‡" : ""}${wo}`;
     const inner = `<span class="bk1">${PRODUCTS[p]}</span><span class="bkv">${fB(b.bal)}</span><span class="bks">${place}</span><span class="bks">${dq}</span>`;
     return p === S.prod ? `<div class="bk on" aria-current="true">${inner}</div>`
       : `<button type="button" class="bk" data-bp="${p}" aria-label="Open ${esc(l.name)} on ${PRODUCTS[p]}">${inner}</button>`; };
@@ -139,10 +141,12 @@ function detailFin(id) {
   const per = !X.span_months ? "" : X.span_months === 12 ? ", fiscal year" : ", first " + X.span_months + " months of the fiscal year";
   const tenQ = X.source === "10-Q", opt = {ev, min: 2, empty: "Not reported by this company."};
   const book = S.prod === "auto" ? "Auto loan portfolio" : S.prod === "card" ? "Card balances" : "Consumer loan portfolio";
+  // where it keeps loans past 120 days: every loan 31+ days late, as a dashed line behind the 31-120 day share
+  const all31 = F.writeoff_at && F.writeoff_at !== "120 days" ? H.filter(h => h.dq != null && h.over120 != null).map(h => [tOf(h.period), h.dq + h.over120]) : [];
   const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   return `<div class="dgrid">
     <div class="chart"><h4>${book}${whole ? ", core" : ""}, $B</h4>${lineChart([{p: ser(H, "bal"), c}], {...opt, fmt: v => (v / 1e9).toFixed(v / 1e9 < 10 ? 1 : 0), label: book})}<div class="leg">${tenQ ? "Period ends from the company's 10-Q and 10-K filings" : "Every period end printed in a prospectus"}${H.length ? " since " + H[0].period.slice(0, 4) : ""}.</div></div>
-    <div class="chart"><h4>Past due${whole ? ", core" : ""} ‡</h4>${lineChart([{p: ser(H, "dq"), c}], {...opt, fmt: v => (100 * v).toFixed(1) + "%", label: "Past due"})}<div class="leg">${X.dq_basis ? esc(X.dq_basis[0].toUpperCase() + X.dq_basis.slice(1)) + ". " : ""}Year-ends and interim dates are mixed, so some movement is seasonal.</div></div>
+    <div class="chart"><h4>Past due${whole ? ", core" : ""} ‡</h4>${lineChart([{p: ser(H, "dq"), c}].concat(all31.length ? [{p: all31, c: "#9aa3b2", dash: 1}] : []), {...opt, fmt: v => (100 * v).toFixed(1) + "%", label: "Past due"})}<div class="leg">${all31.length ? `Solid: 31 to 120 days late, comparable with other lenders. Dashed: every loan 31 days or more late, including those over 120 days it keeps until ${esc(F.writeoff_at)}. ` : ""}${X.dq_basis ? esc(X.dq_basis[0].toUpperCase() + X.dq_basis.slice(1)) + ". " : ""}Year-ends and interim dates are mixed, so some movement is seasonal.</div></div>
     <div class="chart"><h4>Net loss rate${whole ? ", core" : ""} ‡</h4>${lineChart([{p: full, c}, {p: part, c: "#9aa3b2", dots: 1}], {...opt, fmt: v => (100 * v).toFixed(1) + "%", label: "Net loss rate"})}<div class="leg">Line: full fiscal years. Grey dots: the latest part-year, annualized, and the same months a year earlier.</div></div>
     ${evList(ev)}
     <div class="facts"><h4>${esc(F.name)}</h4><dl>
@@ -152,7 +156,7 @@ function detailFin(id) {
     <div class="facts"><h4>Losses${whole ? ", core" : ""}${per}</h4><dl>
       <dt>Gross charge-offs</dt><dd>${m(X.gross_charge_offs)}</dd><dt>Recoveries</dt><dd>${m(X.recoveries)}</dd><dt>Net losses</dt><dd>${m(X.net_loss)}</dd>
       <dt>Recovery rate</dt><dd>${X.recovery_rate == null ? "n/a" : fPct(X.recovery_rate, 0)}</dd><dt>Net loss rate, annualized</dt><dd>${fPct(X.net_loss_rate)}</dd></dl>
-      ${F.loss_note ? `<div class="note">${esc(F.loss_note)}</div>` : X.gross_charge_offs == null ? '<div class="note">This sponsor prints net losses only.</div>' : ""}</div>
+      ${F.loss_caveat ? `<div class="note"><b>When losses are counted.</b> ${esc(F.loss_caveat)}${F.loss_note ? " " + esc(F.loss_note) : ""}</div>` : F.loss_note ? `<div class="note">${esc(F.loss_note)}</div>` : X.gross_charge_offs == null ? '<div class="note">This sponsor prints net losses only.</div>' : ""}</div>
     <div class="facts"><h4>Source</h4><dl>
       <dt>ABS shelf on this site</dt><dd>${progs.length ? esc(progs.map(q => q.program).join(", ")) : "none"}</dd>${!A || A.share == null ? "" : `<dt>Receivables in its outstanding deals, ${monLabel(A.period)}</dt><dd>$${(A.bal / 1e9).toFixed(1)}B</dd><dt>Share of ${whole ? "its whole book" : "the portfolio above"} in those deals</dt><dd class="big">${(100 * A.share).toFixed(0)}%</dd>`}${whole ? `<dt>Whole book: 10-Q filed</dt><dd>${esc(F.filed)}</dd><dt>Core: prospectus filed</dt><dd>${esc(X.filed)}</dd>` : `<dt>${tenQ ? "10-Q filed" : "Newest prospectus read"}</dt><dd>${esc(F.filed)}</dd>`}<dt>Periods on file</dt><dd>${H.length}</dd></dl>
       ${programLinks(progs)}
