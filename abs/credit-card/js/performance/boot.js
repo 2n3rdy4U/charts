@@ -73,7 +73,8 @@ Promise.all([fetch('data/shelves.json?t='+Date.now()).then(r=>r.json()), loadFil
     if(macroId){ el('macrosel').value=macroId; el('macrosel').classList.add('on'); renderChart(); } }).catch(()=>{});
   buildIssPanel();
   return refresh();
-}).then(()=>{ if(metric==='deals'){ showLens('deals'); syncBasisBar(); } countView(); });
+}).then(()=>{ loadSponsors();   // the sponsor line: the Lenders build's file, after the view is up
+  if(metric==='deals'){ showLens('deals'); syncBasisBar(); } countView(); });
 
 /* ---------- the Overview's threshold (stage 4, 2026-12-02) ----------
    A deal's row in the Overview may carry a threshold (an email when a figure crosses a value). The Overview

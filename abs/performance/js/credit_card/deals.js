@@ -25,7 +25,7 @@ function renderCtx(){
 function renderSubject(){
   const d=SHELVES[selected[0]];
   syncShelfIntro(metric==='deals'?'deals':'chart');   // the kit's: a trust page's figures box follows the subject
-  renderCtx();
+  renderCtx(); renderSponsor();
   el('dealsubj').textContent=isAll(d.ticker)?'':'— '+d.ticker+' (subject)'; renderDeals();
 }
 // The Deals table has one renderer — src/workflows/cc/render_trust_pages.py —

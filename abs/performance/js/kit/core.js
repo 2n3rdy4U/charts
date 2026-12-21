@@ -221,6 +221,44 @@ function syncShelfIntro(which){
   const box=document.querySelector('.shelf-intro'), pre=window.BB_PRESET; if(!box||!pre) return;
   box.hidden = which!=='chart' || selected[0]!==pre.sel || (pre.ac && typeof assetClass!=='undefined' && assetClass!==pre.ac);
 }
+// The sponsor line (2026-12-21, design step 5a; placement approved from a mock): the lender behind the
+// subject's deals, linked to its panel on the Lenders page, with its book and the share of that book in
+// these deals. data/sponsors.json is the Lenders build's own file (src/workflows/lenders/lender_data.py,
+// the share from src/metrics/lenders.py), copied beside the page, so the two pages cannot disagree; the
+// figures are written as the Lenders panel writes them. One subject only: nothing on All Issuers / All
+// Trusts or while issuers are compared. A missing file draws no line.
+let SPONSORS=null;
+function loadSponsors(){
+  if(!(FILES&&FILES['sponsors.json'])) return Promise.resolve();   // not rendered with the file: no line, no request
+  return fetch(dataUrl('sponsors.json')).then(r=>r.ok?r.json():null)
+    .then(j=>{ SPONSORS=(j&&j.codes)||null; renderSponsor(); }).catch(()=>{});
+}
+const SPONSOR_WORDS={auto:'auto loans', card:'card balances'};
+function sponsorHTML(code){
+  const s=SPONSORS&&SPONSORS[code]; if(!s) return '';
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const per=!s.period?'':(s.id.startsWith('F:') ? MON[+s.period.slice(5,7)-1]+' '+s.period.slice(0,4)
+                                                : 'Q'+Math.ceil(+s.period.slice(5,7)/3)+' '+s.period.slice(0,4));
+  const bil=v=>(b=>b>=1000?'$'+(b/1000).toFixed(2)+'T':'$'+b.toFixed(b>=100?0:b>=10?1:2)+'B')(v/1e9);
+  const shr=v=>(x=>(x<10?x.toFixed(1):x.toFixed(0))+'%')(100*v);
+  const href='/lenders/#prod='+encodeURIComponent(s.product)+'&open='+encodeURIComponent(s.id);
+  const label=s.how==='affiliate'?'Lender affiliated with the sponsor':'Sponsor';
+  const figs=(s.how==='own'||s.how==='finance_company')&&s.book!=null
+    ? [`${bil(s.book)} of ${SPONSOR_WORDS[s.product]||'loans'} on its books, ${per}`].concat(s.share!=null?[`${shr(s.share)} in these deals`]:[])
+    : [];
+  return `${label}: <a href="${href}">${esc(s.name)}&nbsp;›</a>`+figs.map(f=>' &middot; '+f).join('');
+}
+// Its two places, made here: under the context line (a wide screen) and over the Deals table (a phone).
+function sponsorSlot(id, place){
+  let e=el(id); if(e) return e;
+  e=document.createElement('div'); e.className='sponsorline'; e.id=id; e.hidden=true; place(e); return e;
+}
+function renderSponsor(){
+  const one=selected.length===1 && !isAll(selected[0]), h=one?sponsorHTML(selected[0]):'';
+  const ctx=el('ctxline'), body=el('dealsbody');
+  const slots=[ctx&&sponsorSlot('sponsorline', e=>ctx.after(e)), body&&sponsorSlot('dealsponsor', e=>body.before(e))];
+  slots.forEach(e=>{ if(e){ e.innerHTML=h; e.hidden=!h; } });
+}
 function showLens(which){
   el('perfPanel').hidden  = which!=='chart';
   el('dealsPanel').hidden = which!=='deals';

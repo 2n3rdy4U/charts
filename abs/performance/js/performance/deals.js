@@ -42,7 +42,7 @@ window.kitReported=()=>{ const d=SHELVES[selected[0]]; const ps=(d&&d.pool_snaps
 function renderSubject(){
   const d=SHELVES[selected[0]];
   syncShelfIntro(metric==='deals'?'deals':'chart');   // the kit's: a shelf page's figures box follows the subject
-  renderCtx();
+  renderCtx(); renderSponsor();
   el('dealsubj').textContent=isAll(d.ticker)?'':'— '+d.ticker+' (subject)'; renderDeals();
 }
 // The Deals table has one renderer — src/workflows/sec/shelf_detail/render_pages.py —

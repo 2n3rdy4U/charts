@@ -53,7 +53,8 @@ Promise.all([fetch('data/trusts.json?t='+Date.now()).then(r=>r.json()), loadFile
     if(macroId){ el('macrosel').value=macroId; el('macrosel').classList.add('on'); renderChart(); } }).catch(()=>{});
   buildIssPanel();
   return refresh();
-}).then(()=>{ if(metric==='deals') showLens('deals'); countView(); });
+}).then(()=>{ loadSponsors();   // the sponsor line: the Lenders build's file, after the view is up
+  if(metric==='deals') showLens('deals'); countView(); });
 
 /* ---------- the Watchlist's level (2026-12-05) ----------
    A trust's row, or the sector's, may carry a level (an email when a figure crosses a value). The Watchlist tells

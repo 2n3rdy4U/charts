@@ -124,6 +124,13 @@ html.ctl-pick .tilepanel #isspanel .mss-follow .ccm-star.labeled{font-size:13.5p
    it gave moves to the end of the chart's caption (the kit's capText), the servicer report's
    date into Source & notes; the deal counts are on the Deals tab. */
 html.bb-phone:not(.ccm-embed) .ctxline{display:none}
+/* The sponsor line (2026-12-21): the lender behind the subject's deals, linked to its panel on the Lenders
+   page. Under the context line on a wide screen, so it is there on every tab; a phone, which has no context
+   line, carries it at the top of the Deals tab instead. Never in an Overview tile. */
+.sponsorline{font-size:11.5px;color:var(--muted);margin:-6px 0 10px}
+.sponsorline a{font-weight:600}
+html.bb-phone #sponsorline, html:not(.bb-phone) #dealsponsor, html.ccm-embed .sponsorline{display:none}
+#dealsponsor{margin:0;padding:2px 2px 10px;line-height:1.45}
 /* The phone's basis switch under the measure tabs (2026-11-29): Time series | Vintage curves.
    A desktop has #modeseg beside the chart and a tile keeps it in its panel, so it is a phone's only. */
 .basisbar{display:none}
@@ -581,6 +588,7 @@ html.look-x .xcmp .xcx:hover{color:var(--ink);background:#eef2fb}
 html.look-x .xcmp .xadd{height:30px;padding:0 12px;border:1px dashed #b8c0cd;border-radius:8px;background:none;font:500 13px var(--sans);color:#3b4658;cursor:pointer}
 html.look-x .xcmp .xadd:hover{background:#fff;border-style:solid}
 html.look-x:not(.bb-phone) .ctxline{font-size:13px;margin:0 0 10px}
+html.look-x:not(.bb-phone) #sponsorline{font-size:13px;margin:-6px 0 10px}
 
 /* The right safe-area inset (the frame's --ccm-safe-r: a status pill at the top of a phone's right edge). The page
    keeps its width; the rows that can sit under the pill stop short of it: the tabs and the basis switch at the top
