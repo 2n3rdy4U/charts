@@ -25,11 +25,26 @@ function go() {
     if (window.console) console.error(err);
   });
 }
+// A link that opens a lender (the ABS pages' sponsor line, 2026-12-21) lands on its panel, not on the top of the
+// table it sits in. The lender's own file and the names arrive after the first drawing and redraw the page, so
+// the row is brought back into view after each redraw until the reader first scrolls, clicks, types or touches.
+// A phone opens the panel as a sheet, which needs no scrolling.
+function land() {
+  const row = LANDING && S.open && document.querySelector(`tr.row[data-id="${CSS.escape(S.open)}"]`);
+  if (row) row.scrollIntoView({block: "start"});
+}
+function scrollToOpen() {
+  if (!S.open || PH()) return;
+  LANDING = true;
+  for (const t of ["wheel", "touchstart", "keydown", "mousedown"]) addEventListener(t, () => { LANDING = false; }, {once: true, passive: true});
+  land();
+}
 function boot() {
   readAddress();
   fetch(DATA + "files.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
     .then(f => { FILES = f; return getJSON("index.json"); })
     .then(i => { IDX = i; return go(); })
+    .then(scrollToOpen)
     .catch(err => { $("sub").textContent = "The lender figures could not be loaded. Reload the page to try again."; if (window.console) console.error(err); });
   $("q").oninput = e => { S.q = e.target.value.trim().toLowerCase(); S.open = null; render(); };
   matchMedia("(max-width:640px)").addEventListener("change", () => { if (IDX && TAB[S.prod]) render(); });

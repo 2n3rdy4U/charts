@@ -116,6 +116,7 @@ function drawTabs() {
 function showControls(on) { for (const id of ["fview", "fnco", "fabs"]) $(id).parentElement.style.display = on ? "" : "none"; }
 
 function render() {
+  if (LANDING) queueMicrotask(land);              // a link that opened a lender: keep its row in view as the page fills in
   if (!TAB[S.prod]) return;
   if (!hasFin() && S.type === FIN) S.type = "all";
   if (S.prod === "all") return renderAll();

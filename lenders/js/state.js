@@ -19,6 +19,7 @@ const BANK = "bank", CU = "credit_union", FIN = "fin";
 const S = {prod: "all", type: "all", basis: "adj", sort: "bal", dir: -1, q: "", open: null, view: "table", abs: "all", sy: "nco", nco: "t4q", ent: "", top: "all", sel: null, unrep: false};
 const LINKED = ["prod", "type", "view", "open", "sort", "sy", "top", "nco", "basis"];       // what a copied address carries
 const PH = () => matchMedia("(max-width:640px)").matches;
+let LANDING = false;              // boot.js: a link opened a lender, and the reader has not yet moved the page
 // the phone list's measure picker
 const PM = [["bal", "Outstanding"], ["pct", "Growth from a year ago"], ["dq", "Past due 30 days or more"], ["dqchg", "Past due, change from a year ago"], ["t4q", "Net charge-offs"], ["t4qchg", "Charge-offs, change from a year ago"]];
 
@@ -76,7 +77,11 @@ const pill = (c, col) => c && c !== "aligned" ? `<button type="button" class="cm
 
 // The way across to the ABS pages. A program is linked only when the data file gives it codes
 // its page is known to accept: a page given a code it does not know shows All Issuers.
-const absHref = p => !p.codes || !p.codes.length ? "" : p.page === "credit-card" ? "/abs/credit-card/?sel=" + p.codes.join(",") : "/abs/performance/?ac=" + p.kind + "&sel=" + p.codes.join(",");
+// An ABS program's page: one code opens the issuer's or trust's own page (2026-12-21; the address search
+// engines know it by); a program the page shows as several codes (Carvana) opens the app with all of them.
+const absHref = p => !p.codes || !p.codes.length ? ""
+  : p.codes.length === 1 ? (p.page === "credit-card" ? "/abs/credit-card/" : "/abs/performance/") + p.codes[0] + "/"
+  : p.page === "credit-card" ? "/abs/credit-card/?sel=" + p.codes.join(",") : "/abs/performance/?ac=" + p.kind + "&sel=" + p.codes.join(",");
 const ownPrograms = r => (r.programs || []).filter(p => p.how !== "affiliate"), affPrograms = r => (r.programs || []).filter(p => p.how === "affiliate");
 
 // explanations and book lines for the period shown
