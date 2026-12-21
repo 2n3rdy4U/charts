@@ -24,6 +24,7 @@ function renderCtx(){
 }
 function renderSubject(){
   const d=SHELVES[selected[0]];
+  syncShelfIntro(metric==='deals'?'deals':'chart');   // the kit's: a trust page's figures box follows the subject
   renderCtx();
   el('dealsubj').textContent=isAll(d.ticker)?'':'— '+d.ticker+' (subject)'; renderDeals();
 }

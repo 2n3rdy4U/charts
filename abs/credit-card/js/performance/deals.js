@@ -41,6 +41,7 @@ window.kitReported=()=>{ const d=SHELVES[selected[0]]; const ps=(d&&d.pool_snaps
   return !useAbsee() && ps.as_of ? 'Servicer reports as of '+fmtDate(ps.as_of)+'.' : ''; };
 function renderSubject(){
   const d=SHELVES[selected[0]];
+  syncShelfIntro(metric==='deals'?'deals':'chart');   // the kit's: a shelf page's figures box follows the subject
   renderCtx();
   el('dealsubj').textContent=isAll(d.ticker)?'':'— '+d.ticker+' (subject)'; renderDeals();
 }

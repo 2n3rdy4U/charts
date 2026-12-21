@@ -41,10 +41,12 @@ function countView(){
       title:`Credit Card — ${lab(primary)} · ${metricTitle()}`, event:false}); }catch(e){} },600);
 }
 
+// A trust page's Deals table is behind the Deals tab, as on the app (2026-12-21): a page rendered before then
+// shows it, so it is put away before the data arrive; a ?m=deals link opens it again below.
+if(shelfPage()) el('dealsPanel').hidden=true;
 Promise.all([fetch('data/trusts.json?t='+Date.now()).then(r=>r.json()), loadFiles()]).then(([trusts])=>{
   AVAIL.push(...trusts);
-  if(window.BB_PRESET){ selected=[window.BB_PRESET.sel];
-    if(window.BB_PRESET.static){ const dt=document.querySelector('.mtabs button[data-tab="deals"]'); if(dt) dt.hidden=true; } }
+  if(window.BB_PRESET){ selected=[window.BB_PRESET.sel]; }
   applyState(); syncTabs();
   fetch(dataUrl('macro.json')).then(r=>r.json()).then(m=>{ MACRO=m;
     el('macrosel').innerHTML='<option value="">＋ overlay</option>'+m.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');

@@ -210,10 +210,21 @@ function toast(msg){
   let t=el('toast'); if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
   t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),4200);
 }
+// A shelf's or trust's own page (/abs/performance/<T>/, /abs/credit-card/<T>/): the app with the subject preset
+// and its figures and Deals table in the file, for search. Since 2026-12-21 it works as the app does: the Deals
+// tab swaps the chart for the table. Until then it showed both panels and hid the tab (on the auto pages the
+// tab came back from 10-22 and drew an empty "this metric" chart).
+const shelfPage=()=>!!(window.BB_PRESET&&window.BB_PRESET.static);
+// Its Latest figures box describes the page's own subject: shown on a chart tab while that subject leads,
+// hidden on the Deals tab and once the reader picks another (it kept the first one's figures until 2026-12-21).
+function syncShelfIntro(which){
+  const box=document.querySelector('.shelf-intro'), pre=window.BB_PRESET; if(!box||!pre) return;
+  box.hidden = which!=='chart' || selected[0]!==pre.sel || (pre.ac && typeof assetClass!=='undefined' && assetClass!==pre.ac);
+}
 function showLens(which){
-  const fixed = !!(window.BB_PRESET&&window.BB_PRESET.static);   // a shelf page: both panels, always
-  el('perfPanel').hidden  = !fixed && which!=='chart';
-  el('dealsPanel').hidden = !fixed && which!=='deals';
+  el('perfPanel').hidden  = which!=='chart';
+  el('dealsPanel').hidden = which!=='deals';
+  syncShelfIntro(which);
   // Redraw on entry: Vega sizes to its container, so a chart drawn while its
   // panel was hidden measures zero width.
   if(which==='deals'){ renderDeals(); syncAddress(); } else renderChart();

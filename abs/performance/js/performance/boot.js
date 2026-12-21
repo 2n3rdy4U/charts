@@ -59,10 +59,12 @@ function countView(){   // light GoatCounter granularity: one virtual pageview p
       title:`Performance — ${lab(primary)} · ${metricTitle()}`, event:false}); }catch(e){} },600);
 }
 
+// A shelf page's Deals table is behind the Deals tab, as on the app (2026-12-21): a page rendered before then
+// shows it, so it is put away before the data arrive; a ?m=deals link opens it again below.
+if(shelfPage()) el('dealsPanel').hidden=true;
 Promise.all([fetch('data/shelves.json?t='+Date.now()).then(r=>r.json()), loadFiles()]).then(([shelves])=>{
   AVAIL.push(...shelves);
-  if(window.BB_PRESET){ assetClass=window.BB_PRESET.ac; selected=[window.BB_PRESET.sel];
-    if(window.BB_PRESET.static){ const dt=document.querySelector('.mtabs button[data-metric="deals"]'); if(dt) dt.hidden=true; } }
+  if(window.BB_PRESET){ assetClass=window.BB_PRESET.ac; selected=[window.BB_PRESET.sel]; }
   applyState(); syncTabs(); tellFrameAsset();   // a deep link may open the other asset class
   // Macro overlay list: fetched after the deep link is applied, so a shared
   // ?macro= view selects its series whichever script loads first.
