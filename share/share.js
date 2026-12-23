@@ -75,6 +75,7 @@
   //      right that captures window.CC_CHART_TARGET (or <main>/<body>).
   function init() {
     ensureStylesheet();
+    if (window.CC_CHART_BUTTON === false) return;   // the page draws its own control and calls ChartShare.share()
     var isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (window.CC_CHART_TARGETS) {
       initPerChart(window.CC_CHART_TARGETS);
@@ -84,6 +85,15 @@
       initFloating();
     }
   }
+
+  // For a page's own Share control (the phone's controls panel): the same action as the floating button.
+  window.ChartShare = {
+    share: function () {
+      var captureEl = resolveCaptureTarget(null);
+      if (shouldGoDirectToShareSheet()) captureAndShare(currentMeta(), captureEl);
+      else openModal(currentMeta(), captureEl);
+    }
+  };
 
   function initFloating() {
     if (document.getElementById("cc-share-floating-btn")) return;

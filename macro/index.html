@@ -45,7 +45,7 @@
     window.CC_CHART_DYNAMIC_SUBTITLE_SELECTOR = "#chart-subtitle";
     window.CC_CHART_DYNAMIC_ASOF_SELECTOR     = "#updated";
   </script>
-  <script src="../share/share.js?v=268e1660"></script>
+  <script src="../share/share.js?v=72b9295f"></script>
   <style>
     /* Universal reset + base typography come from shared style.css.
        Setting background on .ccm-page (not just body) prevents the shared
@@ -1105,6 +1105,10 @@
     :root.ccm-gear.ctl-right #export-region { padding-right: calc(min(330px, 56%) + 10px); }
     :root.ccm-gear .tilepanel-head { position: sticky; top: -10px; background: #fff; z-index: 3; margin: -10px -16px 10px; padding: 10px 16px 9px; }
     :root.ccm-gear .tilepanel-head .tilebtn { padding: 6px 16px; font-size: 13px; }
+    /* A phone's Share is in the sheet's heading beside Done (2026-12-23); the floating button is a desktop's. */
+    .tileshare { display: none; }
+    :root.ccm-look:not(.ccm-desk) .tilepanel-head .tilebtn.tileshare { display: inline-flex; align-items: center; justify-content: center; margin: 0 8px 0 auto; padding: 6px 9px; color: #4b5563; }
+    :root.ccm-look:not(.ccm-desk) #cc-share-floating-btn, :root.ccm-look:not(.ccm-desk) #vis > .cc-share-btn { display: none; }
     @media (prefers-reduced-motion: reduce) { :root.ccm-gear.ctl-open .tilepanel { animation: none; } }
     .tilefull:hover { text-decoration: underline; }
     @media print {
@@ -3989,7 +3993,7 @@ function setupTile() {
   sub.insertAdjacentElement("afterend", bar);
   // The controls are moved into the panel, not copied, so each works as on the full page.
   const panel = document.createElement("aside"); panel.id = "tilepanel"; panel.className = "tilepanel"; panel.setAttribute("aria-label", "Chart controls");
-  panel.innerHTML = '<div class="tilepanel-head"><span>Chart controls</span><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
+  panel.innerHTML = '<div class="tilepanel-head"><span>Chart controls</span><button type="button" class="tilebtn tileshare" id="tileshare" aria-label="Share or copy this chart" title="Share or copy this chart"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
   const put = (label, id) => { const n = document.getElementById(id); if (!n) return;
     const l = document.createElement("div"); l.className = "tp-label"; l.dataset.part = id; l.textContent = label; panel.appendChild(l); panel.appendChild(n); };
   put("In the chart", "chip-strip");
@@ -4012,6 +4016,7 @@ function setupTile() {
     if (TILE_BOX && document.documentElement.classList.contains("ctl-pick")) { tileSheetMode(false); return; }   // from the list's sheet the gear turns to its own
     tileSheetMode(false); tileControls(!TILE_BOX); };
   document.getElementById("tiledone").onclick = () => tileControls(false);
+  document.getElementById("tileshare").onclick = () => { if (window.ChartShare) window.ChartShare.share(); };   // a phone's Share: in the sheet's heading, beside Done
   // A press on the chart itself also closes the panel. Only the plot: a control that redraws
   // itself is gone from the page by the time its press is heard, so "anywhere else" cannot be trusted.
   const plot = document.getElementById("vis-container");

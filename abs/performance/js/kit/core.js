@@ -562,13 +562,14 @@ function setupTile(){
   cap.insertAdjacentElement('afterend', bar);
   // The panel holds the page's own controls: they are moved, not copied, so every one works as it does on the full page.
   const panel=document.createElement('aside'); panel.id='tilepanel'; panel.className='tilepanel'; panel.setAttribute('aria-label','Chart controls');
-  panel.innerHTML='<div class="tilepanel-head"><div class="tphandle" id="tphandle" role="button" tabindex="0" aria-label="Resize the controls"><i></i></div><span>Chart controls</span><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
+  panel.innerHTML='<div class="tilepanel-head"><div class="tphandle" id="tphandle" role="button" tabindex="0" aria-label="Resize the controls"><i></i></div><span>Chart controls</span><button type="button" class="tilebtn tileshare" id="tileshare" aria-label="Share or copy this chart" title="Share or copy this chart"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button><button type="button" class="tilebtn on" id="tiledone">Done</button></div>';
   const full=document.createElement('a'); full.className='tilefull'; full.id='tilefull'; full.target='_top'; full.textContent='Open the full page \u203a';
   full.href=tileFullHref();
   panel.appendChild(full);
   page.appendChild(panel);
   el('tilectl').onclick=openGear;
   el('tiledone').onclick=()=>tileControls(false);
+  el('tileshare').onclick=()=>{ if(window.ChartShare) window.ChartShare.share(); };   // a phone's Share: in the sheet's heading, beside Done
   sheetHandle(el('tphandle'));
   { const plot=el('chart'); if(plot) plot.addEventListener('click', ()=>{ if(TILE_BOX) tileControls(false); }); }   // a press on the chart closes it too
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && TILE_BOX) tileControls(false); });

@@ -263,6 +263,7 @@ html.bb-phone.ctl-open .tilepanel{display:block;position:fixed;left:0;right:0;bo
   animation:sheetrise .38s cubic-bezier(.2,.8,.2,1)}
 /* the sheet's handle: a grey bar in a finger-sized strip across its top (sheetHandle in the kit) */
 .tphandle{display:none}
+.tileshare{display:none}
 html.bb-phone.ctl-open:not(.bb-land) .tphandle{display:grid;place-items:center;position:absolute;left:0;right:0;top:0;height:22px;cursor:grab;touch-action:none}   /* in the sheet's heading, which stays at its top as the controls scroll */
 html.bb-phone.ctl-open:not(.bb-land) .tilepanel-head{padding-top:22px}
 .tphandle i{display:block;width:42px;height:5px;border-radius:3px;background:#c5cbd6}
@@ -281,7 +282,10 @@ html.bb-phone .tilepanel .chartrail{display:flex;flex-direction:column;gap:14px;
 html.bb-phone .tilepanel .seg button{padding:7px 11px;font-size:13px}
 html.bb-phone .tilepanel .rpill{padding:5px 11px;font-size:12.5px}
 html.bb-phone .tilepanel .ovsel{font-size:13px;padding:7px 22px 7px 9px}
-html.bb-phone .tilepanel .cc-share-btn{align-self:flex-start;margin:2px 0 0}
+/* A phone's Share is in the sheet's heading beside Done (2026-12-23); the rail's own button, at the foot of every control, is not drawn there. */
+html.bb-phone .tilepanel .chartrail .cc-share-btn{display:none}
+html.bb-phone .tilepanel-head .tileshare{display:inline-flex;align-items:center;justify-content:center;margin:0 8px 0 auto;padding:6px 9px;color:#4b5563}
+html.ccm-embed .tileshare{display:none!important}
 html.bb-phone.ctl-open #tilectl{background:var(--accent);border-color:var(--accent);color:#fff}
 .ctxline b{color:var(--ink);font-weight:600}
 
