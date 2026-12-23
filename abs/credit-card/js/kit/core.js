@@ -392,7 +392,7 @@ const isPhone=()=>document.documentElement.classList.contains('bb-phone');
    sitting on them, a heavier line drawn point to point, a short source line with the logo, and on a
    desktop the settings behind one Customize button (the range stays in view). Never in a pane. */
 const LOOK=()=>window.KIT_LOOK==='exhibit' && !isEmbed();
-const GEAR_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const CTL_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14.5 6H21M3 12h2.5M10 12h11M3 18h10M17.5 18H21"/><circle cx="12.25" cy="6" r="2.25"/><circle cx="7.75" cy="12" r="2.25"/><circle cx="15.25" cy="18" r="2.25"/></svg>';
 if(LOOK()) document.documentElement.classList.add('look-x');
 function lookRail(open){
   const c=document.documentElement.classList, on=open==null ? !c.contains('x-rail') : !!open;
@@ -407,7 +407,7 @@ function lookSetup(){
   const acts=document.createElement('div'); acts.id='xacts'; acts.className='xacts'; acts.setAttribute('data-html2canvas-ignore','');
   h.parentNode.insertBefore(head, h); tt.appendChild(h); tt.appendChild(cap); head.appendChild(tt); head.appendChild(acts);
   const cust=document.createElement('button'); cust.type='button'; cust.id='xcust'; cust.className='xcust';
-  cust.setAttribute('aria-expanded','false'); cust.innerHTML=GEAR_SVG+'<span>Customize</span>';
+  cust.setAttribute('aria-expanded','false'); cust.innerHTML=CTL_SVG+'<span>Customize</span>';
   cust.onclick=()=>lookRail(); acts.appendChild(cust);
   const tools=document.createElement('div'); tools.id='xtools'; tools.className='xtools'; tools.setAttribute('data-html2canvas-ignore','');
   head.insertAdjacentElement('afterend', tools);
@@ -558,7 +558,7 @@ const tileFullHref=()=>location.pathname+location.search.replace(/([?&])embed=1(
 function setupTile(){
   const cap=el('chartcap'), page=document.querySelector('.bb-page'); if(!cap || !page || el('tilebar')) return;
   const bar=document.createElement('div'); bar.id='tilebar'; bar.className='tilebar';
-  bar.innerHTML='<div class="tilechips" id="tilechips"></div><button type="button" class="tilebtn tilegear" id="tilectl" aria-expanded="false" aria-label="Chart controls" title="Chart controls">'+GEAR_SVG+'</button>';
+  bar.innerHTML='<div class="tilechips" id="tilechips"></div><button type="button" class="tilebtn tilegear" id="tilectl" aria-expanded="false" aria-label="Chart controls" title="Chart controls">'+CTL_SVG+'</button>';
   cap.insertAdjacentElement('afterend', bar);
   // The panel holds the page's own controls: they are moved, not copied, so every one works as it does on the full page.
   const panel=document.createElement('aside'); panel.id='tilepanel'; panel.className='tilepanel'; panel.setAttribute('aria-label','Chart controls');

@@ -123,6 +123,24 @@
     nav.innerHTML = sheet + '<div id="mobile-nav-tabs">' + tabs + '</div>';
     nav.setAttribute('aria-label', 'Site sections');
   })();
+  // ── The rail's foot and the sheet's line (2026-12-23): About, Contact, Disclaimer, Privacy. A page
+  //    stamped before then has neither; it takes them here (site_frame.FOOT_LINKS: keep the two alike). ──
+  (function () {
+    var FOOT_LINKS = [['About', '/about/'], ['Contact', '/contact/'], ['Disclaimer', '/disclaimer/'], ['Privacy', '/privacy/']];
+    var links = FOOT_LINKS.map(function (l) { return '<a href="' + l[1] + '">' + l[0] + '</a>'; }).join(' &middot; ');
+    var r = document.getElementById('rail');
+    if (r && !r.querySelector('.rail-foot')) {
+      var menu = document.createElement('div'); menu.className = 'rail-menu';   // the menu in a block of its own, as site_frame stamps it
+      while (r.firstChild) menu.appendChild(r.firstChild);
+      r.appendChild(menu);
+      r.insertAdjacentHTML('beforeend', '<div class="rail-foot"><div class="rail-foot-links">' + links + '</div><div class="rail-foot-pub">&copy; Black Analytics LLC</div></div>');
+    }
+    var legal = document.querySelector('#mobile-nav-sheet .mnav-sheet-legal');
+    if (legal && !legal.querySelector('.mnav-sheet-links')) {
+      legal.innerHTML = '<span class="mnav-sheet-links">' + links + '</span>&copy; Black Analytics LLC &middot; For informational purposes only, not investment advice.';
+    }
+  })();
+
   // ── Markets by source (2026-12-19). A page rendered before then carries the old Markets
   //    accordion in its markup, and only the pages a run renders are stamped afresh. Such a page
   //    takes the groups from /nav_config.json here (the same config site_frame draws them from),

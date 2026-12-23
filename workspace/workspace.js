@@ -735,7 +735,7 @@
     if (!addEl) {
       addEl = document.createElement('section'); addEl.className = 'ws-add'; addEl.id = 'ws-addtile'; addEl.setAttribute('aria-label', 'Add a chart'); addEl.style.order = '99';
       addEl.innerHTML = '<button type="button" class="ws-bigplus" aria-label="Add a chart">' + PLUS + '</button><h2>Add a chart</h2><div class="ws-finder"></div><div class="ws-try"></div>' +
-        '<ul class="ws-how"><li><b>Drag</b> a chart to move it</li><li><b>Gear</b> changes what it shows</li><li>Point at a chart to <b>remove</b> it</li></ul>';
+        '<ul class="ws-how"><li><b>Drag</b> a chart to move it</li><li><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M3 6h7M14.5 6H21M3 12h2.5M10 12h11M3 18h10M17.5 18H21"/><circle cx="12.25" cy="6" r="2.25"/><circle cx="7.75" cy="12" r="2.25"/><circle cx="15.25" cy="18" r="2.25"/></svg> <b>Controls</b> change what it shows</li><li>Point at a chart to <b>remove</b> it</li></ul>';
       var inp = wlApi.finder(addEl.querySelector('.ws-finder'), addOpts);
       addEl.querySelector('.ws-bigplus').addEventListener('click', function () { inp.focus(); });
       grid.appendChild(addEl);

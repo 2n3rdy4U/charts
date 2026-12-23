@@ -49,7 +49,7 @@
         },
         {
           "id": "abs-issuance",
-          "label": "Issuance & Presales",
+          "label": "Issuance & PSRs",
           "icon": "stack",
           "type": "panel",
           "url": "abs/issuance/index.html",

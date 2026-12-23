@@ -338,6 +338,20 @@ html, body {
 }
 
 /* ── Rail divider ──────────────────────────────────────────────── */
+/* The rail's foot (2026-12-23): About, Contact, Disclaimer, Privacy and the publisher, at the bottom of
+   the rail when the menu is shorter than the window and under the menu when it is not. */
+/* The menu is in a block of its own (.rail-menu) so its margins collapse as they always did; the rail is a
+   column only to push the foot down. A browser without :has() shows the foot straight under the menu. */
+#rail:has(> .rail-menu) { display: flex; flex-direction: column; }
+.rail-menu, .rail-foot { flex: none; }
+.rail-foot { margin-top: auto; padding: 22px 16px 0; white-space: normal; }
+.rail-foot-links { border-top: 1px solid var(--color-shell-border); padding-top: 12px; font-size: 11.5px; line-height: 1.7; white-space: nowrap; color: var(--color-shell-muted, #7f8db0); }
+.rail-foot-links a { color: #aab8d8; text-decoration: none; }
+.rail-foot-links a:hover, .rail-foot-links a:focus-visible { color: #fff; text-decoration: underline; }
+.rail-foot-pub { font-size: 11px; color: var(--color-shell-muted, #7f8db0); opacity: .8; margin-top: 2px; }
+/* a page stamped before the change still has the two links in its header: the foot carries them now */
+#header .header-disclaimer { display: none; }
+
 .rail-divider {
   height: 1px;
   background: var(--color-shell-border);
@@ -621,6 +635,7 @@ html.ccm-embed #app { grid-template-rows: 0 1fr; grid-template-columns: 0 1fr; }
 .mnav-sheet-head { font-family: var(--font); font-size: 17px; font-weight: 700; color: var(--color-text); padding: 0 2px 8px; }
 .mnav-sheet-legal { font-family: var(--font); font-size: 11px; line-height: 1.4; color: var(--color-text-muted, #5b6270); margin: 10px 2px 0; }
 .mnav-sheet-legal a { color: inherit; text-decoration: underline; }
+.mnav-sheet-links { display: block; font-size: 13px; margin-bottom: 5px; }
 .mnav-sheet-label { font-family: var(--font); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
   color: var(--color-muted); padding: 14px 2px 2px; }
 .mobile-nav-sub {
