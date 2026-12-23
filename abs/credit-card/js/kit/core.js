@@ -888,12 +888,18 @@ function embed(box,spec){ if(typeof vegaEmbed==='undefined'){ box.innerHTML='<di
 /* ---------- a reference line across the plot (2026-12-02: the Overview's threshold on a deal's chart) ----------
    A dashed line at a value of the y scale, named at its right end, with a handle to drag (or the up and down
    arrows). Drawn over the chart, not in it, so a redraw of the chart does not have to know of it: the page
-   asks again when its box says "ccm-chart-drawn". o: {value, step, text(v), onSet(v)}; null takes the line away. */
+   asks again when its box says "ccm-chart-drawn". o: {value, step, text(v), onSet(v)}; null takes the line away.
+   A redraw while the reader is on the handle keeps the handle focused, and a value set by the arrows and not yet
+   told is kept and told by the new line (2026-12-22: the page asks again each time a value is told, and the chart
+   redraws its box, line and all, so a keyboard reader lost the handle). Both are kept on the box, which stays. */
 function refLine(box,o){
   const old=box.querySelector(':scope > .refline'); if(old) old.remove();
-  const view=box._view, svg=box.querySelector('svg'); if(!o||!view||!svg) return;
+  const ae=document.activeElement, had=!!box._refOn && (!ae || ae===document.body || box.contains(ae)), held=box._refHeld;
+  box._refOn=false;
+  const view=box._view, svg=box.querySelector('svg'); if(!o||!view||!svg) return;          // no line now: a press not yet told is still told
   let ys; try{ ys=view.scale('y'); }catch(e){ return; }
   if(!ys||!ys.invert) return;
+  clearTimeout(box._refKt); box._refHeld=null;                                              // the new line tells it instead
   if(!document.getElementById('refline-css')){ const st=document.createElement('style'); st.id='refline-css'; st.textContent=
     '.refline{position:absolute;height:0;border-top:2px dashed #a3261c;z-index:3;pointer-events:none}'
     +'.refline span{position:absolute;right:20px;bottom:5px;font:600 12px Inter,system-ui,sans-serif;color:#a3261c;background:rgba(255,255,255,.92);padding:1px 6px;border-radius:4px;white-space:nowrap}'
@@ -908,7 +914,7 @@ function refLine(box,o){
   const line=document.createElement('div'); line.className='refline'; line.style.left=left+'px'; line.style.width=w+'px';
   const lab=document.createElement('span'), grip=document.createElement('button'); grip.type='button';
   line.appendChild(lab); line.appendChild(grip); box.appendChild(line);
-  let v=o.value;
+  let v=(held!=null) ? held : o.value;
   const place=()=>{ const y=ys(v), off=y<0||y>h, at=Math.max(0,Math.min(h,y));
     line.style.top=(top+at-1)+'px'; line.classList.toggle('low',at<22);
     lab.textContent=o.text(v)+(off?(y<0?' (above this chart)':' (below this chart)'):'');
@@ -921,9 +927,13 @@ function refLine(box,o){
     const y=Math.max(0,Math.min(h,e.clientY-box.getBoundingClientRect().top-top)); v=snap(ys.invert(y)); place(); });
   const drop=e=>{ if(e.pointerId!==id) return; id=null; if(o.onSet) o.onSet(v); };
   grip.addEventListener('pointerup',drop); grip.addEventListener('pointercancel',drop);
-  let kt=null;
+  grip.addEventListener('focus',()=>{ box._refOn=true; });
+  grip.addEventListener('blur',()=>{ if(grip.isConnected) box._refOn=false; });      // a handle taken away with the redraw is not a reader leaving it
+  const tell=()=>{ clearTimeout(box._refKt); box._refHeld=v; box._refKt=setTimeout(()=>{ box._refHeld=null; if(o.onSet) o.onSet(v); },500); };
   grip.addEventListener('keydown',e=>{ if(e.key!=='ArrowUp'&&e.key!=='ArrowDown') return; e.preventDefault();
-    v=snap(v+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1)); place(); clearTimeout(kt); kt=setTimeout(()=>{ if(o.onSet) o.onSet(v); },500); });
+    v=snap(v+(e.key==='ArrowUp'?1:-1)*step*(e.shiftKey?10:1)); place(); tell(); });
+  if(held!=null) tell();
+  if(had) grip.focus({preventScroll:true});
 }
 function hideChips(){ const g=el('seriesgroup'); if(g)g.style.display='none'; const b=el('serieschips'); if(b)b.innerHTML=''; renderTileChips([]); }
 function renderSeriesChips(list, showAxis){   // each chart series: [swatch] name [≡|▋] [L|R]  (live-dashboard chip model)
