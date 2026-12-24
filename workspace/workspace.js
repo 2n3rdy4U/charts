@@ -253,7 +253,11 @@
   // (Issuers, Trusts, Series: ws-pick-top, 2026-11-30) and this page's menu is in the switcher's row.
   function measure(e) {
     var m = e.meas, tabs = [];
-    try { tabs = [].slice.call(e.frame.contentDocument.querySelectorAll('.mtabs button')).filter(function (b) { return !b.hidden; }); } catch (x) {}
+    try {
+      // the page the pane is leaving has no say: until the next one is in, the frame still holds the last (2026-12-23)
+      if (e.loaded && e.frame.contentWindow.location.pathname !== new URL(e.loaded, location.href).pathname) throw 0;
+      tabs = [].slice.call(e.frame.contentDocument.querySelectorAll('.mtabs button')).filter(function (b) { return !b.hidden; });
+    } catch (x) {}
     m.hidden = !tabs.length; if (e.pills) e.pills.hidden = !tabs.length || narrow(); e.tile.classList.toggle('ws-haspills', !!e.pills && !e.pills.hidden);
     if (!tabs.length) return;
     var sig = tabs.map(function (b) { return (b.dataset.metric || b.dataset.tab) + (b.disabled ? '!' : '') + (b.classList.contains('on') ? '*' : ''); }).join(',');
@@ -350,7 +354,10 @@
       e.tile.appendChild(e.frame);
     }
     e.frame.title = 'Chart ' + (i + 1) + ': ' + labelOf(t);
-    e.loaded = srcOf(t); e.frame.src = e.loaded;
+    // another kind of page: its measures are not the last one's, so the menu waits for it to load (2026-12-23)
+    var now = srcOf(t);
+    if (e.loaded && e.loaded.split('?')[0] !== now.split('?')[0]) { e.meas.hidden = true; if (e.pills) e.pills.hidden = true; e.tile.classList.remove('ws-haspills'); }
+    e.loaded = now; e.frame.src = e.loaded;
   }
   function show() {
     var one = narrow(), det = detMode();
@@ -984,6 +991,7 @@
     if (how && how.auto && detail && detail.key === row.key && state.tiles[DET]) { detail = row; return; }
     var kept = views()[row.key];
     detail = row; detActed = false; state.tiles[DET] = T(row.pane.kind, (how && how.q) || kept || row.pane.q);
+    if (!(how && how.auto) && wlApi && wlApi.pick) wlApi.pick(row.key);      // the list's choice too, or its next redraw opens its own (2026-12-23)
     if (how && how.auto && !listMode()) return;      // the list's own choice of a row while Grid is shown: remembered, not drawn
     if (narrow()) {
       // A phone (2026-12-04): the row opens its chart on the chart's own Markets page, set as the row sets it (the

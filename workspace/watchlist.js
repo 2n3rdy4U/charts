@@ -289,6 +289,9 @@
       bells();
       if (editing) dress();
       // a desktop always has a row open: the one it had last, else the first
+      // the reader's own choice comes back when its row does: signing in may draw the list once without a row just added (2026-12-23)
+      var want = null; if (opts.select) { try { want = localStorage.getItem(ROW); } catch (e) {} }
+      if (want && shown[want] && !shown[want].tickler) picked = want;
       if (opts.select && rows.length) { if (!shown[picked] || shown[picked].tickler) picked = order.filter(function (k) { return !shown[k].tickler; })[0] || null; if (picked) open(picked, true); }
       el.querySelector('#wl-n').textContent = rows.length + (rows.length === 1 ? ' row' : ' rows');
       el.querySelector('#wl-edit').hidden = !rows.length;
@@ -717,6 +720,8 @@
       var f = host.firstChild; finder(f, f.querySelector('input'), f.querySelector('.wl-res'), o); return f.querySelector('input');
     };
     api.add = function (key, o) { add(key, o); };
+    // a row the page opened itself ("Show it on the chart"): the list's own choice, so a redraw does not take the chart back
+    api.pick = function (key) { if (!opts.select || !key) return; picked = key; try { localStorage.setItem(ROW, key); } catch (e) {} mark(); };
     api.drop = function (key, say) { order = keysNow().keys; own(); remove(key, false, say); };
     var TRY = [['shelf:FCAOT', 'Ford'], ['trust:SYNIT', 'Synchrony'], ['macro:UMCSENT', 'Consumer sentiment'], ['shelf:AART', 'Ally'], ['shelf:GMCAR', 'GM Financial'], ['shelf:HAROT', 'Honda']];
     api.suggest = function (n) { return TRY.filter(function (t) { return order.indexOf(t[0]) < 0 && (t[0].indexOf('macro:') === 0 || by[t[0]]); }).slice(0, n || 3).map(function (t) { return { key: t[0], label: t[1] }; }); };
